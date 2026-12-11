@@ -1,7 +1,6 @@
 const root = document.documentElement;
 const header = document.querySelector('[data-header]');
 const menu = document.querySelector('.menu-toggle');
-const nav = document.querySelector('.site-nav');
 const hero = document.querySelector('.hero');
 const motionToggle = document.querySelector('[data-motion-toggle]');
 const sceneSection = document.querySelector('.custom-order');
@@ -14,6 +13,10 @@ const orderSummary = orderForm.querySelector('[data-order-summary]');
 const orderPreview = orderForm.querySelector('[data-order-preview]');
 const orderStatus = orderForm.querySelector('[data-order-status]');
 const orderChat = orderForm.querySelector('[data-order-chat]');
+const orderEmail = orderForm.querySelector('[data-order-email]');
+const emailAddress = orderEmail.href.slice('mailto:'.length);
+const pickup = orderForm.elements.pickup;
+let orderRevision = 0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const mobileMenu = matchMedia('(max-width: 650px)');
@@ -100,19 +103,20 @@ function selectCategory(category) {
   scene?.setCategory(selected);
 }
 
-function addItem() {
+function addItem(focus = true) {
   const row = itemTemplate.content.firstElementChild.cloneNode(true);
   const item = row.querySelector('[name="item"]');
   row.querySelector('[data-remove-item]').addEventListener('click', () => {
     const previous = row.previousElementSibling.querySelector('[name="item"]');
     row.remove();
-    orderSummary.hidden = true;
+    invalidateOrder();
     previous.focus();
   });
   item.addEventListener('input', validateItem);
   orderItems.append(row);
-  orderSummary.hidden = true;
-  item.focus();
+  invalidateOrder();
+  if (focus) item.focus();
+  return item;
 }
 
 function validateItem(event) {
@@ -120,38 +124,73 @@ function validateItem(event) {
   input.setCustomValidity(input.value && !input.value.trim() ? 'Enter the name of an item.' : '');
 }
 
-async function handoffOrder(event) {
-  event.preventDefault();
+function invalidateOrder() {
+  orderRevision++;
+  orderSummary.hidden = true;
+}
+
+function requestText() {
   const items = Array.from(orderItems.children, row => {
-    const item = row.querySelector('[name="item"]').value.trim();
+    const name = row.querySelector('[name="item"]').value.trim();
     const quantity = row.querySelector('[name="quantity"]').valueAsNumber;
-    return `• ${quantity} × ${item}`;
+    return `• ${quantity} × ${name}`;
   });
-  const category = orderCategory.value ? orderCategory.selectedOptions[0].textContent : '';
+  const category = orderCategory.value && orderCategory.selectedOptions[0].textContent;
   const notes = orderForm.elements.notes.value.trim();
-  const message = [
+  return [
     'Hi Planet Beverage! Could you help me with a custom order?',
+    `Preferred pickup: ${pickup.selectedOptions[0].textContent}`,
     category && `Category: ${category}`,
     ...items,
     notes && `Notes: ${notes}`,
-    'Could you let me know the price and whether these are available for pickup?',
+    'Please let me know the price and availability for pickup. Thank you!',
   ].filter(Boolean).join('\n');
+}
 
-  orderPreview.value = message;
-  orderSummary.hidden = false;
-  let copied = false;
+async function copyRequest() {
   try {
-    await navigator.clipboard.writeText(message);
-    copied = true;
-  } catch {}
+    await navigator.clipboard.writeText(orderPreview.value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function selectRequestText() {
+  orderPreview.focus();
+  orderPreview.select();
+}
+
+async function handoffOrder(event) {
+  event.preventDefault();
+  const revision = ++orderRevision;
+  const message = requestText();
+  const email = event.submitter?.value !== 'messenger';
+  orderPreview.value = message;
+  orderEmail.hidden = !email;
+  orderChat.hidden = email;
+  orderSummary.hidden = false;
+  if (email) {
+    const subject = encodeURIComponent('Custom pickup request | Planet Beverage');
+    const body = encodeURIComponent(message.replaceAll('\n', '\r\n'));
+    const subjectLink = `mailto:${emailAddress}?subject=${subject}`;
+    const fullLink = `${subjectLink}&body=${body}`;
+    // Long mailto URLs get truncated by some mail apps. Keep the complete request available to copy.
+    const longOrder = fullLink.length > 1950;
+    orderEmail.href = longOrder ? subjectLink : fullLink;
+    orderStatus.textContent = longOrder
+      ? `Copy your complete list below and paste it into an email to ${emailAddress}.`
+      : `Send the draft from your mail app. You can also copy this request and email it to ${emailAddress}.`;
+    orderEmail.click();
+    return;
+  }
+  const copied = await copyRequest();
+  if (revision !== orderRevision) return;
   orderStatus.textContent = copied
     ? 'Request copied. Paste it into Messenger and send it to the shop.'
     : 'Copy the request below, then paste it into Messenger and send it to the shop.';
   if (copied) orderChat.click();
-  else {
-    orderPreview.focus();
-    orderPreview.select();
-  }
+  else selectRequestText();
 }
 
 root.classList.add('enhanced');
@@ -180,16 +219,38 @@ document.addEventListener('keydown', event => {
 
 orderForm.hidden = false;
 orderCategory.addEventListener('change', () => selectCategory(orderCategory.value));
-orderForm.querySelector('[data-add-item]').addEventListener('click', addItem);
+orderForm.querySelector('[data-add-item]').addEventListener('click', () => addItem());
 orderForm.querySelector('[name="item"]').addEventListener('input', validateItem);
-orderForm.addEventListener('input', () => { orderSummary.hidden = true; });
+orderForm.addEventListener('input', invalidateOrder);
 orderForm.addEventListener('submit', handoffOrder);
-for (const card of document.querySelectorAll('.shelf-card')) {
-  card.addEventListener('click', event => {
+orderForm.querySelector('[data-copy-request]').addEventListener('click', async () => {
+  const revision = orderRevision;
+  const copied = await copyRequest();
+  if (revision !== orderRevision) return;
+  orderStatus.textContent = copied ? 'Request copied.' : 'Select and copy your request below.';
+  if (!copied) selectRequestText();
+});
+for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {
+  link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    orderCategory.value = card.dataset.category;
-    orderSummary.hidden = true;
-    selectCategory(orderCategory.value);
+    invalidateOrder();
+    if (link.dataset.pickup) {
+      pickup.value = link.dataset.pickup;
+      return;
+    }
+    const product = link.dataset.product;
+    let category = link.dataset.category;
+    if (product) {
+      const items = [...orderItems.querySelectorAll('input[name="item"]')];
+      if (items.some(input => input.value.trim()) && orderCategory.value !== category) category = '';
+      if (!items.some(input => input.value.trim() === product)) {
+        const item = items.find(input => !input.value.trim()) || addItem(false);
+        item.value = product;
+        item.setCustomValidity('');
+      }
+    }
+    orderCategory.value = category;
+    selectCategory(category);
   });
 }
 
@@ -232,7 +293,7 @@ const sceneObserver = new IntersectionObserver(async entries => {
   sceneObserver.disconnect();
   try {
     const { startOrbit } = await import('./orbit.js');
-    const canvas = document.getElementById('orbit-canvas');
+    const canvas = document.getElementById('order-canvas');
     if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
     scene = startOrbit({ stage, canvas, category: selected, moving });
     canvas.addEventListener('webglcontextlost', () => stage.classList.remove('has-scene'));

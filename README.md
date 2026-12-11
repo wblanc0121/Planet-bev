@@ -1,6 +1,6 @@
 # Planet Beverage
 
-A static site for the Planet Beverage bottle shop in West Bloomfield Township, Michigan.
+A static site for the three Planet Beverage shops in West Bloomfield Township and Waterford, Michigan.
 
 ## Local preview
 
@@ -14,12 +14,13 @@ From this directory, run `python3 -m http.server 8080 --directory dist` and open
 
 ## Custom orders
 
-Visitors can prepare a multi-item request with quantities and pickup notes. The form copies the request and opens the store’s Messenger conversation. The customer sends the message from Messenger. The shop’s listed phone number provides another route.
+Visitors can choose a preferred pickup store, add items and quantities, and open a prefilled draft in their email app. The email recipient is the contact published by the Hiller Road shop, planetbeverage@yahoo.com. Messenger copies the same request and opens the shop’s chat. Customers review and send their request in their chosen app. For a long email request the site keeps the full list available to copy and paste. Availability, price, and pickup are confirmed by the shop.
 
 ## Sources
 
 - The [Planet Beverage Facebook page](https://www.facebook.com/planetbeveragewb/) provides the storefront photo. The globe logo was extracted from the sign in that photo.
-- The [business listing](https://www.yellowpages.com/west-bloomfield-mi/mip/planet-beverage-505249502) lists the address and phone.
-- The amber planet and drink illustrations were generated for this site. They depict the drink categories.
+- The [shop’s About page](https://www.facebook.com/planetbeveragewb/about/) lists the email, West Bloomfield address, and phone. The public [Facebook timeline](https://www.facebook.com/planetbeveragewb/) supplies the Cookie Crumble reel still and December 10, 2026 post, the December 2 Winter Wonderland Alani photo, and the October 14 BusinessRate recognition graphic. The shop identifies itself as family-owned in that October post. These are dated editorial features with manual updates.
+- The [Waterford retailer directory](https://www.lotterymap.com/retailers/michigan/waterford) lists Planet Beverage 4289 and Planet Beverage 4290 at their respective Walton Boulevard addresses.
+- The amber planet, beverage category artwork and pouring-glass backdrop were generated for this site.
 - [Santioni Spirits on Awwwards](https://www.awwwards.com/sites/santioni-spirits) was the reference for scroll-led beverage storytelling and playful liquid interactions.
 - Three.js r184 is distributed under the MIT license. Barlow Condensed, DM Sans and Instrument Serif are distributed under the SIL Open Font License. Copies of the licenses are in `dist/assets/vendor`.

@@ -1,357 +1,221 @@
 import * as THREE from './assets/vendor/three.module.min.js';
 
-const drinks = {
-  beer: { color: 0xe4a024, light: 0xffe4a2, dark: 0x4c2204 },
-  wine: { color: 0xbd3e65, light: 0xffaacc, dark: 0x37000e },
-  spirits: { color: 0xf4873f, light: 0xffd5a4, dark: 0x4d1504 },
+const lighting = {
+  beer: [1.06, 1.12, .89],
+  wine: [1.12, .76, 1.26],
+  spirits: [1, 1, 1],
+  cooler: [.87, 1.10, 1.22],
 };
 
-const surface = /* glsl */ `
-  varying vec3 vLocal;
-  varying vec3 vView;
-  varying vec3 vNormal;
+const vertex = /* glsl */ `
+  uniform float uAspect;
+  uniform vec2 uCover;
+  uniform vec2 uAnchor;
+  varying vec2 vPhoto;
+
+  void main() {
+    // Project the glass, bottle, counter and distant shelves at different depths.
+    // The inverse scale keeps the original photograph aligned at the resting angle.
+    vec2 screen = (uv - .5) * 1.055 + .5;
+    vec2 photo = (screen - uAnchor) * uCover + uAnchor;
+    float glass = smoothstep(.212, .249, photo.x) * (1.0 - smoothstep(.466, .508, photo.x))
+      * smoothstep(.085, .15, photo.y) * (1.0 - smoothstep(.691, .738, photo.y));
+    float bottleEdge = .84 + .37 * (photo.x - .39);
+    float bottle = smoothstep(.34, .4, photo.x) * (1.0 - smoothstep(.59, .66, photo.x))
+      * smoothstep(bottleEdge, bottleEdge + .04, photo.y);
+    float counter = .50 * (1.0 - smoothstep(.0, .36, photo.y));
+    float fromGlassCenter = (photo.x - .36) / .135;
+    float glassRoundness = 1.0 - min(1.0, fromGlassCenter * fromGlassCenter);
+    float depth = max(counter, max(bottle * .64, glass * (.58 + .24 * glassRoundness)));
+    vec2 xy = position.xy * vec2(uAspect, 1.) * 1.055 * (1.0 - depth / 4.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(xy, depth, 1.0);
+    vPhoto = photo;
+  }
+`;
+
+const fragment = /* glsl */ `
+  uniform sampler2D uImage;
   uniform float uTime;
-  uniform vec3 uColor;
+  uniform float uMotion;
+  uniform vec2 uPointer;
   uniform vec3 uLight;
-  uniform vec3 uDark;
-  float hash(vec3 p) {
-    p = fract(p * .3183099 + .13) * 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-  float field(vec3 p) {
-    vec3 cell = floor(p);
-    vec3 f = fract(p);
-    vec3 s = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash(cell),hash(cell+vec3(1,0,0)),s.x),mix(hash(cell+vec3(0,1,0)),hash(cell+vec3(1,1,0)),s.x),s.y),
-      mix(mix(hash(cell+vec3(0,0,1)),hash(cell+vec3(1,0,1)),s.x),mix(hash(cell+vec3(0,1,1)),hash(cell+vec3(1,1,1)),s.x),s.y),
-      s.z);
-  }
-`;
+  varying vec2 vPhoto;
 
-const sphereVertex = /* glsl */ `
-  varying vec3 vLocal;
-  varying vec3 vView;
-  varying vec3 vNormal;
-  uniform float uTime;
-  uniform float uRipple;
   void main() {
-    vec3 p = position;
-    p *= 1.0 + .014 * sin(p.x * 8.0 + p.y * 7.0 + uTime * .44) * cos(p.z * 8.0);
-    p *= 1.0 + uRipple * .012 * sin(p.y * 23.0 - uTime * 10.0);
-    vec4 eye = modelViewMatrix * vec4(p, 1.0);
-    vLocal = p;
-    vView = eye.xyz;
-    vNormal = normalize(normalMatrix * normal);
-    gl_Position = projectionMatrix * eye;
-  }
-`;
-
-const sphereFragment = /* glsl */ `
-  ${surface}
-  void main() {
-    vec3 p = normalize(vLocal);
-    vec3 v = normalize(-vView);
-    vec3 n = normalize(vNormal);
-    vec3 key = normalize(vec3(.82,.48,.43));
-    float rim = pow(1.0 - max(dot(v,n),0.0), 2.3);
-    float glow = max(dot(n, key), 0.0);
-    float cloud = field(p * 3.8 + vec3(uTime * .035,0,0));
-    float cloudFine = field(p * 12.0 + vec3(cloud * .9));
-    float band = .5 + .5 * sin(p.y * 34.0 + p.x * 5.8 + cloud * 9.5 + cloudFine * 1.9 + uTime * .45);
-    float stripe = pow(band, 7.0) * (.42 + .58 * cloudFine);
-    float grains = smoothstep(.78,.985,field(p * 101.0));
-    float softBox = pow(max(dot(n, normalize(key + v)),0.0), 27.0);
-    float thinBox = pow(max(dot(n, normalize(vec3(-.2,.94,.45) + v)),0.0), 56.0);
-    vec3 color = mix(uDark * .56, uColor * .6, glow * .7 + cloud * .31);
-    color += uColor * stripe * (.32 + glow * 1.03);
-    color += mix(uLight,uColor,.62) * rim * (.23 + .8*glow);
-    color += uLight * (grains * .32 + softBox * (.14 + cloudFine * .30) + thinBox * .55);
+    vec2 p = clamp(vPhoto, vec2(0.0001), vec2(.9999));
+    float height = clamp((p.y - .38) / .54, 0.0, 1.0);
+    float streamX = .319 + .073 * mix(height, height * height, .37);
+    float stream = (1.0 - smoothstep(.006, .019, abs(p.x - streamX)))
+      * smoothstep(.37, .40, p.y) * (1.0 - smoothstep(.894, .925, p.y));
+    float glass = smoothstep(.236, .252, p.x) * (1.0 - smoothstep(.461, .475, p.x))
+      * smoothstep(.14, .185, p.y) * (1.0 - smoothstep(.454, .497, p.y));
+    float streamFlow = sin(p.y * 121.0 + uTime * 5.0 + 1.6 * sin(p.y * 38.0 + uTime));
+    vec2 poolDistance = (p - vec2(.322, .389)) * vec2(2.6, 1.0);
+    float impact = sin(length(poolDistance) * 91.0 - uTime * 4.1);
+    vec2 wave = vec2(sin(p.y * 88.0 - uTime * 1.1), sin(p.x * 90.0 + uTime * .9));
+    vec2 refractOffset = stream * vec2(streamFlow * .0018, cos(p.y * 69.0 + uTime * 3.4) * .0032)
+      + glass * (wave * vec2(.0016,.0021) + impact * vec2(.0008,.0017));
+    vec3 color = texture2D(uImage, p + uMotion * refractOffset).rgb;
+    float liquid = max(glass, stream);
+    float coloredLight = .24 + .55 * liquid;
+    color *= mix(vec3(1.), uLight, coloredLight);
+    float glint = pow(.5 + .5 * sin(p.x * 66.0 - p.y * 34.0 + uTime * 1.4 + uPointer.x * .75), 7.0);
+    color += uMotion * vec3(.068,.031,.009) * glint * liquid * smoothstep(.05,.65,color.r);
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }
 `;
 
-const ringVertex = /* glsl */ `
-  varying vec3 vLocal;
-  varying vec3 vView;
-  varying vec2 vUv;
-  uniform float uTime;
-  uniform float uRipple;
-  uniform float uBurstAge;
-  uniform float uOrigin;
-  const float TAU = 6.2831853;
-  void main() {
-    float a = uv.x * TAU;
-    float edge = uv.y * 2.0 - 1.0;
-    float eventDistance = abs(atan(sin(a-uOrigin), cos(a-uOrigin)));
-    float waveFront = eventDistance - uBurstAge * 3.25;
-    float wave = sin(waveFront * 19.0) * exp(-waveFront * waveFront * 3.8) * uRipple;
-    float width = .29 + .10 * sin(a*3.0 + uTime*.78) + .075*cos(a*7.0-uTime*.54);
-    float radius = 1.63 + width * edge + .04*sin(a*4.0 + uTime*.5) + wave * .095;
-    float height = .082 * sin(a*3.0 + radius*4.0 - uTime*.97) +
-      .038 * sin(a*10.0 - radius*8.5 + uTime*1.14) +
-      .025 * sin(a*21.0 + radius*21.0) * pow(abs(edge),.7) +
-      wave * .19;
-    vec3 p = vec3(cos(a) * radius, height, sin(a) * radius);
-    vec4 eye = modelViewMatrix * vec4(p, 1.);
-    vLocal = p;
-    vView = eye.xyz;
-    vUv = uv;
-    gl_Position = projectionMatrix * eye;
-  }
-`;
-
-const ringFragment = /* glsl */ `
-  ${surface}
-  varying vec2 vUv;
-  void main() {
-    vec3 v = normalize(-vView);
-    vec3 n = normalize(cross(dFdx(vView), dFdy(vView)));
-    vec3 key = normalize(vec3(.50,.74,.6));
-    float gloss = max(dot(reflect(-key,n),v),0.0);
-    float rim = pow(1.0 - abs(dot(v,n)),2.2);
-    float flow = field(vLocal * 9.0 + vec3(uTime*.31,0.0,0.0));
-    float lace = field(vLocal * 27.0 + vec3(flow * .45));
-    float filament = pow(.5+.5*sin(vUv.y*93.0 + flow*9.0 + uTime*1.56), 8.0);
-    float edge = pow(abs(vUv.y*2.0-1.0), 11.0);
-    float foam = smoothstep(.65, .89, lace) * (.26 + .74 * edge);
-    vec3 amber = mix(uDark*.82, uColor * .84, .29+flow*.60);
-    amber += uColor * (filament*.54 + rim*.7);
-    amber += uLight * (pow(gloss,16.0)*.77 + edge*.33 + foam*1.05);
-    float alpha = .42 + flow*.23 + edge*.16 + rim*.15;
-    gl_FragColor = vec4(amber,alpha);
-    #include <colorspace_fragment>
-  }
-`;
-
-const dustVertex = /* glsl */ `
-  attribute float aSeed;
-  varying float vStrength;
-  uniform float uTime;
-  uniform float uPixelRatio;
-  uniform float uRipple;
-  void main() {
-    float angle = aSeed * 6.28 + uTime * (.055 + fract(aSeed * 18.7) * .075);
-    float r = length(position.xz) + uRipple * (.09 + fract(aSeed * 15.7) * .23);
-    vec3 p = vec3(cos(angle) * r, position.y + .07 * sin(angle*5.0 + uTime*.7 + aSeed*77.0), sin(angle)*r);
-    vec4 eye = modelViewMatrix * vec4(p,1.0);
-    gl_Position = projectionMatrix * eye;
-    gl_PointSize = mix(1.1,4.5,pow(fract(aSeed*101.2),2.)) * uPixelRatio * (5.6 / -eye.z);
-    vStrength = .26 + .69 * fract(aSeed*39.6);
-  }
-`;
-
-const dustFragment = /* glsl */ `
-  uniform vec3 uLight;
-  varying float vStrength;
-  void main() {
-    float r = length(gl_PointCoord - .5);
-    float alpha = (1.0-smoothstep(.14,.5,r)) * vStrength;
-    if (alpha < .015) discard;
-    gl_FragColor = vec4(uLight, alpha);
-    #include <colorspace_fragment>
-  }
-`;
-
 export function startOrbit({ stage, canvas, category, moving }) {
+  const photo = stage.querySelector('img');
+  const section = stage.closest('section') || stage;
   const renderer = new THREE.WebGLRenderer({
-    canvas,
-    context: canvas.getContext('webgl2'),
-    alpha: true,
-    antialias: true,
-    powerPreference: 'low-power',
+    canvas, context: canvas.getContext('webgl2'), antialias: false, alpha: false, powerPreference: 'low-power',
   });
-  renderer.setClearColor(0x000000, 0);
   const world = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(39, 1, .1, 30);
-  const orbit = new THREE.Group();
-  world.add(orbit);
+  const camera = new THREE.PerspectiveCamera(2 * Math.atan(.25) * 180 / Math.PI, 1, .1, 12);
+  const texture = new THREE.Texture(photo);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
 
-  const uniform = {
+  const targetLight = new THREE.Vector3(...(lighting[category] || lighting.spirits));
+  const targetPointer = new THREE.Vector2();
+  const uniforms = {
+    uImage: { value: texture },
+    uCover: { value: new THREE.Vector2(1, 1) },
+    uAnchor: { value: new THREE.Vector2(.5, .5) },
+    uPointer: { value: new THREE.Vector2() },
+    uAspect: { value: 1 },
     uTime: { value: 0 },
-    uColor: { value: new THREE.Color(drinks[category].color) },
-    uLight: { value: new THREE.Color(drinks[category].light) },
-    uDark: { value: new THREE.Color(drinks[category].dark) },
-    uRipple: { value: 0 },
-    uBurstAge: { value: 10 },
-    uOrigin: { value: 0 },
-    uPixelRatio: { value: 1 },
+    uMotion: { value: Number(moving) },
+    uLight: { value: targetLight.clone() },
   };
-
-  const globe = new THREE.Mesh(
-    new THREE.SphereGeometry(.99, 80, 60),
-    new THREE.ShaderMaterial({ uniforms: uniform, vertexShader: sphereVertex, fragmentShader: sphereFragment }),
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2, 96, 54),
+    new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment }),
   );
-  orbit.add(globe);
+  mesh.frustumCulled = false;
+  world.add(mesh);
 
-  const liquid = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1, 200, 28),
-    new THREE.ShaderMaterial({
-      uniforms: uniform,
-      vertexShader: ringVertex,
-      fragmentShader: ringFragment,
-      side: THREE.DoubleSide,
-      transparent: true,
-      depthWrite: false,
-      forceSinglePass: true,
-    }),
-  );
-  liquid.frustumCulled = false;
-  liquid.renderOrder = 1;
-  orbit.add(liquid);
-
-  const total = 230;
-  const xyz = new Float32Array(total * 3);
-  const seeds = new Float32Array(total);
-  function random(index) {
-    const n = Math.sin((index + 1) * 78.233) * 43758.5453;
-    return n - Math.floor(n);
-  }
-  for (let i = 0; i < total; i++) {
-    xyz[i * 3] = 1.25 + .99 * random(i * 3 + 1);
-    xyz[i * 3 + 1] = (random(i * 3 + 2) - .5) * (.17 + .56 * random(i * 3 + 3));
-    seeds[i] = random(i * 3 + 4);
-  }
-  const particles = new THREE.BufferGeometry();
-  particles.setAttribute('position', new THREE.BufferAttribute(xyz, 3));
-  particles.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
-  const dust = new THREE.Points(particles, new THREE.ShaderMaterial({
-    uniforms: uniform, vertexShader: dustVertex, fragmentShader: dustFragment,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  dust.frustumCulled = false;
-  dust.renderOrder = 2;
-  orbit.add(dust);
-
-  const targetColor = new THREE.Color(drinks[category].color);
-  const targetLight = new THREE.Color(drinks[category].light);
-  const targetDark = new THREE.Color(drinks[category].dark);
-  const pointer = new THREE.Vector2();
-  const easedPointer = new THREE.Vector2();
-  let onstage = true;
+  let ready = false;
+  let visible = false;
   let lost = false;
+  let failed = false;
   let frame = 0;
   let last = 0;
-  let elapsed = 0;
-  let burstAt = -10;
-  let lastPointerRipple = -10;
-  let scroll = 0;
-  let size;
-  const center = new THREE.Vector2();
+  let scrollDepth = 0;
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    last = 0;
+  }
 
   function requestDraw() {
-    if (!frame && onstage && !lost && !document.hidden) frame = requestAnimationFrame(draw);
+    if (ready && visible && !failed && !lost && !document.hidden && !frame) {
+      frame = requestAnimationFrame(draw);
+    }
   }
 
   function readScroll() {
-    const bounds = stage.getBoundingClientRect();
-    scroll = THREE.MathUtils.clamp((innerHeight - bounds.top) / (innerHeight + bounds.height), 0, 1);
-    requestDraw();
+    const rect = stage.getBoundingClientRect();
+    scrollDepth = THREE.MathUtils.clamp((innerHeight - 2 * rect.top - rect.height) / (innerHeight + rect.height), -1, 1);
   }
 
   function draw(now) {
     frame = 0;
-    const delta = last ? Math.min((now - last) / 1000, .04) : 0;
+    if (!ready || !visible || lost || failed || document.hidden) return;
+    if (moving && last && now - last < 31) { requestDraw(); return; }
+
+    const delta = last ? Math.min((now - last) / 1000, .1) : 0;
     last = now;
-    if (moving) elapsed += delta;
-    const ease = moving ? 1 - Math.pow(.004, delta) : 1;
-    easedPointer.lerp(moving ? pointer : center, ease);
-    orbit.rotation.set(.43 + (moving ? .36 * scroll + .16 * easedPointer.y : 0),
-      moving ? -.18 + scroll * .8 + .27 * easedPointer.x : .16,
-      .38 + (moving ? .39 * scroll + .14 * easedPointer.x : .08));
-    globe.rotation.y = moving ? elapsed * .21 + scroll * 2.25 : .18;
-    globe.rotation.z = -.12;
-    uniform.uTime.value = moving ? elapsed : 0;
-    uniform.uBurstAge.value = elapsed - burstAt;
-    uniform.uRipple.value = moving ? Math.max(0, 1 - (elapsed - burstAt) / 1.24) : 0;
-    uniform.uColor.value.lerp(targetColor, ease);
-    uniform.uLight.value.lerp(targetLight, ease);
-    uniform.uDark.value.lerp(targetDark, ease);
+    const ease = moving ? 1 - Math.exp(-delta * 7) : 1;
+    const pointer = uniforms.uPointer.value;
+    pointer.lerp(targetPointer, ease);
+    uniforms.uLight.value.lerp(targetLight, ease);
+    uniforms.uTime.value += moving ? delta : 0;
+    const horizontal = moving ? .135 * pointer.x + .035 * scrollDepth : 0;
+    const vertical = moving ? .072 * pointer.y + .12 * scrollDepth : 0;
+    camera.position.set(horizontal, vertical, 4);
+    camera.lookAt(0, 0, .11);
     renderer.render(world, camera);
-    stage.classList.add('has-scene');
+    if (!failed) stage.classList.add('has-scene');
     if (moving) requestDraw();
   }
 
   function resize() {
     const width = stage.clientWidth;
     const height = stage.clientHeight;
-    if (width === 0 || height === 0) return;
-    size = stage.getBoundingClientRect();
-    const dpr = Math.min(devicePixelRatio || 1, width < 550 ? 1.25 : 1.55);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height, false);
-    uniform.uPixelRatio.value = dpr;
-    camera.aspect = width / height;
-    camera.position.set(0, .12, Math.max(5.55, 5.8 / camera.aspect));
-    camera.lookAt(0, 0, 0);
+    if (!width || !height) return;
+    const aspect = width / height;
+    const imageAspect = (photo.naturalWidth || 1900) / (photo.naturalHeight || 828);
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
+    uniforms.uAspect.value = aspect;
+    uniforms.uCover.value.set(Math.min(1,aspect / imageAspect), Math.min(1,imageAspect / aspect));
+    uniforms.uAnchor.value.x = matchMedia('(max-width: 720px)').matches ? .36 : .5;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.4, 1700 / width));
+    renderer.setSize(width, height, false);
     readScroll();
-  }
-
-  function makeRipple(angle = .8) {
-    if (!moving || lost) return;
-    uniform.uOrigin.value = angle;
-    burstAt = elapsed;
     requestDraw();
   }
 
-  stage.addEventListener('pointermove', event => {
-    if (!moving || event.pointerType === 'touch' || !size) return;
-    const bounds = stage.getBoundingClientRect();
-    const x = 2 * (event.clientX - bounds.left) / size.width - 1;
-    const y = 2 * (event.clientY - bounds.top) / size.height - 1;
-    if (elapsed - lastPointerRipple > 1.1 && Math.hypot(x - pointer.x, y - pointer.y) > .10) {
-      makeRipple(Math.atan2(y, x));
-      lastPointerRipple = elapsed;
-    }
-    pointer.set(x, y);
+  function imageReady() {
+    if (!photo.naturalWidth) return;
+    texture.needsUpdate = true;
+    ready = true;
+    resize();
+  }
+
+  renderer.debug.onShaderError = (_gl, program) => {
+    failed = true;
+    stop();
+    stage.classList.remove('has-scene');
+    console.warn('Order backdrop shader could not be compiled.', _gl.getProgramInfoLog(program));
+  };
+
+  section.addEventListener('pointermove', event => {
+    if (!moving || event.pointerType === 'touch') return;
+    const rect = section.getBoundingClientRect();
+    targetPointer.set(2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height);
   });
-  stage.addEventListener('pointerleave', () => pointer.set(0, 0));
+  section.addEventListener('pointerleave', () => targetPointer.set(0, 0));
+  window.addEventListener('scroll', () => { if (visible && moving) readScroll(); }, { passive: true });
+  new ResizeObserver(resize).observe(stage);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) { readScroll(); requestDraw(); }
+    else stop();
+  }).observe(stage);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else requestDraw();
+  });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     lost = true;
-    cancelAnimationFrame(frame);
-    frame = 0;
+    stop();
+    stage.classList.remove('has-scene');
   });
   canvas.addEventListener('webglcontextrestored', () => {
     lost = false;
-    last = 0;
-    resize();
+    failed = false;
+    imageReady();
   });
 
-  new ResizeObserver(resize).observe(stage);
-  new IntersectionObserver(([entry]) => {
-    onstage = entry.isIntersecting;
-    last = 0;
-    if (onstage) readScroll();
-    else {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
-  }).observe(stage);
-  window.addEventListener('scroll', () => {
-    if (onstage) readScroll();
-  }, { passive: true });
-  document.addEventListener('visibilitychange', () => {
-    last = 0;
-    if (!document.hidden) readScroll();
-  });
-  resize();
+  photo.addEventListener('load', imageReady);
+  if (photo.complete) imageReady();
 
   return {
-    setCategory(key) {
-      const colors = drinks[key];
-      targetColor.set(colors.color);
-      targetLight.set(colors.light);
-      targetDark.set(colors.dark);
-      makeRipple(1.7);
-      requestDraw();
-    },
     setMotion(enabled) {
       moving = enabled;
-      if (!enabled) easedPointer.set(0, 0);
-      last = 0;
+      uniforms.uMotion.value = Number(enabled);
+      if (!enabled) { stop(); targetPointer.set(0, 0); }
+      requestDraw();
+    },
+    setCategory(key) {
+      targetLight.fromArray(lighting[key] || lighting.spirits);
       requestDraw();
     },
   };
