@@ -1,0 +1,243 @@
+const root = document.documentElement;
+const header = document.querySelector('[data-header]');
+const menu = document.querySelector('.menu-toggle');
+const nav = document.querySelector('.site-nav');
+const hero = document.querySelector('.hero');
+const motionToggle = document.querySelector('[data-motion-toggle]');
+const sceneSection = document.querySelector('.custom-order');
+const stage = document.querySelector('[data-stage]');
+const orderForm = document.querySelector('[data-order-form]');
+const orderItems = orderForm.querySelector('[data-order-items]');
+const orderCategory = orderForm.elements.category;
+const itemTemplate = orderForm.querySelector('[data-item-template]');
+const orderSummary = orderForm.querySelector('[data-order-summary]');
+const orderPreview = orderForm.querySelector('[data-order-preview]');
+const orderStatus = orderForm.querySelector('[data-order-status]');
+const orderChat = orderForm.querySelector('[data-order-chat]');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+const mobileMenu = matchMedia('(max-width: 650px)');
+
+let savedMotion;
+try { savedMotion = localStorage.getItem('planet-motion'); } catch {}
+let moving;
+let selected = 'spirits';
+let scene;
+let liquidBackdrop;
+let loadingBackdrop = false;
+let heroFrame = 0;
+let progressFrame = 0;
+let heroHeight = hero.offsetHeight;
+const pointer = { x: 0, y: 0 };
+const renderedPointer = { x: 0, y: 0 };
+
+function paintProgress() {
+  progressFrame = 0;
+  const scroll = Math.max(0, window.scrollY);
+  const range = Math.max(1, root.scrollHeight - innerHeight);
+  root.style.setProperty('--page-progress', Math.min(1, scroll / range));
+  header.classList.toggle('is-scrolled', scroll > 22);
+  liquidBackdrop?.setScroll(Math.min(scroll / heroHeight, 1));
+}
+
+function animateHero() {
+  heroFrame = 0;
+  const scroll = Math.max(0, window.scrollY);
+  if (!moving || scroll > heroHeight) return;
+  renderedPointer.x += (pointer.x - renderedPointer.x) * .12;
+  renderedPointer.y += (pointer.y - renderedPointer.y) * .12;
+  const depth = Math.min(scroll / heroHeight, 1);
+  hero.style.setProperty('--hero-x', `${renderedPointer.x * 18}px`);
+  hero.style.setProperty('--hero-y', `${renderedPointer.y * 13 + depth * 74}px`);
+  hero.style.setProperty('--hero-tilt-x', `${renderedPointer.y * -1.5}deg`);
+  hero.style.setProperty('--hero-tilt-y', `${renderedPointer.x * 2.3}deg`);
+  hero.style.setProperty('--hero-scale', 1 + depth * .105);
+  if (Math.abs(pointer.x - renderedPointer.x) + Math.abs(pointer.y - renderedPointer.y) > .006) queueHero();
+}
+
+function queueHero() {
+  if (moving && !heroFrame) heroFrame = requestAnimationFrame(animateHero);
+}
+
+function updateScroll() {
+  if (!progressFrame) progressFrame = requestAnimationFrame(paintProgress);
+  queueHero();
+}
+
+function setMotion(enabled) {
+  moving = enabled;
+  root.dataset.motion = enabled ? 'on' : 'off';
+  motionToggle.setAttribute('aria-pressed', String(!enabled));
+  motionToggle.lastElementChild.textContent = enabled ? 'Pause motion' : 'Resume motion';
+  scene?.setMotion(enabled);
+  liquidBackdrop?.setMotion(enabled);
+  if (enabled) {
+    queueHero();
+    loadLiquidBackdrop();
+  }
+}
+
+async function loadLiquidBackdrop() {
+  if (loadingBackdrop || liquidBackdrop || !moving) return;
+  loadingBackdrop = true;
+  try {
+    const { startLiquidBackdrop } = await import('./liquid.js');
+    liquidBackdrop = startLiquidBackdrop(hero, moving);
+  } catch (error) {
+    console.warn('Planet Beverage is using the static hero illustration.', error);
+  }
+}
+ 
+function setMenu(open) {
+  header.classList.toggle('menu-open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.textContent = open ? 'Close' : 'Menu';
+}
+
+function selectCategory(category) {
+  selected = category || 'spirits';
+  sceneSection.dataset.theme = selected;
+  scene?.setCategory(selected);
+}
+
+function addItem() {
+  const row = itemTemplate.content.firstElementChild.cloneNode(true);
+  const item = row.querySelector('[name="item"]');
+  row.querySelector('[data-remove-item]').addEventListener('click', () => {
+    const previous = row.previousElementSibling.querySelector('[name="item"]');
+    row.remove();
+    orderSummary.hidden = true;
+    previous.focus();
+  });
+  item.addEventListener('input', validateItem);
+  orderItems.append(row);
+  orderSummary.hidden = true;
+  item.focus();
+}
+
+function validateItem(event) {
+  const input = event.target;
+  input.setCustomValidity(input.value && !input.value.trim() ? 'Enter the name of an item.' : '');
+}
+
+async function handoffOrder(event) {
+  event.preventDefault();
+  const items = Array.from(orderItems.children, row => {
+    const item = row.querySelector('[name="item"]').value.trim();
+    const quantity = row.querySelector('[name="quantity"]').valueAsNumber;
+    return `• ${quantity} × ${item}`;
+  });
+  const category = orderCategory.value ? orderCategory.selectedOptions[0].textContent : '';
+  const notes = orderForm.elements.notes.value.trim();
+  const message = [
+    'Hi Planet Beverage! Could you help me with a custom order?',
+    category && `Category: ${category}`,
+    ...items,
+    notes && `Notes: ${notes}`,
+    'Could you let me know the price and whether these are available for pickup?',
+  ].filter(Boolean).join('\n');
+
+  orderPreview.value = message;
+  orderSummary.hidden = false;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(message);
+    copied = true;
+  } catch {}
+  orderStatus.textContent = copied
+    ? 'Request copied. Paste it into Messenger and send it to the shop.'
+    : 'Copy the request below, then paste it into Messenger and send it to the shop.';
+  if (copied) orderChat.click();
+  else {
+    orderPreview.focus();
+    orderPreview.select();
+  }
+}
+
+root.classList.add('enhanced');
+motionToggle.hidden = false;
+setMotion(savedMotion ? savedMotion === 'on' : !reducedMotion.matches);
+reducedMotion.addEventListener('change', () => {
+  if (!savedMotion) setMotion(!reducedMotion.matches);
+});
+motionToggle.addEventListener('click', () => {
+  savedMotion = moving ? 'off' : 'on';
+  try { localStorage.setItem('planet-motion', savedMotion); } catch {}
+  setMotion(savedMotion === 'on');
+});
+
+menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+mobileMenu.addEventListener('change', () => setMenu(false));
+header.addEventListener('click', event => {
+  if (event.target.closest('a')) setMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    setMenu(false);
+    menu.focus();
+  }
+});
+
+orderForm.hidden = false;
+orderCategory.addEventListener('change', () => selectCategory(orderCategory.value));
+orderForm.querySelector('[data-add-item]').addEventListener('click', addItem);
+orderForm.querySelector('[name="item"]').addEventListener('input', validateItem);
+orderForm.addEventListener('input', () => { orderSummary.hidden = true; });
+orderForm.addEventListener('submit', handoffOrder);
+for (const card of document.querySelectorAll('.shelf-card')) {
+  card.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    orderCategory.value = card.dataset.category;
+    orderSummary.hidden = true;
+    selectCategory(orderCategory.value);
+  });
+}
+
+hero.addEventListener('pointermove', event => {
+  if (!finePointer.matches || !moving || event.pointerType === 'touch') return;
+  pointer.x = 2 * event.clientX / innerWidth - 1;
+  pointer.y = 2 * event.clientY / innerHeight - 1;
+  queueHero();
+  liquidBackdrop?.setPointer(pointer.x, pointer.y);
+});
+hero.addEventListener('pointerleave', () => {
+  pointer.x = 0;
+  pointer.y = 0;
+  liquidBackdrop?.setPointer(0, 0);
+  queueHero();
+});
+addEventListener('scroll', updateScroll, { passive: true });
+new ResizeObserver(() => {
+  heroHeight = hero.offsetHeight;
+  updateScroll();
+}).observe(document.body);
+updateScroll();
+
+const revealObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.remove('will-reveal');
+    revealObserver.unobserve(entry.target);
+  }
+}, { threshold: .07 });
+
+for (const item of document.querySelectorAll('.reveal')) {
+  if (item.getBoundingClientRect().top > innerHeight + 35) item.classList.add('will-reveal');
+  item.addEventListener('focusin', () => item.classList.remove('will-reveal'), { once: true });
+  revealObserver.observe(item);
+}
+
+const sceneObserver = new IntersectionObserver(async entries => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  sceneObserver.disconnect();
+  try {
+    const { startOrbit } = await import('./orbit.js');
+    const canvas = document.getElementById('orbit-canvas');
+    if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
+    scene = startOrbit({ stage, canvas, category: selected, moving });
+    canvas.addEventListener('webglcontextlost', () => stage.classList.remove('has-scene'));
+  } catch (error) {
+    console.warn('Planet Beverage is using the static order backdrop.', error);
+  }
+}, { rootMargin: '340px' });
+sceneObserver.observe(stage);

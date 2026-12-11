@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100d0b">
+  <title>Planet Beverage | Craft Beer, Wine &amp; Spirits in West Bloomfield</title>
+  <meta name="description" content="Find craft beer, wine and spirits at Planet Beverage, your neighborhood bottle shop at 2065 Hiller Road in West Bloomfield, Michigan.">
+  <meta property="og:title" content="Planet Beverage | Good taste. In orbit.">
+  <meta property="og:description" content="Craft beer, wine and spirits on Hiller Road in West Bloomfield, Michigan.">
+  <meta property="og:image" content="https://planet-beverage-west-bloomfield.bronzyigloo65.chatgpt.site/assets/hero-wide.webp">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="preload" href="./assets/barlow-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/instrument-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "LiquorStore",
+      "name": "Planet Beverage",
+      "telephone": "+1-248-681-3100",
+      "sameAs": ["https://www.facebook.com/planetbeveragewb/"],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2065 Hiller Rd",
+        "addressLocality": "West Bloomfield Township",
+        "addressRegion": "MI",
+        "postalCode": "48324",
+        "addressCountry": "US"
+      }
+    }
+  </script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" data-header>
+    <div class="wrap header-inner">
+      <a class="logo-link" href="#top" aria-label="Planet Beverage home">
+        <img src="./assets/planet-logo.webp" width="254" height="201" alt="Planet Beverage">
+      </a>
+      <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
+        <a href="#shelves">The Shelves</a>
+        <a href="#custom-order">Custom Orders</a>
+      </nav>
+      <div class="header-actions">
+        <a class="pill header-visit" href="#visit">Visit the shop</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">Menu</button>
+      </div>
+    </div>
+    <div class="scroll-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-art">
+          <picture>
+            <source media="(max-width: 650px)" srcset="./assets/hero-mobile.webp">
+            <img src="./assets/hero-wide.webp" alt="" width="1672" height="941" fetchpriority="high">
+          </picture>
+          <canvas class="hero-liquid"></canvas>
+        </div>
+      </div>
+      <div class="wrap hero-layout">
+        <div class="hero-content">
+          <p class="eyebrow hero-place"><span></span> West Bloomfield, Michigan</p>
+          <h1 id="hero-title">GOOD TASTE.<br><em>In orbit.</em></h1>
+          <p class="hero-intro">Craft beer, wine &amp; spirits.<br>Your neighborhood bottle shop on Hiller Road.</p>
+          <a class="pill pill-amber" href="#custom-order">Start a custom order</a>
+        </div>
+        <div class="hero-bottom">
+          <a class="scroll-link" href="#shelves"><span class="scroll-wheel" aria-hidden="true"></span> Scroll to explore</a>
+          <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" hidden><span class="motion-icon" aria-hidden="true"></span><span>Pause motion</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="shelves" id="shelves" aria-labelledby="shelves-title">
+      <div class="wrap shelves-layout">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow section-kicker">The shelves</p>
+            <h2 id="shelves-title">FIND YOUR <em>pour.</em></h2>
+          </div>
+          <p>Cold beer for the weekend, wine for the table, or spirits for your next cocktail.</p>
+        </div>
+        <div class="shelf-grid">
+          <a class="shelf-card reveal" href="#custom-order" data-category="beer">
+            <img src="./assets/craft-beer.webp" alt="" width="506" height="935" loading="lazy">
+            <div class="card-copy"><h3>Craft Beer</h3><span>Request craft beer</span></div>
+            <span class="card-mark" aria-hidden="true">+</span>
+          </a>
+          <a class="shelf-card reveal" href="#custom-order" data-category="wine">
+            <img src="./assets/wine.webp" alt="" width="506" height="935" loading="lazy">
+            <div class="card-copy"><h3>Wine</h3><span>Request wine</span></div>
+            <span class="card-mark" aria-hidden="true">+</span>
+          </a>
+          <a class="shelf-card reveal" href="#custom-order" data-category="spirits">
+            <img src="./assets/spirits.webp" alt="" width="506" height="935" loading="lazy">
+            <div class="card-copy"><h3>Spirits</h3><span>Request spirits</span></div>
+            <span class="card-mark" aria-hidden="true">+</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="custom-order" id="custom-order" aria-labelledby="order-title" data-theme="spirits">
+      <div class="order-world" aria-hidden="true">
+        <div class="orbit-stage" data-stage>
+          <div class="orbit-poster"></div>
+          <canvas id="orbit-canvas"></canvas>
+        </div>
+      </div>
+      <div class="wrap order-layout">
+        <div class="order-heading">
+          <h2 id="order-title">CUSTOM <em>orders.</em></h2>
+          <p>Looking for a specific bottle or putting together a party order? Send us your list and ask about availability, pricing, and pickup.</p>
+        </div>
+        <div class="order-body">
+          <form class="order-form" data-order-form hidden>
+            <label class="field">
+              <span>Category</span>
+              <select name="category">
+                <option value="">Any category</option>
+                <option value="beer">Craft Beer</option>
+                <option value="wine">Wine</option>
+                <option value="spirits">Spirits</option>
+              </select>
+            </label>
+            <div class="order-items" data-order-items>
+              <div class="order-item">
+                <label class="field">
+                  <span>What are you looking for?</span>
+                  <input name="item" placeholder="Bottle, brand, or style" required>
+                </label>
+                <label class="field">
+                  <span>Qty</span>
+                  <input name="quantity" type="number" min="1" step="1" value="1" required>
+                </label>
+              </div>
+            </div>
+            <button type="button" class="text-button" data-add-item>Add another item</button>
+            <template data-item-template>
+              <div class="order-item order-item-extra">
+                <label class="field">
+                  <span>Additional item</span>
+                  <input name="item" placeholder="Bottle, brand, or style" required>
+                </label>
+                <label class="field">
+                  <span>Qty</span>
+                  <input name="quantity" type="number" min="1" step="1" value="1" required>
+                </label>
+                <button class="remove-item" type="button" data-remove-item>Remove</button>
+              </div>
+            </template>
+            <label class="field">
+              <span>Pickup date or notes <span class="optional">(optional)</span></span>
+              <textarea name="notes" rows="2" placeholder="Bottle size, timing, or anything else"></textarea>
+            </label>
+            <div class="order-actions">
+              <button class="pill pill-amber" type="submit">Copy &amp; open Messenger</button>
+              <a class="text-link" href="tel:+12486813100">Call the shop</a>
+            </div>
+            <div class="order-summary" data-order-summary hidden>
+              <p data-order-status role="status"></p>
+              <label class="field">
+                <span>Your request</span>
+                <textarea rows="5" readonly data-order-preview></textarea>
+              </label>
+              <a class="text-link" data-order-chat href="https://m.me/planetbeveragewb" target="_blank" rel="noopener noreferrer">Open Planet Beverage in Messenger</a>
+            </div>
+          </form>
+          <noscript>
+            <div class="order-form">
+              <p>Contact the shop with the items and quantities you’re looking for.</p>
+              <div class="order-actions">
+                <a class="pill pill-amber" href="https://m.me/planetbeveragewb" rel="noopener noreferrer">Message the shop</a>
+                <a class="text-link" href="tel:+12486813100">Call the shop</a>
+              </div>
+            </div>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="visit" id="visit" aria-labelledby="visit-title">
+      <div class="wrap visit-layout">
+        <div class="store-image reveal">
+          <img src="./assets/storefront.webp" alt="Planet Beverage storefront on Hiller Road, with its illuminated globe logo and liquor sign" width="672" height="523" loading="lazy">
+        </div>
+        <div class="visit-copy reveal">
+          <p class="eyebrow section-kicker">Visit the shop</p>
+          <h2 id="visit-title">SEE YOU <em>on Hiller.</em></h2>
+          <address>2065 Hiller Road<br>West Bloomfield Township, MI 48324</address>
+          <a class="phone-link" href="tel:+12486813100">(248) 681-3100</a>
+          <div class="visit-actions">
+            <a class="pill pill-dark" href="https://www.google.com/maps/search/?api=1&amp;query=Planet+Beverage+2065+Hiller+Rd+West+Bloomfield+MI+48324" target="_blank" rel="noopener noreferrer">Get directions</a>
+            <a class="text-link" href="https://www.facebook.com/planetbeveragewb/" target="_blank" rel="noopener noreferrer">Find us on Facebook</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="logo-link" href="#top" aria-label="Planet Beverage home">
+        <img src="./assets/planet-logo.webp" width="254" height="201" alt="Planet Beverage" loading="lazy">
+      </a>
+      <p>Planet Beverage <span>·</span> West Bloomfield, MI</p>
+      <a class="text-link" href="#top">Back to top</a>
+    </div>
+  </footer>
+</body>
+</html>
