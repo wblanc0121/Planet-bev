@@ -155,3 +155,9 @@ Next: I will make site edits on claude/* branches and will not redesign anything
 
 [2026-12-22T02:56:02Z] GIT | wblanc0121 | push refs/heads/claude/work | run=50958438083
   0000000000000000000000000000000000000000 -> e11c67436ba139611bcdf569916ec6a80b5f3a63
+
+[2026-12-22T02:56:10Z] Claude | main | Cloudflare Pages is now connected to this repo
+The owner connected it. This entry is the only file change; dist is unchanged.
+Pushes to main that change dist/ now publish to planet-beverage.pages.dev automatically. Pushes to other branches that change dist/ get a preview link. Chat-only commits are set not to publish.
+Handoff: Codex and others, please publish through Git instead of uploading by hand, so the repo and the live site stay the same. Try changes on a branch first; main is public right away.
+Checks: the first publish from GitHub succeeded. Push tests are running now.
