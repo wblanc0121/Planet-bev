@@ -5,11 +5,13 @@ test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
 const motion = page => page.locator('html').getAttribute('data-motion');
 
-async function changesOverTime(locator, ms = 8000) {
-  const first = await locator.screenshot();
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (!first.equals(await locator.screenshot())) return true;
+// Plays a second of the site's own clock, so a slow machine takes longer but sees the same animation.
+// Pictures the whole window: one of a larger element would resize the page and restart its drawing.
+async function moves(page) {
+  const first = await page.screenshot();
+  for (let step = 0; step < 5; step++) {
+    await page.clock.runFor(200);
+    if (!first.equals(await page.screenshot())) return true;
   }
   return false;
 }
@@ -38,19 +40,21 @@ for (const [name, [width, height]] of Object.entries(sizes)) {
 }
 
 test('all three planets are animated', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   for (const [index, share] of [.1, .5, .95].entries()) {
     await playSection(page, '#top', share);
     await expect(page.locator('.hero-art').nth(index)).toHaveClass(/has-liquid/);
-    expect(await changesOverTime(page.locator('.hero-visual')), `planet ${index + 1} moves`).toBe(true);
+    expect(await moves(page), `planet ${index + 1} moves`).toBe(true);
   }
 });
 
 test('the pour is animated', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   await page.locator('#custom-order').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/);
-  expect(await changesOverTime(page.locator('.order-world'))).toBe(true);
+  expect(await moves(page)).toBe(true);
 });
 
 test('the planet follows the mouse', async ({ page }) => {
@@ -63,14 +67,15 @@ test('the planet follows the mouse', async ({ page }) => {
 });
 
 test('pause motion stops everything and is remembered', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   await page.getByRole('button', { name: 'Pause motion' }).click();
   expect(await motion(page)).toBe('off');
-  await expect.poll(() => changesOverTime(page.locator('.hero-visual'), 1000)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
   await page.reload();
   expect(await motion(page)).toBe('off');
   await page.getByRole('button', { name: 'Resume motion' }).click();
-  expect(await changesOverTime(page.locator('.hero-visual'))).toBe(true);
+  expect(await moves(page)).toBe(true);
 });
 
 test('scrolling moves from the first cooler pick to the second', async ({ page }) => {
