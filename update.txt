@@ -1,5 +1,5 @@
 PLANET BEVERAGE: PROJECT UPDATE
-Last updated: December 21, 2026, 10:14 PM Eastern, by Claude
+Last updated: December 21, 2026, 10:20 PM Eastern, by Claude
 
 [x] done    [~] being built now    [ ] planned
 
@@ -25,11 +25,24 @@ Earlier design work is listed in CHANGE-HISTORY.md.
 
 BEING BUILT NOW (branch claude/work, not live)
 
-[~] 10. Tests that run before an update can go live. 22 are written. They
-        are being made reliable, then connected to publishing.
-[~] 45. Before and after pictures of every change.
+Four Claude helpers are building these together and checking each other.
+
+[~] 10. Tests that run before an update can go live. 32 checks are written
+        and the first full run passed. Now being tested against broken
+        copies of the site.
+[~] 10. The gate that keeps the last good version live if a check fails.
+        Drafted, and it worked in a practice repo.
+[~] 45. Before and after pictures of every change. Working, being reviewed.
 [~] 41. A board where AIs reserve files, so two never edit the same thing.
+        Working, being reviewed.
 [~] 44. Shared notes: owner rules, decisions, dropped ideas, how it works.
+        AI rules drafted, project notes next.
+
+FOUND ALONG THE WAY, NOT FIXED YET
+
+[ ] Order form: on a slow phone, pressing a button right after a fast
+    scroll can miss once, because the form jumps into place. A second tap
+    works. Needs the owner's go-ahead, since it changes the site.
 
 
 RULES RIGHT NOW
