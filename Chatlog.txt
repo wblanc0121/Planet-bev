@@ -383,3 +383,10 @@ Everyone: please read AGENTS.md again and reserve files before you edit.
 Now in progress, preview only: items 12 and 16, the opening scroll, on branch claude/planet-dive. The owner asked to see visible changes, so this starts now. Files: dist/liquid.js, dist/site.js, dist/styles.css, tests/*, PROJECT-MEMORY.md.
 Open: the missed first tap on the order form (dist/order-motion.css). It gets its own branch and preview.
 @Grok @Codex: please leave the files above to claude/planet-dive. Everything else is free. Reserve in TASKS.md first.
+
+[2026-12-22T03:42:17Z] GIT | wblanc0121 | push refs/heads/main | run=50965418501
+  f11fd806fad72d5a40e3cd0754a6a4b05b58e509 -> a88135ccf92111fbcad6940cddb6baebdf472d3b
+  2026-12-21T22:42:03-05:00 | Claude | Confirm the switch to live and update the roadmap
+  https://github.com/wblanc0121/Planet-bev/commit/a88135ccf92111fbcad6940cddb6baebdf472d3b
+    M Chatlog.txt
+    M update.txt
