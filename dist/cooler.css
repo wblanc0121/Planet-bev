@@ -1,0 +1,134 @@
+/* Cooler picks: one sheet of cold glass. cooler-glass.js draws the fog, frost and water on it.
+   What stands here is the still glass, for everyone without motion, WebGL or JavaScript. */
+.cooler {
+  --ink: #0c1a21;
+  --soft-ink: #3c5a66;
+  --rime: clamp(4.5rem, 8.5vw, 9.5rem);
+  position: relative; z-index: 2; isolation: isolate; color-scheme: light; color: var(--ink);
+  background: #dceaf0;
+}
+.cooler-stage { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; background: linear-gradient(#f4fafcf2, #f4fafc00 calc(var(--nav) + 28rem)), url(./assets/cooler-fog.webp) 50% 0 / 26.25rem; }
+.cooler-glass { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; }
+.cooler.has-glass.is-held .cooler-glass { opacity: 1; }
+
+/* The ice on the frame grows a little over the scenes above and below. The picture has two rows: tall plumes, then low ones. */
+.cooler::before, .cooler::after {
+  --sunk: 0rem;
+  content: ""; position: absolute; z-index: 3; inset: auto 0 calc(100% - 1px); box-sizing: border-box; height: var(--rime); pointer-events: none;
+  background: url(./assets/cooler-ice.webp) 9rem var(--sunk) / auto calc(var(--rime) * 344 / 252) repeat-x, url(./assets/cooler-ice.webp) -5rem calc(var(--rime) * .34 + var(--sunk)) / auto calc(var(--rime) * .66 * 344 / 252) repeat-x;
+}
+/* Above the glass a fine crust is always there, and the tall crystals rise out of it.
+   The opening ends with buttons on the left and the right. There the ice stays below them. */
+.cooler::before {
+  --crust: .85rem; --fine: url(./assets/cooler-ice.webp) 0 100% / auto calc(var(--crust) * 344 / 84) repeat-x;
+  --sunk: calc(var(--rime) * (1 - var(--rise, 1)));
+  padding-top: calc(var(--rime) - var(--crust));
+  background: var(--fine), url(./assets/cooler-ice.webp) 9rem var(--sunk) / auto calc(var(--rime) * 344 / 252) repeat-x, url(./assets/cooler-ice.webp) -5rem calc(var(--rime) * .34 + var(--sunk)) / auto calc(var(--rime) * .66 * 344 / 252) repeat-x;
+  background-clip: content-box, border-box, border-box;
+  mask: radial-gradient(calc(50vw - var(--gutter) - 10.8rem) 150% at calc(50% + 2.8rem) 100%, #000 90%, #0000), var(--fine), linear-gradient(#000, #000) 0 100% / 100% var(--crust) no-repeat;
+  mask-composite: add, intersect;
+}
+.cooler::after { inset: calc(100% - 1px) 0 auto; transform: scaleY(-1); background-position-x: -21rem, 13rem; }
+/* And inward from all four sides. The low row lies along the top and bottom, and stands up the sides. */
+:is(.cooler-stage, .cooler-layout)::before, :is(.cooler-stage, .cooler-layout)::after {
+  --low: clamp(1.7rem, 3.4vw, 3.4rem);
+  content: ""; position: absolute; z-index: 2; height: var(--low); pointer-events: none;
+  background: url(./assets/cooler-ice.webp) 0 100% / auto calc(var(--low) * 344 / 84) repeat-x;
+}
+.cooler-layout::before { inset: 0 0 auto; transform: scaleY(-1); }
+.cooler-layout::after { inset: auto 0 0; background-position-x: 31rem; }
+.cooler-stage::before { bottom: 100%; left: 0; width: 400rem; transform: rotate(90deg); transform-origin: 0 100%; }
+.cooler-stage::after { bottom: 100%; right: 0; width: 400rem; transform: rotate(-90deg); transform-origin: 100% 100%; }
+.cooler.has-glass.is-held :is(.cooler-stage, .cooler-layout)::before, .cooler.has-glass.is-held :is(.cooler-stage, .cooler-layout)::after { content: none; }
+
+.cooler-head, .cooler .feature-copy, .cooler-foot { position: relative; z-index: 3; }
+.cooler h2 { font-size: clamp(3.4rem, 7.2vw, 7.6rem); white-space: nowrap; }
+.cooler h2 em { color: #22708f; }
+.cooler-head p { color: var(--soft-ink); font-weight: 600; margin-bottom: .55rem; }
+.cooler .feature-card { display: block; min-height: 0; overflow: visible; color: inherit; background: none; }
+.cooler .feature-copy { padding: 0; gap: .5rem; }
+.cooler .feature-copy time { color: var(--soft-ink); font-size: .92rem; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.cooler .feature-copy h3 { font-size: clamp(2.75rem, 5.2vw, 5.15rem); line-height: .9; letter-spacing: -.022em; }
+.cooler .feature-copy p { color: #1d343e; max-width: 34ch; font-size: clamp(1rem, 1.2vw, 1.15rem); }
+.feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.4rem; margin-top: .5rem; }
+.cooler .feature-request { margin: 0; min-height: 3rem; padding: .7rem 1.35rem; border-radius: 4px; background: var(--ink); color: #eef6f9; text-decoration: none; font-size: .95rem; transition: background-color .25s; }
+.cooler .feature-request:focus-visible { outline-color: var(--ink); }
+.cooler-foot a:focus-visible { outline-offset: 1px; }
+.feature-reel { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; font-size: .95rem; text-decoration: underline; text-underline-offset: .28em; }
+.cooler-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; white-space: nowrap; }
+.cooler-foot nav { display: flex; gap: 1.4rem; }
+.cooler .category-link, .cooler-more { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; font-size: .92rem; font-weight: 700; text-decoration: underline; text-underline-offset: .28em; }
+
+/* A photo behind the still glass. One picture is the wiped hole it shows through, the other the water around it.
+   Both reach a little beyond the photo's frame, so their size here is counted from the photo. */
+.cooler .feature-photo { z-index: 1; overflow: visible; background: none; }
+/* The picture is taller than its frame, so a tall frame shows the drink and not the counter under it. */
+.cooler .feature-photo img { inset: -30.5% 0 auto; max-width: none; height: 166.7%; object-position: 50% 47%; clip-path: inset(14.2% 0 17.6%); mask: url(./assets/cooler-hole-1.webp) 50% 44.6% / 113.6% 68.15% no-repeat; filter: brightness(1.14) saturate(1.06); transition: none; }
+.cooler .feature-photo:hover img { transform: none; }
+.cooler .feature-card + .feature-card img { inset: -.8% -6% auto; width: 112%; height: 140%; object-position: 36% 25%; clip-path: inset(.57% 5.36% 23.1%); mask: url(./assets/cooler-hole-2.webp) 50% -22.7% / 101.4% 81.14% no-repeat; }
+.cooler .feature-photo::after { content: ""; position: absolute; inset: -6.8%; background: url(./assets/cooler-water-1.webp) 0 0 / 100% 100%; }
+.cooler .feature-card + .feature-card .feature-photo::after { background-image: url(./assets/cooler-water-2.webp); }
+
+.cooler:not(.is-held) .cooler-layout { padding-block: calc(var(--nav) + clamp(1.5rem, 4vw, 3.5rem)) clamp(1.4rem, 3vw, 2.6rem); }
+.cooler:not(.is-held) .feature-copy { padding-top: clamp(1.4rem, 2.6vw, 2.2rem); }
+
+@media (min-width: 721px) {
+  .cooler:not(.is-held) .cooler-picks { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 5vw, 5.5rem); margin-block: clamp(1.8rem, 3.4vw, 3.2rem) clamp(1.6rem, 3vw, 2.8rem); }
+  .cooler:not(.is-held) .feature-photo { aspect-ratio: 1 / .94; }
+  .cooler:not(.is-held) .feature-copy h3 { font-size: clamp(2.6rem, 4.7vw, 5rem); }
+}
+
+/* Held: the glass stays put while the page scrolls on. */
+.cooler.is-held { height: calc(100lvh + 85svh); }
+.cooler.is-held .cooler-stage { position: sticky; top: 0; height: 100lvh; }
+.cooler.is-held .cooler-layout { height: 100svh; display: grid; padding: calc(var(--nav) + .8rem) 0 .3rem; }
+.cooler.is-held .cooler-picks { display: grid; min-height: 0; }
+.cooler.is-held .feature-card { grid-area: 1 / 1; display: grid; min-height: 0; transition: opacity .22s, visibility .22s; }
+.cooler.is-held .feature-card[inert] { visibility: hidden; opacity: 0; }
+/* The drawn glass shows the photos itself. Until it is there the fog is closed. */
+.cooler.is-held .feature-photo { transition: opacity .35s, visibility .35s; }
+.cooler.is-held:not(.no-glass) .feature-photo { visibility: hidden; opacity: 0; }
+
+@media (min-width: 721px) {
+  .cooler.is-held .cooler-layout { grid-template: auto minmax(0, 1fr) auto / 40% 1fr; }
+  .cooler.is-held .cooler-head { grid-area: 1 / 1; padding-top: clamp(.5rem, 5svh, 3.5rem); }
+  .cooler.is-held .cooler-picks { grid-area: 1 / 1 / 3 / 3; }
+  .cooler.is-held .cooler-foot { grid-area: 3 / 1 / 4 / 3; }
+  .cooler.is-held .feature-card { grid-template-columns: 40% 1fr; }
+  .cooler.is-held .feature-copy { align-self: end; padding-bottom: clamp(1rem, 6svh, 4.5rem); }
+  .cooler.is-held .feature-photo { position: absolute; top: calc(var(--nav) * .7); right: 0; bottom: calc(100lvh - 100svh + 3.4rem); width: 51vw; max-height: 70vw; margin-block: auto; }
+  .cooler.is-held .feature-photo::after { right: -16%; }
+  .cooler.is-held .feature-photo img { mask-position: 29.8% 44.6%; mask-size: 122.8% 68.15%; }
+  .cooler.is-held .feature-card + .feature-card img { mask-position: 7.4% -22.7%; mask-size: 109.6% 81.14%; }
+}
+@media (max-width: 720px) {
+  .cooler { --rime: 3.1rem; }
+  .cooler::before, .cooler::after { background: linear-gradient(#fff0, #fafdfe) 0 100% / 100% .4rem no-repeat, url(./assets/cooler-ice.webp) 0 calc(100% + var(--sunk)) / auto calc(var(--rime) * 344 / 84) repeat-x; }
+  /* Here the crystals only rise when those buttons are gone. */
+  .cooler::before {
+    --crust: .68rem; --sunk: calc(var(--rime) * (1 - max(.22, var(--rise, 0))));
+    background: linear-gradient(#fff0, #fafdfe) 0 100% / 100% .4rem no-repeat, var(--fine), url(./assets/cooler-ice.webp) 0 calc(100% + var(--sunk)) / auto calc(var(--rime) * 344 / 84) repeat-x;
+    background-clip: border-box, content-box, border-box; clip-path: inset(var(--sunk) 0 0); mask: none;
+  }
+  .cooler:not(.is-held)::before { --rime: .68rem; --sunk: 0rem; }
+  .cooler h2 { font-size: clamp(3rem, 15vw, 4.6rem); }
+  .cooler .feature-photo { margin: .95rem calc(-1 * var(--gutter)) .7rem; }
+  .cooler .feature-photo::after { inset: -6.8% -16%; }
+  .cooler .feature-photo img { mask-size: 132% 68.15%; }
+  .cooler .feature-card + .feature-card img { mask-size: 117.9% 81.14%; }
+  .cooler:not(.is-held) .feature-photo { aspect-ratio: 1 / 1.08; }
+  .cooler:not(.is-held) .feature-card + .feature-card { margin-top: 2.2rem; }
+  .cooler:not(.is-held) .cooler-foot { margin-top: 1.6rem; }
+  .cooler.is-held .cooler-layout { grid-template: auto minmax(0, 1fr) auto / 100%; }
+  .cooler.is-held .feature-card { grid-template: minmax(0, 1fr) auto / 100%; }
+  .cooler .feature-copy { gap: .3rem; }
+  .cooler .feature-copy time { font-size: .88rem; }
+  .cooler .feature-copy h3 { font-size: clamp(2.6rem, 12vw, 3.6rem); }
+  .cooler-foot, .cooler-foot nav { gap: clamp(.55rem, 3.1vw, 1rem); }
+  .cooler .category-link, .cooler-more { font-size: clamp(.76rem, 3.45vw, .9rem); letter-spacing: -.01em; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .cooler .feature-request:hover { background: #1d4d62; }
+  .cooler .category-link:hover { color: inherit; background: none; text-decoration-thickness: 2px; }
+  :is(.feature-reel, .cooler-more):hover { text-decoration-thickness: 2px; }
+}

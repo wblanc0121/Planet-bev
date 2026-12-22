@@ -1,0 +1,84 @@
+/* What the parts below the opening share. Each part has its own file: cooler, lakes, finale. */
+.site-header { transition: background-color .3s, border-color .3s, color .3s; }
+.site-header.is-scrolled:not(.menu-open) {
+  background: linear-gradient(#0d0a08f0, #0d0a08d6 62%, #0d0a08b0);
+  border-bottom-color: #f6ecde1f;
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+/* Over the cold glass the header is glass too. */
+.site-header[data-on-ice]:not(.menu-open) {
+  color: #0c1a21;
+  background: linear-gradient(#e9f3f7f2, #dfecf1d9);
+  border-bottom-color: #0c1a2126;
+}
+.site-header[data-on-ice]:not(.menu-open) :is(.header-visit, .menu-toggle) { border-color: #0c1a2170; }
+.site-header[data-on-ice]:not(.menu-open) .scroll-progress { background: #2f6f8a; }
+@media (hover: hover) and (pointer: fine) {
+  .site-header[data-on-ice]:not(.menu-open) :is(.header-visit, .menu-toggle):hover { background: #0c1a21; color: #eef6f9; }
+}
+
+/* Custom orders: the glass stands between the words and the ticket. */
+.custom-order { z-index: 1; display: grid; align-items: center; min-height: max(100svh, 45rem); padding-block: calc(var(--nav) + .5rem) 3.5rem; background: #0b0402; }
+.order-poster, #order-canvas { object-position: 7% 50%; }
+.order-world::after {
+  background:
+    linear-gradient(#0b0402 0%, #0b040200 16%, #0b040200 80%, #0b0402 100%),
+    linear-gradient(90deg, #0f0705d9 0%, #140a0799 16%, #180c0800 34%, #180c0800 60%, #0f0705b3 100%);
+}
+.order-layout { grid-template-columns: minmax(0, 1fr) minmax(26rem, 33rem); align-items: center; gap: clamp(1.5rem, 4vw, 4rem); }
+.order-heading { align-self: center; padding-top: 0; }
+.order-heading h2 { font-size: clamp(4.4rem, 7.5vw, 8.4rem); }
+.order-heading p { max-width: 23ch; }
+.order-phone { min-height: 2.75rem; color: #ffe0bd; font-size: .95rem; }
+
+.order-form { gap: 1rem; padding: clamp(1.4rem, 2.3vw, 2.1rem) clamp(1.25rem, 2.3vw, 2.1rem) clamp(1.6rem, 2.5vw, 2.2rem); background: none; box-shadow: none; }
+/* The paper lies under the fields: a torn-off ticket with punched sides, lit by the whiskey next to it. */
+.order-form::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; --hole: 4.9rem;
+  background:
+    radial-gradient(75% 60% at -12% 62%, #ffab4f8f, #ffb96733 48%, transparent 72%),
+    linear-gradient(100deg, #fff3de00 30%, #6b381b1f 100%),
+    url(./assets/voyage-paper.webp) 0 0 / 270px;
+  mask:
+    radial-gradient(circle at 0 var(--hole), #0000 .56rem, #000 .59rem) 0 0 / 51% calc(100% - 5px) no-repeat,
+    radial-gradient(circle at 100% var(--hole), #0000 .56rem, #000 .59rem) 100% 0 / 51% calc(100% - 5px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 100% / 10px 5.5px repeat-x;
+}
+.order-body { position: relative; isolation: isolate; filter: drop-shadow(0 1.4rem 1.6rem #05010099) drop-shadow(0 2px 2px #05010066); }
+.order-form::after { content: none; }
+.ticket-heading { min-height: 3.5rem; padding-bottom: 0; margin-bottom: .25rem; border-bottom: 0; background: linear-gradient(90deg, #a5805c 50%, transparent 0) 0 100% / 9px 1px repeat-x; }
+.ticket-heading > span { font-size: clamp(2.05rem, 2.7vw, 2.6rem); letter-spacing: -.01em; }
+.ticket-heading img { width: 3.4rem; }
+.field { font-weight: 650; }
+.field :is(input, select, textarea) { min-height: 3rem; border: 1px solid #a98a6b; border-radius: 3px; background-color: #fffaf0b8; }
+.order-actions { gap: .6rem; }
+.order-actions .pill { min-height: 3.1rem; }
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .order-poster, #order-canvas { object-position: 17% 50%; }
+  .order-layout { grid-template-columns: minmax(0, 1fr) 26rem; }
+}
+@media (max-width: 1023px) {
+  .order-layout { grid-template-columns: minmax(0, .72fr) minmax(0, 1fr); gap: 1.3rem; }
+  .order-heading { align-self: start; padding-top: 1rem; }
+}
+/* Upright tablets: the words left of the glass, and the ticket across its foot. */
+@media (min-width: 721px) and (max-width: 1023px) and (min-height: 601px) {
+  .custom-order { display: block; min-height: 0; padding-block: calc(var(--nav) + 2.5rem) 4rem; }
+  .custom-order .order-world { inset: 0 0 auto; height: 43rem; }
+  .order-poster, #order-canvas { object-position: 0 50%; }
+  .custom-order .order-world::after { background: linear-gradient(#0b0402, #0b040200 18%, #0b040200 72%, #0b0402 98%); }
+  .order-layout { grid-template-columns: 1fr; gap: 0; }
+  .order-heading { min-height: 27.5rem; padding-top: 1.5rem; }
+  .order-heading h2 { font-size: 5.6rem; }
+}
+@media (max-width: 720px) {
+  .custom-order { display: block; min-height: 0; padding-block: 3rem 2.6rem; }
+  .order-layout { grid-template-columns: 1fr; }
+  .order-poster, #order-canvas { object-position: 36% 50%; }
+  .custom-order .order-heading { padding-top: 0; }
+  .order-heading h2 { font-size: clamp(3.2rem, 16.4vw, 5rem); }
+  .order-heading h2 em { display: inline; }
+  .order-heading p { max-width: 34ch; margin-top: .8rem; }
+  .custom-order .order-world::after { background: linear-gradient(#0b040266, #0b040200 30%, #0b040200 78%, #0b0402); }
+}

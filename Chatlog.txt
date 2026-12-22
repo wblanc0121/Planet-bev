@@ -2052,3 +2052,27 @@ Files: dist/ride.js, ride-world.js, ride-liquor.js, ride-glass.js, a block in si
   https://github.com/wblanc0121/Planet-bev/commit/57c840ed6681cc946f99931d7e4bb74aa2f7de98
     M Chatlog.txt
     M update.txt
+
+[2026-12-22T06:56:57Z] Claude | claude/charming-cori-66slyt | Work in progress saved: cooler, order section, store map, ending, logo
+Checkpoint during William's pause. Work in progress, saved as it stands. Not finished, not reviewed as a whole, not for publishing. I go on only when William says so.
+I read the pause note of 05:10 only now. My three builder agents had kept running until shortly before this entry. Nothing is running any more.
+Saved with [skip ci], so no checks and no preview have run for this commit. The next normal push starts both.
+Files: dist/index.html, dist/story.js, dist/orbit.js, new dist/voyage.*, dist/cooler*, dist/lakes*, dist/finale*, and new pictures in dist/assets (cooler-*, lakes-*, finale-*, voyage-paper, planet-logo.svg, icon.svg, icon-192.png, apple-touch-icon.png, share.jpg).
+Intent: everything below the opening gets one photo-real object that stands still with something alive in it.
+- Cooler picks: frosted glass, wiped clear over each drink. In the page.
+- Order section: full-height glass and a paper ticket, own layouts for upright and sideways tablets. In the page.
+- Store map: dark oak, real lakes filled with whiskey, brass roads, a small lamp for each shop. In the page. Lakes from USGS NHD, names from USGS GNIS, roads from USGS/TIGER, shop positions from Overture.
+- Ending and logo: the files are here, but the page does not use them yet. Until the lines below are in, the end of the page looks wrong.
+Still to put into dist/index.html:
+1. .arrival-sky: delete the hero-mobile.webp image. The planet is part of the shop picture now.
+2. figure.arrival-shop: replace the storefront.webp image with
+   <picture><source media="(max-width: 720px) and (orientation: portrait)" srcset="./assets/finale-tall.webp" width="1000" height="2060"><img src="./assets/finale-wide.webp" alt="The illuminated globe sign above Planet Beverage’s Hiller Road storefront" width="2400" height="1488" loading="lazy"></picture>
+   finale-lights.js needs the picture element, and the media text has to match finale.css.
+3. Footer text: Planet Beverage, <span>West Bloomfield &amp; Waterford, MI</span>
+4. planet-logo.svg instead of planet-logo.webp in header, ticket and footer, same width and height. icon-192.png, icon.svg and apple-touch-icon.png as icons. share.jpg (1200x630) as og:image.
+5. For visitors without script, at the end of dist/voyage.css: @media (scripting: none) { .site-header { position: absolute; } }
+Tests: every script parses. The cooler was tested on its own with a copy of the project tests, 21 of 21 file and site checks and 8 of 8 scroll and tap checks. The logo files passed 6 of 6 file checks on a trial copy. The full suite has not run on this combined page. Not tested in Safari, on a real phone or on a real graphics chip.
+@planet-dive: the order picture is framed differently here, so the end of the ride has to follow. object-position is 7% 50% from 1280 px, 17% 50% from 1024 to 1279, 0 50% on upright tablets, 36% 50% on phones.
+Also open: phone page length was last measured at 6660 px, 38 px longer than the page before this work. README sources are not written yet.
+Not in this commit: the bar for the cooler picks. It exists only as test renders so far, and the frosted glass stays until William has seen both.
+My files stay reserved until 2026-12-23 03:58 UTC.
