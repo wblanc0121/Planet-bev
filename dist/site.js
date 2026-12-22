@@ -400,7 +400,7 @@ function paintJourney(scroll){
   [...chapters.children].forEach((item,i)=>item.toggleAttribute('data-active',i===step));
   for(const reel of reels)reel.forEach((words,i)=>{
     words.style.setProperty('--away',Math.sign(i-step));
-    words.ariaHidden=String(i!==step);
+    words.setAttribute('aria-hidden',String(i!==step));
   });
 }
 finder.hidden=chapters.hidden=false;

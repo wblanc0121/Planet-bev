@@ -1,4 +1,6 @@
 // One canvas draws all three planets and the fade from one to the next.
+import { bloom } from './bloom.glsl.js';
+
 const vertexSource = `
   attribute vec2 aPosition;
   varying vec2 vScreen;
@@ -30,6 +32,7 @@ const fragmentSource = `
     float size=.045+.09*noise;
     return step(.62,noise)*(.9-smoothstep(.0,.024,abs(r-size))*.9)*(.6+d.y*3.);
   }
+  ${bloom}
   vec3 planet(sampler2D artwork, float kind, float time, vec2 uv, vec2 q) {
     vec3 base = texture2D(artwork, uv).rgb;
     float amber = smoothstep(.09,.55,base.r) * smoothstep(.02,.28,base.r-base.b);
@@ -71,6 +74,11 @@ const fragmentSource = `
     vec3 color = vec3(0.);
     if (uFade < 1.) color += (1. - uFade) * planet(uBefore, uFrom, uTimes.x, uv, q);
     if (uFade > 0.) color += uFade * planet(uAfter, uFrom + 1., uTimes.y, uv, q);
+    if (uFade > 0. && uFade < 1.) {
+      b_pixel = uCover.y * vScreen.y / gl_FragCoord.y / .408;
+      vec4 inside = bloom(q / .408, uFrom, uFade, uTimes.y);
+      color = mix(color, inside.rgb, inside.a);
+    }
     gl_FragColor = vec4(color, 1.);
   }`;
 
@@ -90,10 +98,9 @@ export function startPlanets({ visual, canvas, images, moving }) {
   const since = images.map(() => performance.now());
   const shown = [true, true, true];
 
-  // Planets at rest and planets in a fade each keep their own share of the full resolution.
-  const resting = { size: 1, smallest: .8 };
-  const fading = { size: 1, smallest: .5 };
-  let view = resting;
+  // The share of the full resolution in use now, and the share that fades use on this device.
+  let size = 1;
+  let fadeSize = 1;
   let gaps = [];
   let lastFrame = 0;
 
@@ -166,33 +173,28 @@ export function startPlanets({ visual, canvas, images, moving }) {
 
   function resize() {
     if (!state) return;
-    const scale = Math.min(devicePixelRatio || 1, 1.2, 1500 / (canvas.clientWidth || 1)) * view.size;
+    const scale = Math.min(devicePixelRatio || 1, 1.2, 1500 / (canvas.clientWidth || 1)) * size;
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
     gl.viewport(0, 0, canvas.width, canvas.height);
     syncImages();
   }
 
-  // When frames come too slowly, draw fewer pixels. The size only goes down, so nobody sees it hunting.
+  // Where fades run slowly, draw the next ones with fewer pixels. Planets at rest always stay sharp.
   function pace(now) {
     const gap = now - lastFrame;
     lastFrame = now;
-    const next = fade > 0 && fade < 1 ? fading : resting;
-    if (next !== view) {
-      const changed = next.size !== view.size;
-      view = next;
+    const fading = fade > 0 && fade < 1;
+    // A gap of 400 or more is a pause, not a slow frame.
+    if (fading && gap < 400 && gaps.push(gap) === 24) {
+      const manyLate = gaps.sort((a, b) => a - b)[17] > 20;
+      if (manyLate) fadeSize = Math.max(.7, fadeSize * .85);
       gaps = [];
-      if (changed) resize();
     }
-    // A long gap is a pause, not a slow frame.
-    if (gap > 100) gaps = [];
-    else if (gaps.push(gap) === 24) {
-      const slow = gaps.reduce((sum, time) => sum + time) / gaps.length > 20;
-      gaps = [];
-      if (slow && view.size > view.smallest) {
-        view.size = Math.max(view.smallest, view.size * .82);
-        resize();
-      }
+    const next = fading ? fadeSize : 1;
+    if (next !== size) {
+      size = next;
+      resize();
     }
   }
 

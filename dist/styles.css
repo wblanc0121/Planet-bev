@@ -465,7 +465,7 @@ body:has(#pair[open]){overflow:hidden}
 .category-link{padding:.4rem .8rem}
 .hero-art{will-change:opacity}
 .reel{display:grid;overflow:clip}
-.reel>span{grid-area:1/1;translate:0 calc(var(--away,0)*105%);transition:translate .5s cubic-bezier(.6,0,.15,1),visibility .5s}
+.reel>span{grid-area:1/1;translate:0 calc(var(--away,0)*115%);transition:translate .5s cubic-bezier(.6,0,.15,1),visibility .5s}
 .reel>[aria-hidden=true]{visibility:hidden}
 .hero h1 .reel{white-space:nowrap;padding-block:.06em;margin-block:-.06em}
 @media(max-width:650px){
