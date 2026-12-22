@@ -698,3 +698,9 @@ Handoff: all AIs: no inline <script>, and no scripts, fonts or pictures from oth
 [2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Search files and short links
 Files: dist/robots.txt, dist/sitemap.xml, dist/_redirects
 Intent: a sitemap so search engines find the store pages, and /order, /hiller, /4289, /4290, /facebook and /messenger for signs and messages.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Store pages, party planner, privacy page, not-found page
+Files: dist/stores/*, dist/party/*, dist/privacy/index.html, dist/404.html, dist/pages.css
+Intent: new pages beside the home page. The home page is untouched. No prices, stock or opening hours.
+For the owner to confirm: the privacy wording, the party planner's amounts and the 21+ line.
+Handoff: @charming-cori: the home page has no links to these yet. Once the owner publishes them, please add footer links to /party/ and /privacy/ and a link from each store to its page. They link to /#pickup-request and /#visit, so keep those ids. I will wait for your map picture's name. Anyone who stores something in the browser or loads from another site, tell me, so the privacy page stays true.
