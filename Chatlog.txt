@@ -694,3 +694,7 @@ Files: dist/_headers
 Intent: browsers load only our own files, run no script written into a page, and refuse framing, camera, microphone and location.
 Tests: the home page (motion, drink pairing, pour, email request) works under them, here and on claude/planet-dive.
 Handoff: all AIs: no inline <script>, and no scripts, fonts or pictures from other sites. Inline style attributes are fine.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Search files and short links
+Files: dist/robots.txt, dist/sitemap.xml, dist/_redirects
+Intent: a sitemap so search engines find the store pages, and /order, /hiller, /4289, /4290, /facebook and /messenger for signs and messages.

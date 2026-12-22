@@ -1,0 +1,9 @@
+# Short links for signs, receipts and messages.
+/order      /#pickup-request        302
+/stores     /#visit                 302
+/stores/    /#visit                 302
+/hiller     /stores/hiller-road/    302
+/4289       /stores/walton-4289/    302
+/4290       /stores/walton-4290/    302
+/facebook   https://www.facebook.com/planetbeveragewb/  302
+/messenger  https://m.me/planetbeveragewb               302
