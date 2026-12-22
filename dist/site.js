@@ -89,18 +89,9 @@ async function loadLiquidBackdrop() {
   if (loadingBackdrop || liquidBackdrop || !moving) return;
   loadingBackdrop = true;
   try {
-    const { startDive, closeness } = await import('./liquid.js');
-    const visual = hero.querySelector('.hero-visual');
+    const { startPlanets } = await import('./liquid.js');
     const images = frames.map(frame => frame.querySelector('img'));
-    const dive = startDive({ visual, canvas, images, art: frames[0], moving });
-    if (!dive) return;
-    liquidBackdrop = {
-      ...dive,
-      setScroll(progress) {
-        hero.style.setProperty('--dive', closeness(progress).toFixed(3));
-        dive.setScroll(progress);
-      },
-    };
+    liquidBackdrop = startPlanets({ visual: hero.querySelector('.hero-visual'), canvas, images, moving });
     updateScroll();
   } catch (error) {
     console.warn('Planet Beverage is using the static hero illustration.', error);
@@ -353,25 +344,28 @@ for (const key of keys.slice(1)){
   frames[0].parentElement.append(layer);
   frames.push(layer);
 }
-// One canvas above the three still pictures. It covers the whole opening screen, also on phones.
-frames[0].parentElement.append(canvas);
+// One canvas draws all three planets, exactly on top of the still pictures.
+const liquid = document.createElement('div');
+liquid.className = 'hero-art';
+liquid.append(canvas);
+frames[0].parentElement.append(liquid);
 
-// All three versions of the words share one place. CSS slides the current one in.
+// All three versions of the words share one place, and CSS slides the current one in.
 function stack(parent, versions) {
-  const box = document.createElement('span');
-  box.className = 'reel';
-  box.append(...versions.map(html => {
+  const reel = document.createElement('span');
+  reel.className = 'reel';
+  reel.append(...versions.map(html => {
     const words = document.createElement('span');
     words.innerHTML = html;
     return words;
   }));
-  parent.prepend(box);
-  return [...box.children];
+  parent.prepend(reel);
+  return [...reel.children];
 }
 const title = hero.querySelector('h1');
-const intro = hero.querySelector('.hero-intro');
 title.firstChild.remove();
 title.querySelector('br').remove();
+const intro = hero.querySelector('.hero-intro');
 intro.replaceChildren();
 const reels = [
   stack(title, ['GOOD TASTE.', 'CRAFT BEER.', 'FINE WINE.']),
@@ -394,7 +388,7 @@ function paintJourney(scroll){
   const beer = blend(1/3), wine = blend(2/3);
   frames[1].style.opacity = beer;
   frames[2].style.opacity = wine;
-  if(moving)liquidBackdrop?.setScroll(progress);
+  liquidBackdrop?.setScroll(progress,beer,wine);
   chapters.style.setProperty('--progress',(progress*100)+'%');
   if(chapter===step)return;
   chapter = step;
