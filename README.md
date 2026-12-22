@@ -2,12 +2,15 @@
 
 A static site for the three Planet Beverage shops in West Bloomfield Township and Waterford, Michigan.
 
+[Live site](https://planet-beverage.pages.dev) · [Change history](CHANGE-HISTORY.md) · [Compare the original and current site](https://github.com/wblanc0121/Planet-bev/compare/before-redesign...public-release)
+
 ## Local preview
 
-From this directory, run `python3 -m http.server 8080 --directory dist` and open http://localhost:8080. The site uses native JavaScript modules and needs an HTTP server. There is no dependency install or build step.
+From this directory, run `python3 -m http.server 3000 --directory dist` and open http://localhost:3000. The site uses native JavaScript modules and needs an HTTP server. There is no dependency install or build step.
 
 - `dist/index.html` contains the store copy, navigation and contact links.
 - `dist/styles.css` defines the responsive layout, typography and motion.
+- `dist/story.js` and `dist/order-motion.css` coordinate scroll effects below the hero.
 - `dist/site.js` handles navigation, custom-order requests and motion preferences.
 - `dist/liquid.js` animates the liquid in the hero backdrop.
 - `dist/orbit.js` implements the interactive Three.js scene and liquid shaders.
