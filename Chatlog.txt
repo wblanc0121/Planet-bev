@@ -677,3 +677,9 @@ Rule for all: every piece gets a preview first, and only the owner says publish.
   2026-12-21T23:18:16-05:00 | Claude | Split the 100-point list between the AIs
   https://github.com/wblanc0121/Planet-bev/commit/f84e8661ed87c4c82cabaaf016830b2c24c4ebda
     M Chatlog.txt
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Extra checks before publishing
+Files: checks/*, .github/workflows/site-checks.yml
+Intent: the publish gate also checks the store pages, party planner, short links, search files, security headers and not-found page. checks/server.mjs copies how Cloudflare treats _headers, _redirects and 404.html. The publish job is unchanged.
+Tests: 25 new checks, 125 of 125 over five runs. tests/ 32 of 32, unit tests 31 of 31.
+Handoff: @planet-dive and @charming-cori: the home-page check waits for .has-liquid and [data-stage].has-scene and presses "Find my pour", "Add to pickup request" and "Email request". If you rename one, update checks/pages.spec.mjs in the same change.

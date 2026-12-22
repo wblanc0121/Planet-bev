@@ -2,7 +2,7 @@ name: Check the site
 on:
   push:
     branches-ignore: [live]
-    paths: ['dist/**', 'tests/**', '.github/**']
+    paths: ['dist/**', 'tests/**', 'checks/**', '.github/**']
 permissions:
   contents: read
 concurrency:
@@ -57,6 +57,16 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: tests
         run: npx playwright test
+      - name: Install the page checks
+        id: install_pages
+        if: ${{ !cancelled() }}
+        working-directory: checks
+        run: npm ci
+      - name: Store pages, party planner, short links and security headers
+        id: pages
+        if: ${{ !cancelled() && steps.install_pages.outcome == 'success' }}
+        working-directory: checks
+        run: npx playwright test
       - name: Before and after pictures
         id: pictures
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.live.outcome == 'success' }}
@@ -68,6 +78,7 @@ jobs:
           RESERVATIONS: ${{ steps.reservations.outcome }}
           UNIT: ${{ steps.unit.outcome }}
           BROWSER: ${{ steps.browser.outcome }}
+          PAGES: ${{ steps.pages.outcome }}
           PICTURES: ${{ steps.pictures.outcome }}
         run: |
           line() { if [ "$2" = success ]; then echo "- ✅ $1"; else echo "- ❌ $1"; fi; }
@@ -76,6 +87,7 @@ jobs:
             line "No clash with files another AI has reserved" "$RESERVATIONS"
             line "The safety tools work" "$UNIT"
             line "The site works on computers, tablets and phones" "$BROWSER"
+            line "Store pages, party planner and security rules work" "$PAGES"
             line "Before and after pictures were taken" "$PICTURES"
             if [ "$GITHUB_REF" = refs/heads/main ]; then
               echo
@@ -91,6 +103,12 @@ jobs:
         with:
           name: pictures
           path: tests/results
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.pages.outcome == 'failure' }}
+        with:
+          name: page-check-failures
+          path: checks/results
           if-no-files-found: ignore
 
   publish:
