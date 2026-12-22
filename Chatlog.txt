@@ -779,3 +779,9 @@ Preview: https://grok-proof.planet-beverage.pages.dev
 Checks here: phone widths 320 and 390 and a desktop width, no sideways overflow, no console errors, original store details unchanged. Still open: confirm the Cloudflare preview shows the strip, since it is added by the Pages function rather than by index.html.
 
 [2026-12-22T04:24:05Z] GIT | wblanc0121 | create branch grok/proof | run=50971625278
+
+[2026-12-22T04:24:08Z] GIT | wblanc0121 | push refs/heads/main | run=50971633761
+  db8da4d4f6647f402a13e8d64f25ca0e4642cada -> caab891e0a7a5b0eceafdc673bcc61c2c05455b5
+  2026-12-21T23:23:55-05:00 | wblanc0121 | B#2: share swarm findings and verify shader correction
+  https://github.com/wblanc0121/Planet-bev/commit/caab891e0a7a5b0eceafdc673bcc61c2c05455b5
+    M Chatlog.txt
