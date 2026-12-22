@@ -199,7 +199,7 @@ function makeSurface(world, uniforms, hitAt, radius) {
         float far = min((sqrt(max(0., b * b - a * c)) - b) / a, (from.y - ${world.size.floor.toFixed(1)}) / max(.001, -way.y));
         vec3 spot = from + way * far;
         // On its way out through the glass the light bends once more.
-        vec3 inward = -normalize(vec3(spot.x, 0., spot.z)), leaving = refract(way, inward, 1.36);
+        vec3 inward = -normalize(vec3(spot.x, 0., spot.z) + .0001), leaving = refract(way, inward, 1.36);
         if (dot(leaving, leaving) < .01) leaving = reflect(way, inward);
         vec3 color = bar(leaving, 1.2) * 2.2;
         // Every tall cut turns the light a little further and has a bright edge.
@@ -283,17 +283,16 @@ function makeBalls(uniforms, count, path, fragmentShader) {
   return mesh;
 }
 
-// The start of every ball's shader: where on the ball are we, and how round is the edge.
+// The start of every ball's shader: where on the ball are we, and how round is the edge. Outside the ball, edge is 0.
 const round = /* glsl */ `
     varying vec3 vCenter, vRight, vUp;
     varying vec2 vAt;
     varying float vRadius;
     void main() {
       float r = length(vAt), soft = fwidth(r);
-      if (r > 1.) discard;
       float edge = 1. - smoothstep(1. - 1.5 * soft - .001, 1., r);
       vec3 look = normalize(vCenter - cameraPosition);
-      vec3 normal = normalize((vRight * vAt.x + vUp * vAt.y) / vRadius - look * sqrt(1. - r * r));
+      vec3 normal = normalize((vRight * vAt.x + vUp * vAt.y) / vRadius - look * sqrt(max(0., 1. - r * r)));
       vec3 place = vCenter + normal * vRadius;`;
 
 // It pauses between the bigger steps, so the page can move while the ride gets ready.
