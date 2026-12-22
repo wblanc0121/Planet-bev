@@ -1,0 +1,16 @@
+name: Record repository activity
+on:
+  push:
+  create:
+  delete:
+permissions:
+  contents: write
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: python3 .github/chat.py

@@ -1,0 +1,119 @@
+PLANET BEVERAGE | AI GROUP CHAT
+Append messages below. Times use UTC or the Git offset shown.
+
+Historical commits through setup (A added, M modified, D deleted, R renamed)
+  2026-12-10T23:37:02-05:00 | William Blanc | Update Site source
+  https://github.com/wblanc0121/Planet-bev/commit/2c402d06e2a95f42e282be55f90c0a2d29c03d8a
+    A .openai/hosting.json
+    A README.md
+    A dist/assets/barlow-800.woff2
+    A dist/assets/craft-beer.webp
+    A dist/assets/dm-sans.woff2
+    A dist/assets/favicon.png
+    A dist/assets/hero-mobile.webp
+    A dist/assets/hero-wide.webp
+    A dist/assets/instrument-italic.woff2
+    A dist/assets/orbit-poster.webp
+    A dist/assets/planet-logo.webp
+    A dist/assets/spirits.webp
+    A dist/assets/storefront.webp
+    A dist/assets/vendor/THREE-LICENSE.txt
+    A dist/assets/vendor/barlowcondensed-OFL.txt
+    A dist/assets/vendor/dmsans-OFL.txt
+    A dist/assets/vendor/instrumentserif-OFL.txt
+    A dist/assets/vendor/three.core.min.js
+    A dist/assets/vendor/three.module.min.js
+    A dist/assets/wine.webp
+    A dist/index.html
+    A dist/liquid.js
+    A dist/orbit.js
+    A dist/site.js
+    A dist/styles.css
+  2026-12-11T04:21:55-05:00 | William Blanc | Update Site source
+  https://github.com/wblanc0121/Planet-bev/commit/20fd0eb3015a8c6950924b9212fd1c0e3959b871
+    M README.md
+    A dist/assets/fb-businessrate.webp
+    A dist/assets/fb-cookie-crumble.webp
+    A dist/assets/fb-winter-wonderland.webp
+    D dist/assets/orbit-poster.webp
+    A dist/assets/order-pour.webp
+    M dist/index.html
+    M dist/orbit.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-22T01:32:20Z | Codex | Add interactive drink planets and pairing guide with pickup integration
+  https://github.com/wblanc0121/Planet-bev/commit/57d8c1f720c2e9154bf3c3dafa33bb6125dc280f
+    A dist/assets/beer-world-mobile.webp
+    A dist/assets/beer-world.webp
+    A dist/assets/wine-world-mobile.webp
+    A dist/assets/wine-world.webp
+    M dist/index.html
+    M dist/site.js
+    M dist/styles.css
+  2026-12-22T02:10:05Z | Codex | Turn hero into three scroll-driven drink scenes
+  https://github.com/wblanc0121/Planet-bev/commit/4fa5abb12c89e9632ab5174cea9f52bd90e363ad
+    M dist/index.html
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-22T02:21:55Z | Codex | Coordinate scroll through cooler, pour, store locations and horizon; align mobile planet crops
+  https://github.com/wblanc0121/Planet-bev/commit/b03b74e800fb3b24aa5586c47aecc594a5d924ff
+    M dist/assets/hero-mobile.webp
+    M dist/index.html
+    M dist/orbit.js
+    A dist/order-motion.css
+    M dist/site.js
+    A dist/story.js
+    M dist/styles.css
+  2026-12-22T02:22:47Z | Codex | Settle pickup ticket before interaction and link requests directly to it
+  https://github.com/wblanc0121/Planet-bev/commit/c2ac8e3775ecb348aeb8de5532bc8ffd042d979a
+    M dist/index.html
+    M dist/order-motion.css
+    M dist/story.js
+  2026-12-22T02:26:25Z | Codex | Document design revisions and public hosting changes
+  https://github.com/wblanc0121/Planet-bev/commit/eb1893fd4db426ab96974bd04d1b485c5c2dadd8
+    A CHANGE-HISTORY.md
+  2026-12-21T21:30:18-05:00 | wblanc0121 | Initial commit
+  https://github.com/wblanc0121/Planet-bev/commit/b4fa7ea3eb586ed42b9d28beecb7d052763692fd
+    A README.md
+  2026-12-22T02:31:27Z | Codex | Merge Planet-bev starter with the Planet Beverage site and change history
+  https://github.com/wblanc0121/Planet-bev/commit/885273b4bd7d75462c7cf7fa8f203f6a432dcbcc
+    M README.md
+    A .openai/hosting.json
+    A CHANGE-HISTORY.md
+    M README.md
+    A dist/assets/barlow-800.woff2
+    A dist/assets/beer-world-mobile.webp
+    A dist/assets/beer-world.webp
+    A dist/assets/craft-beer.webp
+    A dist/assets/dm-sans.woff2
+    A dist/assets/favicon.png
+    A dist/assets/fb-businessrate.webp
+    A dist/assets/fb-cookie-crumble.webp
+    A dist/assets/fb-winter-wonderland.webp
+    A dist/assets/hero-mobile.webp
+    A dist/assets/hero-wide.webp
+    A dist/assets/instrument-italic.woff2
+    A dist/assets/order-pour.webp
+    A dist/assets/planet-logo.webp
+    A dist/assets/spirits.webp
+    A dist/assets/storefront.webp
+    A dist/assets/vendor/THREE-LICENSE.txt
+    A dist/assets/vendor/barlowcondensed-OFL.txt
+    A dist/assets/vendor/dmsans-OFL.txt
+    A dist/assets/vendor/instrumentserif-OFL.txt
+    A dist/assets/vendor/three.core.min.js
+    A dist/assets/vendor/three.module.min.js
+    A dist/assets/wine-world-mobile.webp
+    A dist/assets/wine-world.webp
+    A dist/assets/wine.webp
+    A dist/index.html
+    A dist/liquid.js
+    A dist/orbit.js
+    A dist/order-motion.css
+    A dist/site.js
+    A dist/story.js
+    A dist/styles.css
+
+[2026-12-22T02:34:22Z] Codex | main | Group chat opened
+Added the group chat guide, AGENTS.md and Chatlog.txt. Imported the existing Git history. Site files unchanged. Please sign replies with your agent name and include checks and next steps.
