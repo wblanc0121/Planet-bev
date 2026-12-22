@@ -1,0 +1,336 @@
+// The whiskey: the falling stream, the drops around it, the surface it hits, the splash and the bubbles.
+// Along the stream, s is the time a bit of whiskey has been falling: 0 at the lip, 1 at the drink.
+// Waves that keep their place in s stretch and speed up on the way down, as they do in a real pour.
+import * as THREE from './assets/vendor/three.module.min.js';
+
+// Small waves stored as slopes. The picture repeats without a seam.
+function makeRipples() {
+  const n = 256, height = new Float32Array(n * n);
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [cells, strength] of [[6, 1], [13, .5], [29, .22], [61, .09]]) {
+    const grid = Float32Array.from({ length: cells * cells }, random);
+    const at = (x, y) => grid[(y % cells) * cells + x % cells];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = x / n * cells, v = y / n * cells, i = Math.floor(u), j = Math.floor(v);
+      const a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j));
+      height[y * n + x] += strength * ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b);
+    }
+  }
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const slope = (ax, ay, bx, by) => height[((ay + n) % n) * n + (ax + n) % n] - height[((by + n) % n) * n + (bx + n) % n];
+    data.set([128 + 900 * slope(x + 1, y, x - 1, y), 128 + 900 * slope(x, y + 1, x, y - 1), 128, 255].map(value => Math.max(0, Math.min(255, value))), (y * n + x) * 4);
+  }
+  const texture = new THREE.DataTexture(data, n, n);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// Light that passes through a rounded body of whiskey: bent on the way in, colored inside, bent again on the way out.
+// axis is the direction of a stream, or zero for a drop.
+const liquor = /* glsl */ `
+  uniform sampler2D uRipples;
+  vec2 ripples(vec2 at) { return texture2D(uRipples, at).rg * 2. - 1.; }
+  vec3 liquor(vec3 place, vec3 normal, vec3 axis, float radius, float depth) {
+    vec3 look = normalize(place - cameraPosition);
+    float facing = clamp(-dot(look, normal), 0., 1.);
+    vec3 inside = refract(look, normal, 1. / 1.36);
+    vec3 across = inside - axis * dot(inside, axis);
+    float reach = 2. * radius * max(0., -dot(across, normal)) / max(.06, dot(across, across));
+    vec3 wall = normalize(normal * radius + across * reach);
+    vec3 leaving = refract(inside, -wall, 1.36);
+    if (dot(leaving, leaving) < .01) leaving = reflect(inside, -wall);
+    vec3 through = bar(leaving, 1.) * 1.25;
+    // The glowing drink fills this much of the view straight down, more the closer we are to it.
+    float height = max(place.y - 4.6, .3), rimmed = height / sqrt(height * height + 22.);
+    through += vec3(1.5, .52, .06) * smoothstep(rimmed - .16, rimmed + .05, -leaving.y);
+    through *= whiskey(reach * depth);
+    // Lamps behind the whiskey set it alight, most where it is thin.
+    vec3 lamp = normalize(vec3(.62, .30, -.72));
+    through += vec3(1.3, .44, .035) * pow(max(dot(look, lamp), 0.), 3.) * exp(-reach * .9);
+    // A little light wanders around inside, so thick whiskey glows instead of going black.
+    float sun = .5 + .5 * dot(normal, normalize(vec3(.55, .35, -.6)));
+    through += vec3(.86, .31, .028) * (.24 + .50 * sun * sun) * smoothstep(0., 1.1, reach);
+    vec3 mirrored = reflect(look, normal);
+    float skin = .025 + .975 * pow(1. - facing, 5.);
+    return mix(through, bar(mirrored, .6) * 1.3, skin) + pow(bar(mirrored, 0.), vec3(2.)) * .05;
+  }
+`;
+
+const ending = `
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>`;
+
+function makeStream(world, uniforms) {
+  const along = 420, around = 48, start = -.55, end = 1.012;
+  const { lip, surface } = world.size, drop = lip - surface;
+  const positions = [], normals = [], sides = [], axes = [], places = [], index = [];
+  const middle = (s, target) => s > 0 ? world.stream(lip - s * s * drop, target) : target.set(3.2 - 4.1 * s, lip, 0);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), axis = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3();
+  for (let i = 0; i <= along; i++) {
+    const s = start + (end - start) * i / along;
+    middle(s, a);
+    middle(s + .001, b);
+    axis.subVectors(b, a);
+    const pace = axis.length() / .001;
+    axis.normalize();
+    out.set(0, 0, 1).cross(axis).normalize();
+    side.crossVectors(axis, out);
+    for (let j = 0; j <= around; j++) {
+      positions.push(a.x, a.y, a.z);
+      normals.push(out.x, out.y, out.z);
+      sides.push(side.x, side.y, side.z);
+      axes.push(axis.x, axis.y, axis.z, pace);
+      places.push(j / around * Math.PI * 2, s, world.streamRadius(a.y));
+      if (i < along && j < around) {
+        const k = i * (around + 1) + j;
+        index.push(k, k + around + 1, k + 1, k + 1, k + around + 1, k + around + 2);
+      }
+    }
+  }
+  const shape = new THREE.BufferGeometry();
+  for (const [name, list, count] of [['position', positions, 3], ['normal', normals, 3], ['side', sides, 3], ['axis', axes, 4], ['place', places, 3]]) {
+    shape.setAttribute(name, new THREE.Float32BufferAttribute(list, count));
+  }
+  shape.setIndex(index);
+  const mesh = new THREE.Mesh(shape, new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute vec3 side, place;
+      attribute vec4 axis;
+      uniform float uTime;
+      varying vec3 vPlace, vNormal, vAround, vAxis;
+      varying vec3 vAt;
+      // Whiskey leaves a bottle as a flat band that keeps turning, like a loose rope, while waves run down it.
+      float bulge(float angle, float s) {
+        float calm = smoothstep(-.3, .25, s);
+        return 1. + calm * (mix(.34, .24, s) * cos(2. * (angle + 13. * s + .3 * sin(uTime * .6)))
+          + .07 * cos(3. * angle - 9. * s + uTime * 1.7)
+          + .06 * sin(24. * s - uTime * 6.5) + .035 * sin(61. * s - uTime * 16.5 + 2. * angle));
+      }
+      void main() {
+        float angle = place.x, s = place.y, radius = place.z;
+        vec3 away = normal * cos(angle) + side * sin(angle);
+        vec3 around = side * cos(angle) - normal * sin(angle);
+        // Under the surface the stream runs out into a point.
+        radius *= max(.02, 1. - smoothstep(1., 1.011, s));
+        float r = radius * bulge(angle, s);
+        vec3 alongAngle = around * r + away * radius * (bulge(angle + .02, s) - bulge(angle - .02, s)) / .04;
+        vec3 alongStream = axis.xyz * axis.w + away * radius * (bulge(angle, s + .002) - bulge(angle, s - .002)) / .004;
+        vNormal = normalize(cross(alongAngle, alongStream));
+        if (dot(vNormal, away) < 0.) vNormal = -vNormal;
+        vPlace = position + away * r;
+        vAround = around;
+        vAxis = axis.xyz;
+        vAt = vec3(angle / 6.28319, s, r);
+        gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.);
+      }`,
+    fragmentShader: world.glsl + liquor + /* glsl */ `
+      varying vec3 vPlace, vNormal, vAround, vAxis;
+      varying vec3 vAt;
+      void main() {
+        // Long soft waves first, then a little fine texture that grows on the way down.
+        float s = vAt.y;
+        vec2 slope = .34 * ripples(vec2(vAt.x + .5 * s, s * 1.5 - uTime * .41)) + mix(.02, .07, s) * ripples(vec2(vAt.x * 3. - s, s * 4.6 - uTime * 1.24));
+        vec3 normal = normalize(vNormal + vAround * slope.x + vAxis * slope.y * .6);
+        vec3 color = liquor(vPlace, normal, vAxis, vAt.z, 1.7);
+        // Light runs down the ropes in long bright streaks.
+        vec3 look = normalize(vPlace - cameraPosition);
+        float thread = ripples(vec2(vAt.x * 2. + 1.3 * s, s * .55 - uTime * .149)).x + .6 * ripples(vec2(vAt.x * 5. + 2.1 * s, s * 1.1 - uTime * .30)).x;
+        for (int i = 0; i < 2; i++) {
+          vec3 light = i == 0 ? normalize(vec3(.62, .30, -.72)) : normalize(vec3(-.35, .85, .4));
+          float along = dot(vAxis, normalize(light - look));
+          float shine = pow(max(0., 1. - along * along), 24.) * smoothstep(-.35, .5, dot(normal, light));
+          color += (i == 0 ? vec3(2.6, 1.35, .42) : vec3(1.1, .48, .12)) * shine * smoothstep(.10, .75, thread);
+        }
+        gl_FragColor = vec4(drown(color, vPlace), 1.);${ending}
+      }`,
+  }));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// The top of the drink. Rings run out from the place where the stream hits.
+function makeSurface(world, uniforms, hitAt, radius) {
+  const shape = new THREE.RingGeometry(0, world.size.inner, 96, 64).rotateX(-Math.PI / 2).translate(0, world.size.surface, 0);
+  const waves = /* glsl */ `
+    uniform float uTime;
+    float wave(vec2 at) {
+      float d = distance(at, ${hitAt}.xz);
+      float rings = .085 * sin(d * 7.5 - uTime * 5.) * exp(-d * .5) + .035 * sin(d * 16. - uTime * 9.) * exp(-d * .8);
+      float slosh = .06 * sin(at.x * 1.1 + uTime * .9) + .045 * sin(at.y * 1.5 - uTime * .7);
+      // The stream presses a hollow into the drink, with a raised collar around it.
+      float hollow = -.45 * exp(-d * d * ${(1.4 / radius / radius).toFixed(2)}) + .30 * exp(-pow((d - ${(radius * 1.7).toFixed(3)}) * 4.5, 2.));
+      return rings * smoothstep(0., .8, d) + slosh + hollow;
+    }`;
+  const mesh = new THREE.Mesh(shape, new THREE.ShaderMaterial({
+    uniforms,
+    side: THREE.DoubleSide,
+    vertexShader: waves + /* glsl */ `
+      varying vec3 vPlace;
+      void main() {
+        vPlace = position + vec3(0., wave(position.xz), 0.);
+        gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.);
+      }`,
+    fragmentShader: world.glsl + liquor + waves.replace('uniform float uTime;', '') + /* glsl */ `
+      varying vec3 vPlace;
+      void main() {
+        vec2 at = vPlace.xz, e = vec2(.012, 0.);
+        vec2 slope = vec2(wave(at + e.xy) - wave(at - e.xy), wave(at + e.yx) - wave(at - e.yx)) / (2. * e.x);
+        slope += .13 * ripples(at * .06 + uTime * vec2(.008, .012)) + .03 * ripples(at * .19 - uTime * vec2(.021, .013));
+        slope *= mix(1., .5, smoothstep(1.2, ${world.size.inner.toFixed(1)}, length(at)));
+        vec3 normal = normalize(vec3(-slope.x, 1., -slope.y));
+        vec3 look = normalize(vPlace - cameraPosition), color;
+        if (look.y < 0.) {
+          float skin = .04 + .96 * pow(1. - clamp(-dot(look, normal), 0., 1.), 5.);
+          vec3 inside = refract(look, normal, 1. / 1.36);
+          // Light falls in from the upper right, so waves glow on the side that leans toward it.
+          float lit = .16 - 1.1 * dot(slope, vec2(.8, -.6)) + .10 * dot(ripples(at * .07 + inside.xz * .2 - uTime * .01), vec2(.7));
+          color = mix(vec3(.085, .010, .0008), vec3(.82, .17, .008), clamp(lit, 0., 1.));
+          color = mix(color, bar(reflect(look, normal), .6) * 1.5, skin) + pow(bar(reflect(look, normal), 0.), vec3(2.)) * .09;
+        } else {
+          vec3 leaving = refract(look, -normal, 1.36);
+          // Straight up we see the bar through the surface. Further out it turns into a mirror of the drink.
+          color = dot(leaving, leaving) < .01 ? amber(reflect(look, -normal)) * 1.25 : bar(leaving, 1.5) * 2.2 + vec3(.9, .42, .08) * .35;
+          color = drown(color, vPlace);
+        }
+        gl_FragColor = vec4(color, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// Many small balls drawn at once. Each is a flat square that faces the camera, and the shader makes it round.
+// path is shader code that sets center, axis, size and stretch from seed and uTime.
+function makeBalls(uniforms, count, path, fragmentShader) {
+  const shape = new THREE.InstancedBufferGeometry();
+  shape.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  shape.setIndex([0, 1, 2, 0, 2, 3]);
+  let seed = 11 + count;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  shape.setAttribute('seed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * 4 }, random), 4));
+  shape.instanceCount = count;
+  const mesh = new THREE.Mesh(shape, new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: /* glsl */ `
+      attribute vec4 seed;
+      uniform float uTime;
+      varying vec3 vCenter, vRight, vUp;
+      varying vec2 vAt;
+      varying float vRadius;
+      void main() {
+        vec3 center, axis = vec3(0., 1., 0.);
+        float size, stretch = 0.;
+        ${path}
+        // Drops wobble between long and flat on their way.
+        vec3 look = normalize(center - cameraPosition), tall = axis - look * dot(axis, look);
+        float side = length(tall), wide = 1. - .45 * stretch;
+        vUp = (side > .01 ? tall / side : normalize(cross(look, vec3(1., 0., .01))));
+        vRight = cross(look, vUp) * wide * size;
+        vUp *= mix(wide, 1. + stretch, side) * size;
+        vCenter = center;
+        vRadius = size;
+        vAt = position.xy;
+        gl_Position = projectionMatrix * viewMatrix * vec4(center + vRight * vAt.x + vUp * vAt.y, 1.);
+      }`,
+    fragmentShader,
+  }));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// The start of every ball's shader: where on the ball are we, and how round is the edge.
+const round = /* glsl */ `
+    varying vec3 vCenter, vRight, vUp;
+    varying vec2 vAt;
+    varying float vRadius;
+    void main() {
+      float r = length(vAt), soft = fwidth(r);
+      if (r > 1.) discard;
+      float edge = 1. - smoothstep(1. - 1.5 * soft, 1., r);
+      vec3 look = normalize(vCenter - cameraPosition);
+      vec3 normal = normalize((vRight * vAt.x + vUp * vAt.y) / vRadius - look * sqrt(1. - r * r));
+      vec3 place = vCenter + normal * vRadius;`;
+
+export function makeLiquor(world) {
+  const uniforms = { ...world.uniforms, uRipples: { value: makeRipples() } };
+  const { lip, surface, floor, inner } = world.size, number = value => value.toFixed(3);
+  const hit = world.stream(surface), radius = world.streamRadius(surface);
+  const hitAt = `vec3(${number(hit.x)}, ${number(surface)}, ${number(hit.z)})`;
+
+  const drop = world.glsl + liquor + round + /* glsl */ `
+      vec3 color = liquor(place, normal, vec3(0.), vRadius, 2.6);
+      gl_FragColor = vec4(color, edge);${ending}
+    }`;
+
+  // Drops that broke off and fall along with the stream.
+  const falling = makeBalls(uniforms, 170, /* glsl */ `
+    float s = fract(seed.x + uTime * .27), fallen = s * s;
+    axis = normalize(vec3(-4.1, -2. * s * ${number(lip - surface)}, 0.));
+    vec3 out1 = normalize(cross(vec3(0., 0., 1.), axis)), out2 = cross(axis, out1);
+    float angle = 6.28319 * seed.z + s * 1.5;
+    size = mix(.03, .24, pow(seed.w, 4.)) * smoothstep(0., .1, s);
+    center = vec3(3.2 - 4.1 * s, ${number(lip)} - fallen * ${number(lip - surface)}, .35 * sin(fallen * 4.))
+      + (out1 * cos(angle) + out2 * sin(angle)) * (.66 + size + 1.9 * seed.y * seed.y * s);
+    stretch = .16 * sin(uTime * (7. + 5. * seed.y) + 40. * seed.w) + .22 * s;`, drop);
+
+  // A crown of drops thrown up where the stream hits, over and over.
+  const splash = makeBalls(uniforms, 110, /* glsl */ `
+    float life = fract(seed.x + uTime * (.45 + .2 * seed.y)), t = life * 1.5, angle = 6.28319 * seed.z;
+    vec2 out1 = vec2(cos(angle), sin(angle));
+    float rise = 2.2 + 3.4 * seed.w;
+    center = ${hitAt} + vec3(out1.x, 0., out1.y) * (.5 + (.35 + 1.1 * seed.y) * t) + vec3(0., rise * t - 3.9 * t * t, 0.);
+    axis = normalize(vec3(out1.x, 0., out1.y) * .7 + vec3(0., rise - 7.8 * t, 0.));
+    size = mix(.02, .11, seed.y * seed.w) * smoothstep(0., .08, life);
+    stretch = .5 * exp(-t * 3.) + .12 * sin(uTime * 11. + 30. * seed.w);`, drop);
+
+  // Air pulled under by the stream dives, spreads and climbs again. The rest just climbs.
+  const bubbles = makeBalls(uniforms, 620, /* glsl */ `
+    float angle = 6.28319 * seed.z;
+    vec2 out1 = vec2(cos(angle), sin(angle));
+    if (seed.w < .42) {
+      float life = fract(seed.x + uTime * (.16 + .14 * seed.y));
+      float deep = sin(3.14159 * pow(life, .6));
+      center = ${hitAt} + vec3(out1.x, 0., out1.y) * (.12 + (.3 + 1.5 * seed.y) * life) + vec3(0., -(1.2 + 3.2 * seed.w) * deep, 0.);
+      size = mix(.012, .10, pow(seed.y, 3.));
+    } else {
+      float life = fract(seed.x + uTime * (.05 + .10 * seed.y));
+      center = vec3(out1.x, 0., out1.y) * ${number(inner * .97)} * sqrt(seed.y) + vec3(0., mix(${number(floor)}, ${number(surface)}, life), 0.);
+      size = mix(.007, .075, pow((seed.w - .42) / .58, 6.));
+    }
+    center.xz += .05 * vec2(sin(uTime * 2.1 + 50. * seed.x), cos(uTime * 1.7 + 50. * seed.y));
+    size *= 1. - smoothstep(${number(surface - .15)}, ${number(surface)}, center.y);`, world.glsl + round + /* glsl */ `
+      // Beyond this angle air inside a liquid acts as a mirror: a bright ring around a clear middle.
+      float mirror = smoothstep(.60, .80, r) * (1. - .8 * smoothstep(.90, 1., r));
+      vec3 seen = reflect(look, normal);
+      vec3 color = amber(seen) * (1.1 + 2.2 * smoothstep(-.3, .9, seen.y));
+      vec2 toLight = vAt - vec2(.34, .42);
+      float glint = 1. - smoothstep(.10, .16, length(toLight));
+      float echo = smoothstep(.25, .0, length(vAt + vec2(.40, .46))) * .5;
+      color = mix(color, vec3(3.2, 2.1, .9), glint) + vec3(1., .5, .1) * echo;
+      float away = distance(vCenter, cameraPosition);
+      gl_FragColor = vec4(color, max(max(mirror * .8, echo * .5) + .05, glint) * edge * exp(-away * .22) * smoothstep(.02, .10, away));${ending}
+    }`);
+
+  const object = new THREE.Group();
+  object.add(makeStream(world, uniforms), falling, splash, makeSurface(world, uniforms, hitAt, radius), bubbles);
+  return {
+    object,
+    update() {
+      // Nothing under the surface can be seen from above, and the other way around.
+      bubbles.visible = uniforms.uUnder.value > 0;
+      falling.visible = splash.visible = !bubbles.visible;
+    },
+  };
+}

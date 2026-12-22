@@ -27,6 +27,12 @@ try { savedMotion = localStorage.getItem('planet-motion'); } catch {}
 let moving;
 let selected = 'spirits';
 let scene;
+let sceneStarted = false;
+let ride;
+let rideLoading = false;
+let rideFlying = false;
+let rideCovers = false;   // the ride hides the order section, which already waits behind it
+let passing = 0;          // a link is on its way past the ride
 let liquidBackdrop;
 let loadingBackdrop = false;
 let heroFrame = 0;
@@ -44,6 +50,7 @@ function paintProgress() {
   header.classList.toggle('is-scrolled', scroll > 22);
   story.paint(moving);
   paintJourney(scroll);
+  paintRide();
 }
 
 function animateHero() {
@@ -77,7 +84,7 @@ function setMotion(enabled) {
   root.dataset.motion = enabled ? 'on' : 'off';
   motionToggle.setAttribute('aria-pressed', String(!enabled));
   motionToggle.lastElementChild.textContent = enabled ? 'Pause motion' : 'Resume motion';
-  scene?.setMotion(enabled);
+  scene?.setMotion(enabled && !rideCovers);
   liquidBackdrop?.setMotion(enabled);
   if (enabled) {
     queueHero();
@@ -281,14 +288,98 @@ new ResizeObserver(() => {
 }).observe(document.body);
 updateScroll();
 
+// The ride down the pour, between the cooler and the order section. CSS shows it only while motion is on.
+const rideBlock = document.createElement('div');
+rideBlock.className = 'ride';
+rideBlock.setAttribute('aria-hidden', 'true');
+rideBlock.innerHTML = '<div class="ride-stage"><canvas></canvas></div>';
+const rideStage = rideBlock.firstElementChild;
+if (window.WebGL2RenderingContext) sceneSection.before(rideBlock);
+
+async function loadRide() {
+  rideLoading = true;
+  rideBlock.classList.add('is-near');
+  try {
+    const { startRide } = await import('./ride.js');
+    ride = await startRide({ stage: rideStage, canvas: rideStage.firstElementChild });
+  } catch (error) {
+    console.warn('Planet Beverage is leaving out the ride down the pour.', error);
+  }
+  if (!ride) {
+    removeRide();
+    return;
+  }
+  ride.setMotion(rideFlying);
+  updateScroll();
+}
+
+function removeRide() {
+  const start = rideBlock.getBoundingClientRect().top;
+  const end = sceneSection.getBoundingClientRect().top;
+  // The cooler stays where it is on the screen. Someone inside the ride arrives at the order section.
+  const place = start > 0 ? start : Math.min(end, header.offsetHeight);
+  root.style.overflowAnchor = 'none';
+  rideBlock.remove();
+  scrollBy({ top: sceneSection.getBoundingClientRect().top - place, behavior: 'instant' });
+  root.style.overflowAnchor = '';
+  updateScroll();
+}
+
+function paintRide() {
+  const shown = moving && rideBlock.isConnected;
+  const start = shown ? rideBlock.getBoundingClientRect().top : 0;
+  const end = shown ? sceneSection.getBoundingClientRect().top - header.offsetHeight : 0;
+  // The flight begins as the ride comes into view, and it is over when the order section has arrived.
+  const lead = innerHeight * .45;
+  const trip = shown ? Math.min(1, Math.max(0, (lead - start) / (lead + end - start))) : 1;
+  const open = Math.min(1, Math.max(0, (trip - .87) / .11));
+  if (shown && trip < 1 && start < innerHeight * 2.5 && !rideLoading && !passing) loadRide();
+  const flying = shown && open < 1 && !passing;
+  rideStage.style.visibility = flying ? '' : 'hidden';
+  // Nothing behind the closed ride can be pressed by accident. What shows through can be pressed at once.
+  rideStage.style.pointerEvents = open > .5 ? 'none' : '';
+  const covers = shown && start < 0 && open === 0;
+  if (covers !== rideCovers) {
+    rideCovers = covers;
+    scene?.setMotion(moving && !covers);
+    // The order scene starts on arrival, so a phone never prepares or draws two scenes at once.
+    if (!sceneStarted) sceneObserver[covers ? 'unobserve' : 'observe'](stage);
+  }
+  if (flying !== rideFlying) {
+    rideFlying = flying;
+    ride?.setMotion(flying);
+  }
+  if (!passing) ride?.setTrip(trip, open);
+}
+
+// Links to places on this page go straight there. The ride stays dark until the page stands still again.
+function passRide() {
+  clearTimeout(passing);
+  passing = setTimeout(() => {
+    passing = 0;
+    updateScroll();
+  }, 250);
+}
+document.addEventListener('click', event => {
+  if (event.target.closest?.('a[href^="#"]')) passRide();
+});
+addEventListener('scroll', () => { if (passing) passRide(); }, { passive: true });
+
+// The Tab key never ends up on something the ride is covering.
+document.addEventListener('keyup', event => {
+  if (event.key !== 'Tab' || !sceneSection.contains(document.activeElement)) return;
+  if (moving && rideBlock.isConnected && rideStage.style.visibility !== 'hidden') sceneSection.scrollIntoView({ behavior: 'instant' });
+});
+
 const sceneObserver = new IntersectionObserver(async entries => {
   if (!entries.some(entry => entry.isIntersecting)) return;
+  sceneStarted = true;
   sceneObserver.disconnect();
   try {
     const { startOrbit } = await import('./orbit.js');
     const canvas = document.getElementById('order-canvas');
     if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
-    scene = startOrbit({ stage, canvas, category: selected, moving });
+    scene = startOrbit({ stage, canvas, category: selected, moving: moving && !rideCovers });
     canvas.addEventListener('webglcontextlost', () => stage.classList.remove('has-scene'));
   } catch (error) {
     console.warn('Planet Beverage is using the static order backdrop.', error);
