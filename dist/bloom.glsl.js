@@ -22,7 +22,7 @@ export const bloom = /* glsl */ `
   // Folds of light: bright, thin creases with soft slopes.
   float b_folds(vec2 p) {
     float sum = 0., size = .5;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
       float crease = 1. - abs(2. * b_noise(p) - 1.);
       sum += size * crease * crease;
       p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3;
@@ -33,7 +33,7 @@ export const bloom = /* glsl */ `
 
   // Round bubbles pressed together above a line. Each grows from nothing as the line sinks past it.
   // xyz is the direction the surface faces, w is how much of it covers what is behind.
-  vec4 b_froth(vec2 p, float count, float share, float line, float t) {
+  vec4 b_froth(vec2 p, float count, float share, float line) {
     // Turned a little, so the rows they are laid out in do not show.
     p = mat2(.88, .475, -.475, .88) * p * count;
     vec2 cell = floor(p), f = fract(p);
@@ -44,7 +44,7 @@ export const bloom = /* glsl */ `
       vec2 random = b_hash2(cell + near);
       float above = dot(cell + near + .5, vec2(-.475, .88)) / count - line;
       float radius = (.34 + .5 * random.x * random.x) * smoothstep(0., .3, above);
-      vec2 d = f - near - .5 - .3 * sin(t * .4 + 6.283 * random.yx);
+      vec2 d = f - near - .5 - .6 * (random.yx - .5);
       float rise = radius * radius - dot(d, d);
       if (random.y < share && rise > top) { top = rise; facing = vec3(d, sqrt(rise)) / radius; }
     }
@@ -73,9 +73,9 @@ export const bloom = /* glsl */ `
       + .6 * (thick - .5) + .22 * (b_noise(p * 5. + 3.) - .5);
     vec4 fine = vec4(0.), middle = vec4(0.), glass = vec4(0.);
     if (p.y > line - .3) {
-      fine = b_froth(p, 27., 1., line + .04, t);
-      middle = b_froth(p + 1.7, 12., .5, line + 1.7, t);
-      glass = b_froth(p + 4.1, 5.3, .22, line + 4.04, t * .7);
+      fine = b_froth(p, 27., 1., line + .04);
+      middle = b_froth(p + 1.7, 12., .5, line + 1.7);
+      glass = b_froth(p + 4.1, 5.3, .22, line + 4.04);
     }
     float seen = smoothstep(1.5, 5., .037 / b_pixel);
     float shade = mix(.74, .5 + .42 * dot(fine.xyz, sun), seen);
@@ -85,14 +85,14 @@ export const bloom = /* glsl */ `
     shade = mix(.5, shade, max(max(fine.w, middle.w), glass.w));
     vec3 color = mix(vec3(.84, .51, .17), vec3(1., .93, .74), smoothstep(.12, .92, shade + .2 * (thick - .5)));
     color += .2 * middle.w * smoothstep(.97, .992, dot(middle.xyz, sun));
-    vec3 pane = mix(color * vec3(.95, .68, .30), vec3(1., .94, .80), pow(1. - glass.z, 2.2));
+    vec3 pane = mix(color * vec3(.95, .68, .30), vec3(1., .94, .80), pow(max(0., 1. - glass.z), 2.2));
     pane += vec3(1., .95, .82) * smoothstep(.968, .985, dot(glass.xyz, sun));
     color = mix(color, pane, glass.w);
     color *= mix(vec3(.50, .27, .08), vec3(1.05, 1., .93), lit);
-    float foam = max(cream, .8 * max(max(fine.w, middle.w), .7 * glass.w)) * .6 * smoothstep(1., .72, fade);
+    float foam = max(cream, .8 * max(max(fine.w, middle.w), .7 * glass.w)) * .6 * (1. - smoothstep(.72, 1., fade));
 
     float fizz = b_fizz(p, 15., 2.4, t) * seen + b_fizz(p + 1.3, 7., 1.3, t);
-    fizz *= 1.1 * smoothstep(0., .25, fade) * smoothstep(1., .8, fade) * (.35 + .65 * lit);
+    fizz *= 1.1 * smoothstep(0., .25, fade) * (1. - smoothstep(.8, 1., fade)) * (.35 + .65 * lit);
     float a = foam + (1. - foam) * min(fizz, 1.);
     return vec4(mix(vec3(1., .82, .45), color, foam / max(a, .001)), a);
   }
@@ -101,8 +101,11 @@ export const bloom = /* glsl */ `
   vec4 b_wine(vec2 p, float fade, float lit, float t) {
     vec2 d = p - vec2(-.02, .28);
     float r = length(d) + .001;
-    float turn = 1.9 * log(r) + 6.2832 * fade;
     float cloud = b_noise(p * 2. + 5.);
+    float shows = .68 * (1. - smoothstep(-.3, .4, r - 2.1 * smoothstep(0., .5, fade) + .5 * (cloud - .5)))
+      * smoothstep(0., .3, fade) * (1. - smoothstep(.5, 1., fade));
+    if (shows < .004) return vec4(0.);
+    float turn = 1.9 * log(r) + 6.2832 * fade;
     vec2 q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * d / r * 1.7 + vec2(.6 * log(r) + t * .05, .35 * cloud);
     float ink = b_folds(q);
     float slope = clamp(3.4 * (ink - b_folds(q + vec2(.04, .055))), 0., 1.);
@@ -113,9 +116,8 @@ export const bloom = /* glsl */ `
     vec3 color = mix(dark, body, smoothstep(.05, .62, ink + .25 * lit));
     color = mix(color, bright, smoothstep(.42, .95, ink) * (.25 + .75 * lit));
     color += mix(vec3(.9, .6, .25), vec3(1., .22, .34), red) * pow(slope, 1.4) * (.15 + .7 * lit);
-    color *= (.3 + .8 * lit) * (1. - .65 * smoothstep(.28, 0., r));
-    float open = smoothstep(.4, -.3, r - 2.1 * smoothstep(0., .5, fade) + .5 * (cloud - .5));
-    return vec4(color, .68 * open * smoothstep(0., .3, fade) * smoothstep(1., .5, fade));
+    color *= (.3 + .8 * lit) * (.35 + .65 * smoothstep(0., .28, r));
+    return vec4(color, shows);
   }
 
   // rgb is what to draw, a is how much of it shows. At rest, when fade is 0 or 1, nothing does.
@@ -123,15 +125,18 @@ export const bloom = /* glsl */ `
   vec4 bloom(vec2 ball, float kind, float fade, float t) {
     float r = length(ball);
     if (r >= 1. || fade <= 0. || fade >= 1.) return vec4(0.);
+    // The ring and the hop of the beer planet are in front, so they stay uncovered. Both are measured from the pictures.
+    float ring = abs(ball.y + .11 - .42 * ball.x - .1 * ball.x * ball.x);
+    float hop = smoothstep(.21, .3, length(ball - vec2(.63, -.46)));
+    float open = smoothstep(.1, .22, ring) * mix(1., hop, smoothstep(.2, .7, kind < .5 ? fade : 1. - fade)) * (1. - smoothstep(.9, 1., r));
+    if (open < .004) return vec4(0.);
     // Bend the flat liquid over a globe that is lit from the upper right, like the pictures.
     float depth = sqrt(1. - r * r);
     vec2 p = ball * (r > .001 ? asin(r) / r : 1.);
     float lit = smoothstep(-.6, 1., dot(vec3(ball, depth), vec3(.62, .42, .35))) * (.45 + .55 * smoothstep(0., .7, depth));
-    vec4 inside = kind < .5 ? b_beer(p, fade, lit, t) : b_wine(p, fade, lit, t);
-    // The ring and the hop of the beer planet are in front, so they stay uncovered.
-    float ring = abs(ball.y + .11 - .42 * ball.x - .1 * ball.x * ball.x);
-    float hop = smoothstep(.21, .3, length(ball - vec2(.63, -.46)));
-    inside.a *= smoothstep(.1, .22, ring) * mix(1., hop, smoothstep(.2, .7, kind < .5 ? fade : 1. - fade));
-    return vec4(min(inside.rgb, 1.), inside.a * smoothstep(1., .9, r));
+    vec4 inside;
+    if (kind < .5) inside = b_beer(p, fade, lit, t);
+    else inside = b_wine(p, fade, lit, t);
+    return vec4(min(inside.rgb, 1.), inside.a * open);
   }
 `;
