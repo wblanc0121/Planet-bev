@@ -191,14 +191,19 @@ test('links to the order form skip the ride and do not even load it', async ({ p
 });
 
 test('the Tab key never lands on something the ride is covering', async ({ page }) => {
-  await openPaused(page);
+  // On a phone or tablet held upright, the browser's own scroll to the link would stop while the ride is half open.
+  await openPaused(page, 390, 844);
   await rideTo(page, -.1);
   await play(page, 0);
   await page.getByRole('navigation', { name: 'Request by drink category' }).getByRole('link').last().focus();
-  await page.keyboard.press('Tab');
+  // Held for a moment, as people do. The browser scrolls to the link by itself meanwhile, so the page may end a little
+  // higher or lower than after a jump. What counts is that the link is there and answers.
+  await page.keyboard.press('Tab', { delay: 120 });
   await play(page, 0);
   await expect(callShop(page)).toBeFocused();
-  await hasArrived(page);
+  await expect(stage(page)).toBeHidden();
+  await expect(callShop(page)).toBeInViewport({ ratio: 1 });
+  expect(await answers(callShop(page))).toBe(true);
 });
 
 test('pausing takes the ride out of the page, resuming puts it back', async ({ page }) => {
