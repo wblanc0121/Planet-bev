@@ -2291,3 +2291,12 @@ Intent, for customers: the party list is right after Back; Messenger notes say w
 Intent, for us: the checks now compare every phone number, shop name and pickup choice with the home page, pin the whole security policy, and accept new pages without an edit. The live check also tests the short links and survives a cut-off download.
 Tests: 44 page checks, 40 site tests and 31 unit tests pass. 13 of the new checks fail on the old pages, and 7 planted mistakes are all caught. The page checks also pass 44 of 44 with my files laid over claude/planet-dive e59b6b4 and claude/charming-cori-66slyt cbe2e32.
 Not merged. A fresh review of these fixes comes next.
+
+[2026-12-22T21:03:47Z] Claude | claude/dazzling-maxwell-uz9q8c | Third review: the 26 fixes hold, its small findings are fixed
+Files: dist/party/index.html, dist/party/party.js, dist/stores/*, checks/*, .github/health.py, .github/workflows/site-checks.yml
+A fresh review retried all 26 points on 47173ab: all fixed, and nothing else looks different at normal text size. It reported 16 smaller points. A second reviewer confirmed 14 (two were the same gap), refuted 1 and left 1 for William.
+For customers: a tiny party's email and spoken list also say "any one of these is plenty"; 3.5 hours gets a hint that asks for whole numbers; a long pasted note is no longer cut at 600 characters; "Paste it into Messenger" goes away when the customer picks email after all; people who write the email themselves are asked which shop. The search text of the two Walton pages no longer says "wine and spirits", because nobody has confirmed spirits for each shop. The home page is not touched.
+For us: the checks also compare every printed email address, store link, street and ZIP with the facts, check each page's share data, and test the Copy button and the link from a store page to the planner. The live check copes with file names that have a space or an accent. What this changes for everyone is in my next message on main.
+Tests: 47 page checks, 40 site tests and 31 unit tests pass. 17 planted mistakes are all caught, and 3 harmless edits pass. 47 of 47 also with my files laid over claude/planet-dive e59b6b4 and claude/charming-cori-66slyt cbe2e32.
+One temporary step in site-checks.yml tries the live check once against the real preview and the real site. It runs only on this branch and cannot fail the run. My next commit removes it.
+Not merged.

@@ -31,13 +31,17 @@ for (const address of added) {
       await expect(page.locator('h1')).toHaveCount(1);
       expect((await page.locator('meta[name=description]').getAttribute('content')).length).toBeGreaterThan(50);
       await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', LIVE + address);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', LIVE + address);
+      await expect(page.locator('meta[name=robots]')).toHaveCount(0);
+      const picture = await page.locator('meta[property="og:image"]').getAttribute('content');
+      expect(fs.existsSync(path.join(site, picture.replace(LIVE, ''))), picture).toBe(true);
       for (const [width, height] of widths) {
         await page.setViewportSize({ width, height });
         const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(spill, `sideways overflow at ${width}px`).toBe(0);
         const damaged = await page.evaluate(async () => (await Promise.all([...document.images].map(async image => {
           image.loading = 'eager';
-          return await image.decode().then(() => '', () => image.getAttribute('src'));
+          return await image.decode().catch(() => image.decode()).then(() => '', () => image.getAttribute('src'));   // a <picture> may change files in the middle of the first try
         }))).filter(Boolean));
         expect(damaged).toEqual([]);
       }
@@ -45,6 +49,7 @@ for (const address of added) {
 
     test('has room for large text and for zooming in', async ({ page }) => {
       await page.goto(address);
+      await page.evaluate(async () => { document.body.offsetWidth; await document.fonts.ready; });   // measure in the page's own fonts
       for (const [width, size] of [[320, 24], [320, 32], [390, 32], [195, 16]]) {
         await page.setViewportSize({ width, height: 700 });
         const past = await page.evaluate(px => {
@@ -108,7 +113,7 @@ for (const address of [...added, '/nowhere']) {
 
 test('every link on every page leads somewhere', async ({ page, request }) => {
   const checked = new Map();
-  for (const address of pages) {
+  for (const address of [...pages, '/404']) {
     await page.goto(address);
     const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => new URL(a.href, location.href)).filter(url => url.origin === location.origin).map(url => url.pathname + url.hash));
     for (const link of links) {
@@ -121,6 +126,13 @@ test('every link on every page leads somewhere', async ({ page, request }) => {
       if (id) expect(checked.get(pathname), `${address} links to ${link}`).toContain(`id="${id}"`);
     }
   }
+});
+
+test('no two pages share a name or description', () => {
+  const heads = pages.map(address => read(`${address}index.html`)).map(html => [html.match(/<title>([^<]*)/)[1], html.match(/name="description" content="([^"]*)/)[1]]);
+  for (const part of [0, 1]) expect(new Set(heads.map(head => head[part])).size).toBe(pages.length);
+  // The checks open only index.html files. Google's file for proving who owns the site is no page.
+  expect(fs.readdirSync(site, { recursive: true }).filter(name => name.endsWith('.html') && !/(^|\/)index\.html$|^google\w+\.html$/.test(name))).toEqual(['404.html']);
 });
 
 test('links to other sites go only to the shop\'s own pages or to maps', () => {
@@ -142,6 +154,8 @@ test('store pages agree with the home page', () => {
     expect(store.address).toEqual(address);
     expect(store.telephone).toBe(telephone);
     expect(store.url).toBe(`${LIVE}/stores/${slug}/`);
+    expect(html).toContain(`<span class="street">${address.streetAddress.replace(/^\d+ /, '')}</span></h1>`);
+    expect(html).toContain(`<p class="town">${address.addressLocality}, ${address.addressRegion} ${address.postalCode}</p>`);
     const map = read('index.html').match(new RegExp(`href="(https://www\\.google\\.com/maps/search/\\?[^"]*${address.streetAddress.split(' ')[0]}[^"]*)"`))[1];
     expect(html, `${slug} directions`).toContain(`href="${map}"`);
     expect(html).toContain('mailto:planetbeverage@yahoo.com?');
@@ -153,10 +167,9 @@ test('store pages agree with the home page', () => {
 // A wrong number here would send a customer to the wrong shop, so compare every place that repeats one.
 test('phone numbers, shop names and pickup choices match the home page', () => {
   const home = read('index.html');
-  const pickups = html => [...html.match(/<select name="pickup">([\s\S]*?)<\/select>/)[1].matchAll(/<option value="([^"]*)">([^<]*)</g)].map(([, value, words]) => [value, words]);
-  const phone = home.match(/href="tel:([^"]+)"/)[1];
-  const printed = home.match(/\(\d{3}\) \d{3}-\d{4}/)[0];
-  expect(phone).toBe(`+1${printed.replace(/\D/g, '')}`);
+  const pickups = html => [...html.match(/<select[^>]*name="pickup"[^>]*>([\s\S]*?)<\/select>/)[1].matchAll(/<option[^>]*value="([^"]*)"[^>]*>([^<]*)</g)].map(([, value, words]) => [value, words]);
+  const phones = structuredData(home)[0].location.map(store => store.telephone?.replaceAll('-', ''));   // +12486813100
+  const slugs = ['hiller-road', 'walton-4289', 'walton-4290'];
   expect(pickups(read('party/index.html'))).toEqual(pickups(home));
   for (const [slug, value, number] of [['hiller-road', 'hiller', '2065'], ['walton-4289', 'walton-4289', '4289'], ['walton-4290', 'walton-4290', '4290']]) {
     const html = read(`stores/${slug}/index.html`);
@@ -164,10 +177,11 @@ test('phone numbers, shop names and pickup choices match the home page', () => {
     expect(html, slug).toContain(`href="/party/?pickup=${value}"`);
     expect(html.match(/also say which shop: ([^.]+)\./)[1], slug).toBe(value === 'hiller' ? 'Hiller Road' : `${number} W Walton`);
   }
-  for (const address of added) {
-    const html = read(`${address}index.html`);
-    for (const [, link] of html.matchAll(/href="tel:([^"]*)"/g)) expect(link, address).toBe(phone);
-    for (const [words] of html.matchAll(/\(\d{3}\) \d{3}-\d{4}/g)) expect(words, address).toBe(printed);
+  for (const file of [...pages.map(address => `${address}index.html`), '404.html']) {
+    const html = read(file), own = slugs.findIndex(slug => file.includes(slug));
+    for (const [words, link] of html.matchAll(/href="tel:([^"]*)"|\(\d{3}\) \d{3}-\d{4}/g)) expect(own < 0 ? phones : [phones[own]], `${file} phone`).toContain(link ?? `+1${words.replace(/\D/g, '')}`);
+    for (const [words] of html.matchAll(/[\w.+-]+@(?![\d.]+x\.)[\w-]+\.\w+/g)) expect(words, file).toBe('planetbeverage@yahoo.com');
+    for (const [, slug, words] of html.matchAll(/href="\/stores\/([\w-]+)\/">(?:<strong>)?(\d+)/g)) expect(words, `${file} link to ${slug}`).toBe(slug === 'hiller-road' ? '2065' : slug.slice(-4));
   }
 });
 
@@ -222,8 +236,11 @@ test('unknown addresses get a real "not found" page', async ({ page, request }) 
   const bare = await page.context().newPage();
   await bare.goto('/a/b/c');
   await expect(bare.getByRole('heading', { level: 1 })).toContainText('Lost in orbit.', { ignoreCase: true });
-  const broken = await bare.evaluate(async () => (await Promise.all([...document.images].map(image => image.decode().then(() => '', () => image.src)))).filter(Boolean));
-  expect(broken).toEqual([]);
+  for (const [width, height] of [widths[1], widths[3]]) {   // phones and computers get different pictures
+    await bare.setViewportSize({ width, height });
+    const broken = await bare.evaluate(async () => (await Promise.all([...document.images].map(image => image.decode().catch(() => image.decode()).then(() => '', () => image.src)))).filter(Boolean));
+    expect(broken).toEqual([]);
+  }
   expect(await bare.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(16, 13, 11)');
   await bare.close();
 });

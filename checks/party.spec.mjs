@@ -41,7 +41,7 @@ test('the list updates as the party changes', async ({ page }) => {
   await page.getByRole('radio', { name: 'Wine night' }).check();
   await expect(list).toContainText('26 bottles of wine');
   await page.getByLabel('Guests who drink').fill('');
-  await expect(page.getByRole('status')).toContainText('Enter 1 to 1000 guests');
+  await expect(page.getByRole('status')).toContainText('Enter 1 to 1000 guests and 1 to 8 hours, in whole numbers');
   await expect(page.getByRole('link', { name: 'Email this list' })).toBeHidden();
   await expect(page.getByText('your list is copied for you')).toBeHidden();
 });
@@ -50,7 +50,10 @@ test('a tiny party is not told to buy one of everything', async ({ page }) => {
   await page.goto('/party/');
   await page.getByLabel('Guests who drink').fill('2');
   await page.getByRole('spinbutton', { name: 'Hours' }).fill('1');
+  await page.getByRole('spinbutton', { name: 'Hours' }).press('Tab');
   await expect(page.locator('[data-also]')).toContainText('any one of these is plenty');
+  await expect(page.locator('[aria-live=polite]')).toContainText('Any one of these is plenty.');
+  expect(new URL(await page.locator('[data-email]').getAttribute('href')).searchParams.get('body')).toContain('Any one of these is plenty.');
   await page.getByLabel('Guests who drink').fill('3');   // 6 drinks: more than a bottle of wine
   await expect(page.locator('[data-also]')).not.toContainText('any one of these');
   await expect(page.locator('[data-also]')).toContainText('An estimate');
@@ -71,7 +74,7 @@ test('after Back, the list matches the answers', async ({ page }) => {
 test('screen readers and high-contrast screens get the choices too', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/party/');
-  const [chosen, other] = await page.evaluate(() => [':checked', ':not(:checked)'].map(state => getComputedStyle(document.querySelector(`.chips input${state} + span`)).backgroundColor));
+  const [chosen, other] = await page.evaluate(() => [':checked', ':not(:checked)'].map(state => getComputedStyle(document.querySelector(`.chips input${state} + span`)).color));
   expect(chosen).not.toBe(other);
   const spoken = page.locator('[aria-live=polite]');
   await expect(spoken).toBeEmpty();
@@ -84,7 +87,7 @@ test('the list reaches the shop by email or Messenger', async ({ page, context }
   await page.goto('/party/');
   await page.getByLabel('Guests who drink').fill('40');
   await page.getByRole('spinbutton', { name: 'Hours' }).fill('4');
-  await page.getByLabel('Preferred pickup').selectOption({ label: '4290 W Walton Blvd · Waterford' });
+  await page.getByLabel('Preferred pickup').selectOption('walton-4290');
   await page.getByLabel('Brands, styles or date').fill('Friday. Bourbon if you have it.');
   await page.getByRole('link', { name: 'Email this list' }).click();
   const mail = new URL(await opened(page));
@@ -98,6 +101,28 @@ test('the list reaches the shop by email or Messenger', async ({ page, context }
   expect(await opened(page)).toBe('https://m.me/planetbeveragewb');
   await expect(page.getByRole('status')).toContainText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('4 cases of beer');
+  await page.getByRole('link', { name: 'Email this list' }).click();
+  await expect(page.getByRole('status')).toBeEmpty();   // no longer says to paste it into Messenger
+});
+
+test('each store page opens the planner with its own store chosen', async ({ page }) => {
+  for (const [slug, value] of [['hiller-road', 'hiller'], ['walton-4289', 'walton-4289'], ['walton-4290', 'walton-4290']]) {
+    await page.goto(`/stores/${slug}/`);
+    await page.getByRole('link', { name: 'Planning a party?' }).click();
+    await expect(page.getByLabel('Preferred pickup')).toHaveValue(value);
+  }
+});
+
+test('the list can be copied, and shows itself when the phone refuses to copy', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/party/');
+  await page.getByRole('button', { name: 'Copy' }).click();
+  await expect(page.getByRole('status')).toHaveText('Copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Preferred pickup');
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')); });
+  await page.getByRole('button', { name: 'Copy' }).click();
+  await expect(page.getByLabel('Your list')).toBeVisible();
+  await expect(page.getByLabel('Your list')).toHaveValue(/Preferred pickup/);
 });
 
 test('a very long note is still sent in full', async ({ page }) => {
@@ -111,13 +136,14 @@ test('a very long note is still sent in full', async ({ page }) => {
 test('a note too long for a mail link is copied for the customer', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/party/');
-  await page.getByLabel('Brands, styles or date').fill('é'.repeat(600));
+  await page.evaluate(() => navigator.clipboard.writeText('é'.repeat(700)));
+  await page.getByLabel('Brands, styles or date').press('ControlOrMeta+V');   // a real paste, which a length limit would cut
   await page.getByRole('link', { name: 'Email this list' }).click();
   const mail = await opened(page);
   expect(mail).toMatch(/^mailto:planetbeverage@yahoo\.com\?subject=/);
   expect(mail.length).toBeLessThan(2000);
   await expect(page.getByRole('status')).toContainText('This list is long, so we copied it');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('é'.repeat(600));
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`Notes: ${'é'.repeat(700)}`);
 });
 
 plain('if the planner script does not arrive, the shop can still be reached', async ({ page }) => {

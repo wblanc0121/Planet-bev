@@ -14,6 +14,7 @@ npx playwright test
 
 A new page needs only its `index.html` and a line in `sitemap.xml`; the checks find it by themselves.
 Store facts on the new pages are compared with the home page, so change them in both places.
+The shop's email address and the security policy are written out in the checks. If one changes, change the checks with it.
 `health.spec.mjs` tests the live check described below.
 
 The home page is opened once under the security policy. That check looks for `.has-liquid`,
@@ -21,3 +22,4 @@ The home page is opened once under the security policy. That check looks for `.h
 update `pages.spec.mjs` in the same change.
 
 After a publish, and once a day, `.github/health.py` compares the live site with the branch `live`.
+GitHub stops the daily run after 60 days without activity in the repository. Turn it on again under Actions.

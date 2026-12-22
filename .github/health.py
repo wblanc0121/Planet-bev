@@ -33,8 +33,8 @@ def fetch(url, *handlers):
 def address(path):
     """dist/stores/x/index.html is served at /stores/x/ and dist/404.html at /404."""
     if path.endswith('/index.html') or path == 'index.html':
-        return '/' + path[:-len('index.html')]
-    return '/' + (path[:-len('.html')] if path.endswith('.html') else path)
+        path = path[:-len('index.html')]
+    return '/' + urllib.parse.quote(path[:-len('.html')] if path.endswith('.html') else path)
 
 
 def site_headers(ref):
@@ -65,7 +65,7 @@ def short_links(ref):
 
 def check(site, ref):
     problems = []
-    files = [name for name in git('ls-tree', '-r', '--name-only', ref, 'dist').decode().splitlines()]
+    files = git('ls-tree', '-r', '-z', '--name-only', ref, 'dist').decode().split('\0')[:-1]
     if not files:
         raise RuntimeError(f'{ref} has no dist folder')
     served = [name for name in files if name[len('dist/'):] not in NOT_SERVED]
@@ -92,8 +92,8 @@ def check(site, ref):
     if 'dist/_redirects' in files:
         for source, target, wanted in short_links(ref):
             status, headers, _ = fetch(site + source, Stay)
-            leads = urllib.parse.urljoin(site + source, headers.get('Location', ''))
-            if status != wanted or leads != urllib.parse.urljoin(site + source, target):
+            leads, meant = (urllib.parse.urlsplit(urllib.parse.urljoin(site + source, link)) for link in (headers.get('Location', ''), target))
+            if status != wanted or leads._replace(path=leads.path or '/') != meant._replace(path=meant.path or '/'):
                 problems.append(f'the short link {source} does not lead to {target}')
     return len(served), problems
 

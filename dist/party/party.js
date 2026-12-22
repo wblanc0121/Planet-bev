@@ -38,7 +38,7 @@ function render() {
   if (!result) {
     message = summary = '';
     heading.textContent = 'Your party list';
-    status.textContent = 'Enter 1 to 1000 guests and 1 to 8 hours to see the list. For a longer party, use Custom order at the top of the page.';
+    status.textContent = 'Enter 1 to 1000 guests and 1 to 8 hours, in whole numbers, to see the list. For a bigger or longer party, use Custom order at the top of the page.';
     return;
   }
   status.textContent = '';
@@ -55,10 +55,11 @@ function render() {
     item.append(number, ' ', text);
     return item;
   }));
-  summary = `${heading.textContent}: ${items.map(([count, words]) => `${count} ${words}`).join(', ')}.`;
+  const few = result.drinks <= 5;
+  summary = `${heading.textContent}: ${items.map(([count, words]) => `${count} ${words}`).join(', ')}.${few ? ' Any one of these is plenty.' : ''}`;
   also.textContent = [
     'An estimate, rounded up to whole packs and bottles.',
-    result.drinks <= 5 && 'For so few drinks, any one of these is plenty.',
+    few && 'For so few drinks, any one of these is plenty.',
     `Also plan for ${result.ice} lb of ice, ${many(result.mixers, 'liter')} of mixers, and plenty of water and soft drinks.`,
   ].filter(Boolean).join(' ');
 
@@ -68,6 +69,7 @@ function render() {
     `Preferred pickup: ${form.elements.pickup.selectedOptions[0].textContent}`,
     `Party: ${guests}, ${hours}`,
     ...items.map(([count, words]) => `• ${count} ${words}`),
+    few && 'Any one of these is plenty.',
     notes && `Notes: ${notes}`,
     'Please let me know the price and availability for pickup. Thank you!',
   ].filter(Boolean).join('\n');
@@ -101,6 +103,7 @@ form.addEventListener('change', () => {
 form.addEventListener('submit', event => event.preventDefault());
 email.addEventListener('click', () => {
   if (email.dataset.long) copy('This list is long, so we copied it. Paste it into the email.', 'This list is long. Copy it below and paste it into the email.');
+  else { revision++; status.textContent = ''; }   // no longer about Messenger
 });
 chat.addEventListener('click', () => copy('Copied. Paste it into Messenger and send it.', 'Copy the list below, then paste it into Messenger.'));
 ticket.querySelector('[data-copy]').addEventListener('click', () => copy('Copied.', 'Select and copy the list below.'));

@@ -20,12 +20,17 @@ test('the live check passes the tested site and reports anything else', async ()
   await new Promise(done => free.close(done));
   fs.cpSync(site, path.join(folder, 'dist'), { recursive: true });
   fs.cpSync(site, served, { recursive: true });
+  // Names that need care: a space, an accent, and a short link to a site's bare address.
+  for (const copy of [path.join(folder, 'dist'), served]) {
+    fs.writeFileSync(path.join(copy, 'assets', 'new sign é.txt'), 'hello');
+    fs.appendFileSync(path.join(copy, '_redirects'), '/elsewhere https://example.com 302\n');
+  }
   for (const command of ['init -q', 'add dist', '-c user.name=check -c user.email=check@example.invalid commit -qm tested']) execFileSync('git', command.split(' '), { cwd: folder });
   const server = spawn(process.execPath, [path.join(here, 'server.mjs')], { env: { ...process.env, SITE_DIR: served, PORT: String(port) }, stdio: 'ignore' });
   const address = `http://127.0.0.1:${port}`;
   try {
     await expect(async () => { expect((await fetch(address)).status).toBe(200); }).toPass({ timeout: 10_000 });
-    const files = fs.readdirSync(site, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && !entry.name.startsWith('_')).length;
+    const files = fs.readdirSync(served, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && !entry.name.startsWith('_')).length;
     const good = await health(folder, address);
     expect(good.words).toContain(`All ${files} files`);
     expect(good.code).toBe(0);
