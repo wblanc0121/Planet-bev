@@ -2,6 +2,8 @@
 import { defineConfig } from '@playwright/test';
 
 const port = Number(process.env.PORT || 4199);
+// BROWSER=webkit runs the same checks in WebKit, the engine every iPhone browser uses.
+const webkit = process.env.BROWSER === 'webkit';
 
 export default defineConfig({
   testDir: '.',
@@ -12,12 +14,14 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
-    channel: 'chrome',
+    ...(webkit ? { browserName: 'webkit' } : {
+      channel: 'chrome',
+      launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
+    }),
     baseURL: `http://127.0.0.1:${port}/`,
     viewport: { width: 390, height: 844 },
     screenshot: 'only-on-failure',
     contextOptions: { reducedMotion: 'reduce' },
-    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
   },
   webServer: {
     command: 'node server.mjs',

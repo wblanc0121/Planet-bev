@@ -1,6 +1,6 @@
 // The party planner: the sums, the list on screen, and what gets sent to the shop.
 import { test as plain } from '@playwright/test';
-import { test, expect, opened } from './shared.mjs';
+import { test, expect, opened, webkit, allowClipboard, expectCopied } from './shared.mjs';
 
 const plan = (page, input) => page.evaluate(async values => (await import('/party/plan.js')).plan(values), input);
 
@@ -83,7 +83,7 @@ test('screen readers and high-contrast screens get the choices too', async ({ pa
 });
 
 test('the list reaches the shop by email or Messenger', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(context);
   await page.goto('/party/');
   await page.getByLabel('Guests who drink').fill('40');
   await page.getByRole('spinbutton', { name: 'Hours' }).fill('4');
@@ -100,7 +100,7 @@ test('the list reaches the shop by email or Messenger', async ({ page, context }
   await page.getByRole('link', { name: 'Use Messenger' }).click();
   expect(await opened(page)).toBe('https://m.me/planetbeveragewb');
   await expect(page.getByRole('status')).toContainText('Copied');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('4 cases of beer');
+  await expectCopied(page, '4 cases of beer');
   await page.getByRole('link', { name: 'Email this list' }).click();
   await expect(page.getByRole('status')).toBeEmpty();   // no longer says to paste it into Messenger
 });
@@ -114,11 +114,11 @@ test('each store page opens the planner with its own store chosen', async ({ pag
 });
 
 test('the list can be copied, and shows itself when the phone refuses to copy', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(context);
   await page.goto('/party/');
   await page.getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByRole('status')).toHaveText('Copied.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Preferred pickup');
+  await expectCopied(page, 'Preferred pickup');
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')); });
   await page.getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByLabel('Your list')).toBeVisible();
@@ -134,16 +134,19 @@ test('a very long note is still sent in full', async ({ page }) => {
 });
 
 test('a note too long for a mail link is copied for the customer', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(context);
   await page.goto('/party/');
-  await page.evaluate(() => navigator.clipboard.writeText('é'.repeat(700)));
-  await page.getByLabel('Brands, styles or date').press('ControlOrMeta+V');   // a real paste, which a length limit would cut
+  if (webkit) await page.getByLabel('Brands, styles or date').fill('é'.repeat(700));
+  else {
+    await page.evaluate(() => navigator.clipboard.writeText('é'.repeat(700)));
+    await page.getByLabel('Brands, styles or date').press('ControlOrMeta+V');   // a real paste, which a length limit would cut
+  }
   await page.getByRole('link', { name: 'Email this list' }).click();
   const mail = await opened(page);
   expect(mail).toMatch(/^mailto:planetbeverage@yahoo\.com\?subject=/);
   expect(mail.length).toBeLessThan(2000);
   await expect(page.getByRole('status')).toContainText('This list is long, so we copied it');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`Notes: ${'é'.repeat(700)}`);
+  await expectCopied(page, `Notes: ${'é'.repeat(700)}`);
 });
 
 plain('if the planner script does not arrive, the shop can still be reached', async ({ page }) => {

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { test as plain } from '@playwright/test';
-import { test, expect, opened, pages, read, site, structuredData } from './shared.mjs';
+import { test, expect, opened, pages, read, site, structuredData, webkit } from './shared.mjs';
 
 const require = createRequire(import.meta.url);
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -208,6 +208,7 @@ test('every page gets the security headers', async ({ request }) => {
 // The policy must not stop anything on the home page, with every animation running.
 test.describe('the home page under the security policy', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' }, viewport: { width: 1280, height: 860 } });
+  test.skip(webkit, 'the planets are drawn with the software graphics that only the Chrome run switches on');
 
   test('still animates, pairs drinks and prepares requests', async ({ page }) => {
     await page.goto('/');

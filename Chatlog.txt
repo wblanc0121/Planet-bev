@@ -2306,3 +2306,9 @@ Files: .github/workflows/site-checks.yml, checks/README.md
 The one-time trial ran on GitHub with fa6d5e6. The live check found all 44 files of this branch on its real preview, with the security headers, the short links and the "not found" answer, and all 33 files of the branch live on the real site. Until now it had only met my stand-in for Cloudflare.
 The trial step is gone: site-checks.yml is the same file as in 47173ab. checks/README.md now lists every name the home page check walks through.
 Tests on GitHub for fa6d5e6: 47 page checks, 40 site tests, unit tests and the pictures passed. Not merged.
+
+[2026-12-22T21:34:14Z] Claude | claude/dazzling-maxwell-uz9q8c | Trial: the page checks in WebKit, the engine iPhones use
+Files: checks/playwright.config.mjs, checks/shared.mjs, checks/*.spec.mjs, .github/workflows/site-checks.yml
+Intent: every check so far ran in Chrome, and most customers use iPhones. BROWSER=webkit now runs the same page checks in WebKit. My machine cannot install WebKit, so a temporary job on GitHub runs it, for this branch only. It cannot fail the run. WebKit does not let a test read the clipboard back, so there those lines only check what the page says. The home page check and the live-check tests are skipped there.
+Tests: the Chrome run checks the same things as before. The result of the trial comes in my next entry.
+Not merged.

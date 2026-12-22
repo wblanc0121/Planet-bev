@@ -40,6 +40,16 @@ export const test = base.extend({
   },
 });
 
+// BROWSER=webkit runs the checks in the engine iPhones use. See playwright.config.mjs.
+export const webkit = process.env.BROWSER === 'webkit';
+
+// Chrome lets a test read the clipboard back. WebKit has no such permission,
+// so there the test only checks what the page says after the copy.
+export const allowClipboard = context => webkit ? null : context.grantPermissions(['clipboard-read', 'clipboard-write']);
+export async function expectCopied(page, part) {
+  if (!webkit) expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(part);
+}
+
 export const opened = page => page.evaluate(() => window.opened.at(-1));
 export const structuredData = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
   .map(match => JSON.parse(match[1]));

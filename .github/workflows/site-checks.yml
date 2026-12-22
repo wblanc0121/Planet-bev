@@ -111,6 +111,49 @@ jobs:
           path: checks/results
           if-no-files-found: ignore
 
+  # Temporary trial: the page checks in WebKit, the engine iPhones use. It cannot fail the run. Remove after the trial.
+  webkit:
+    if: github.ref == 'refs/heads/claude/dazzling-maxwell-uz9q8c'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the page checks and WebKit
+        working-directory: checks
+        run: |
+          npm ci
+          npx playwright install --with-deps webkit
+      - name: Page checks in WebKit
+        continue-on-error: true
+        working-directory: checks
+        env:
+          BROWSER: webkit
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results/webkit.json
+        run: npx playwright test --forbid-only --reporter=list,json
+      - name: Report
+        if: ${{ always() }}
+        working-directory: checks
+        run: |
+          node --input-type=commonjs - <<'EOF'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('results/webkit.json', 'utf8'));
+          const rows = [];
+          const walk = (suite, trail) => {
+            for (const spec of suite.specs || []) for (const test of spec.tests || []) {
+              if (test.status === 'expected' || test.status === 'skipped') continue;
+              const last = test.results[test.results.length - 1] || {};
+              const error = ((last.error && last.error.message) || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').slice(0, 7).join(' / ').slice(0, 700);
+              rows.push(test.status + ' | ' + trail.concat(spec.title).join(' > ') + ' | ' + error);
+            }
+            for (const child of suite.suites || []) walk(child, trail.concat(child.title));
+          };
+          for (const suite of report.suites) walk(suite, [suite.title]);
+          const enc = text => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+          const s = report.stats;
+          console.log('::notice title=WebKit trial - ' + s.expected + ' passed - ' + s.unexpected + ' failed - ' + s.flaky + ' flaky - ' + s.skipped + ' skipped::' + enc(rows.slice(0, 10).join('\n') || 'nothing failed'));
+          for (let i = 10; i < rows.length && i < 80; i += 10) console.log('::notice title=WebKit trial - more from ' + i + '::' + enc(rows.slice(i, i + 10).join('\n')));
+          EOF
+
   publish:
     needs: check
     if: github.ref == 'refs/heads/main'

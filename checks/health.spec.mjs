@@ -5,7 +5,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { site } from './shared.mjs';
+import { site, webkit } from './shared.mjs';
+
+test.skip(webkit, 'no browser is involved, so the Chrome run covers it');
 
 const here = import.meta.dirname;
 const health = (folder, address) => new Promise(done => execFile('python3', [path.join(here, '../.github/health.py'), '--site', address, '--ref', 'HEAD'],
