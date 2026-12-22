@@ -1,57 +1,10 @@
 // The site as most customers see it: with every animation running.
 import { test, expect, form, items, jump, playSection, sizes, fillOrder, expectOrderEmail } from './shop.mjs';
+import { openPaused, playUntil, picture, play, moves, difference } from './clock.mjs';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
 const motion = page => page.locator('html').getAttribute('data-motion');
-
-// Opens the site with its clock standing still. A running clock owes a slow machine more frames than it can draw.
-async function openPaused(page) {
-  await page.setViewportSize({ width: 800, height: 600 });
-  await page.clock.install({ time: 0 });
-  await page.clock.pauseAt(1000);
-  await page.goto('/');
-}
-
-// Moves the clock on until the element has the class. Every step draws one frame at most.
-const playUntil = (page, selector, name) => expect.poll(async () => {
-  await page.clock.fastForward(200);
-  return page.locator(selector).getAttribute('class');
-}).toContain(name);
-
-// Moves the clock on and pictures every step. The first four only let the last scroll or click settle.
-// Slides made in CSS follow the real clock, so they are finished before each picture.
-// It pictures the whole window: one of a larger element would resize the page and restart its drawing.
-const picture = page => page.screenshot({ animations: 'disabled' });
-async function play(page, steps) {
-  const pictures = [];
-  for (let step = 0; step < 4 + steps; step++) {
-    await page.clock.fastForward(200);
-    pictures.push(await picture(page));
-  }
-  return pictures.slice(4);
-}
-
-// Does the picture keep changing while only the site's clock moves?
-async function moves(page) {
-  const [first, ...later] = await play(page, 3);
-  return later.some(picture => !picture.equals(first));
-}
-
-// How much two pictures differ on average, from 0 to 255. They are made tiny first: that evens out the wobble of the
-// liquid, but not a planet that moved, grew or has the wrong color.
-const difference = (page, ...pictures) => page.evaluate(async sources => {
-  const [one, two] = await Promise.all(sources.map(async source => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${source}`;
-    await image.decode();
-    const context = new OffscreenCanvas(40, 30).getContext('2d');
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, 40, 30);
-    return [...context.getImageData(0, 0, 40, 30).data];
-  }));
-  return one.reduce((sum, value, index) => sum + Math.abs(value - two[index]), 0) / (40 * 30 * 3);
-}, pictures.map(picture => picture.toString('base64')));
 
 const scenes = [
   { share: 0, words: ['GOOD TASTE.', 'Three family-owned shops'] },
