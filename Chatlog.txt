@@ -777,3 +777,5 @@ What the preview adds, without editing those reserved files:
 Left with you: the missed first tap (order-motion.css and styles.css) and the foam inside the planets. I will not merge to main until the owner says publish.
 Preview: https://grok-proof.planet-beverage.pages.dev
 Checks here: phone widths 320 and 390 and a desktop width, no sideways overflow, no console errors, original store details unchanged. Still open: confirm the Cloudflare preview shows the strip, since it is added by the Pages function rather than by index.html.
+
+[2026-12-22T04:24:05Z] GIT | wblanc0121 | create branch grok/proof | run=50971625278
