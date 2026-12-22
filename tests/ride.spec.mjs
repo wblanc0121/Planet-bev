@@ -96,7 +96,8 @@ test('what shows through the ride can be pressed, and nothing else', async ({ pa
 });
 
 test('the amber opens right on the glass in the picture', async ({ page }) => {
-  // A stand-in picture with a dot in the middle of the glass, and a ride that draws nothing.
+  // A stand-in picture with a dot in the middle of the glass. The ride and the pour behind it, which has a camera of
+  // its own and normally wakes up after the arrival, draw nothing here.
   await page.route('**/order-pour.webp', route => route.fulfill({
     contentType: 'image/svg+xml',
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="828"><rect width="1900" height="828"/><circle cx="674" cy="480" r="22" fill="#f0f"/></svg>',
@@ -104,10 +105,13 @@ test('the amber opens right on the glass in the picture', async ({ page }) => {
   await page.route('**/ride.js', route => route.fulfill({
     contentType: 'text/javascript', body: 'export const startRide = () => ({ setTrip() {}, setMotion() {} });',
   }));
+  await page.route('**/orbit.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const startOrbit = () => null;' }));
   await openPaused(page);
   for (const [width, height] of [[1440, 900], [820, 1180], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await rideTo(page, .84);
+    // The picture loads only when it comes near.
+    await page.locator('[data-stage] img').evaluate(image => image.decode());
     await play(page, 0);
     const bare = await page.addStyleTag({ content: '.ride-stage { opacity: 0 } .order-layout { visibility: hidden }' });
     const shot = await picture(page);
