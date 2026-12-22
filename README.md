@@ -39,9 +39,11 @@ Visitors can choose a preferred pickup store, add items and quantities, and open
 
 ## Sources
 
-- The [Planet Beverage Facebook page](https://www.facebook.com/planetbeveragewb/) provides the storefront photo. The globe logo was extracted from the sign in that photo.
+- The [Planet Beverage Facebook page](https://www.facebook.com/planetbeveragewb/) provides the storefront photo. The globe logo was redrawn from the sign in that photo. Its coastlines come from Natural Earth (public domain) and its letters from TeX Gyre Schola Bold (GUST Font License).
 - The [shop’s About page](https://www.facebook.com/planetbeveragewb/about/) lists the email, West Bloomfield address, and phone. The public [Facebook timeline](https://www.facebook.com/planetbeveragewb/) supplies the Cookie Crumble reel still and December 10, 2026 post, the December 2 Winter Wonderland Alani photo, and the October 14 BusinessRate recognition graphic. The shop identifies itself as family-owned in that October post. These are dated editorial features with manual updates.
 - The [Waterford retailer directory](https://www.lotterymap.com/retailers/michigan/waterford) lists Planet Beverage 4289 and Planet Beverage 4290 at their respective Walton Boulevard addresses.
 - The amber planet, beverage category artwork and pouring-glass backdrop were generated for this site.
+- The store map was rendered in Blender for this site. Lake shapes come from the USGS National Hydrography Dataset, lake names from the USGS Geographic Names Information System, roads from USGS and Census TIGER data, and shop positions from Overture Maps addresses (release 2026-12-16.0).
+- The night ending combines the shop's own storefront photo with the generated planet artwork. The frost, drops and ticket paper were made for this site.
 - [Santioni Spirits on Awwwards](https://www.awwwards.com/sites/santioni-spirits) was the reference for scroll-led beverage storytelling and playful liquid interactions.
 - Three.js r184 is distributed under the MIT license. Barlow Condensed, DM Sans and Instrument Serif are distributed under the SIL Open Font License. Copies of the licenses are in `dist/assets/vendor`.

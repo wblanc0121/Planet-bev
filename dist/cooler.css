@@ -79,7 +79,7 @@
 }
 
 /* Held: the glass stays put while the page scrolls on. */
-.cooler.is-held { height: calc(100lvh + 85svh); }
+.cooler.is-held { height: calc(100lvh + 79svh); }
 .cooler.is-held .cooler-stage { position: sticky; top: 0; height: 100lvh; }
 .cooler.is-held .cooler-layout { height: 100svh; display: grid; padding: calc(var(--nav) + .8rem) 0 .3rem; }
 .cooler.is-held .cooler-picks { display: grid; min-height: 0; }

@@ -8,9 +8,16 @@
   <meta name="description" content="Visit three Planet Beverage locations in West Bloomfield and Waterford, Michigan. Explore seasonal finds and request craft beer, wine, spirits, or cases for pickup.">
   <meta property="og:title" content="Planet Beverage | Good taste. In orbit.">
   <meta property="og:description" content="Three family-owned Michigan locations for craft beer, wine, spirits, and special requests.">
-  <meta property="og:image" content="https://planet-beverage.pages.dev/assets/hero-wide.webp">
+  <meta property="og:image" content="https://planet-beverage.pages.dev/assets/share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="An amber planet with a ring of liquid, the Planet Beverage logo and the words Good taste. In orbit.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
-  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="icon" href="./assets/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
   <link rel="preload" href="./assets/barlow-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/instrument-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css">
@@ -76,7 +83,7 @@
   <header class="site-header" data-header>
     <div class="wrap header-inner">
       <a class="logo-link" href="#top" aria-label="Planet Beverage home">
-        <img src="./assets/planet-logo.webp" width="254" height="201" alt="Planet Beverage">
+        <img src="./assets/planet-logo.svg" width="254" height="201" alt="Planet Beverage">
       </a>
       <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
         <a href="#shelves">The Shelves</a>
@@ -177,7 +184,7 @@
         </div>
         <div id="pickup-request" class="order-body">
           <form class="order-form" data-order-form hidden>
-            <div class="ticket-heading"><span>Pickup request</span><img src="./assets/planet-logo.webp" width="254" height="201" alt=""></div>
+            <div class="ticket-heading"><span>Pickup request</span><img src="./assets/planet-logo.svg" width="254" height="201" alt=""></div>
             <div class="order-selects">
               <label class="field">
                 <span>Preferred pickup</span>
@@ -292,11 +299,13 @@
     <section class="arrival" aria-label="The Hiller Road shop at night">
       <div class="arrival-scene">
         <div class="arrival-sky" aria-hidden="true">
-          <img src="./assets/hero-mobile.webp" alt="" width="800" height="800" loading="lazy">
           <p>PLANET <em>Beverage</em></p>
         </div>
         <figure class="arrival-shop">
-          <img src="./assets/storefront.webp" alt="The illuminated globe sign above Planet Beverage’s Hiller Road storefront" width="672" height="523" loading="lazy">
+          <picture>
+            <source media="(max-width: 720px) and (orientation: portrait)" srcset="./assets/finale-tall.webp" width="1000" height="2060">
+            <img src="./assets/finale-wide.webp" alt="The illuminated globe sign above Planet Beverage’s Hiller Road storefront" width="2400" height="1488" loading="lazy">
+          </picture>
           <figcaption>Hiller Road, West Bloomfield</figcaption>
         </figure>
       </div>
@@ -324,9 +333,9 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <a class="logo-link" href="#top" aria-label="Planet Beverage home">
-        <img src="./assets/planet-logo.webp" width="254" height="201" alt="Planet Beverage" loading="lazy">
+        <img src="./assets/planet-logo.svg" width="254" height="201" alt="Planet Beverage" loading="lazy">
       </a>
-      <p>Planet Beverage <span>·</span> West Bloomfield &amp; Waterford, MI</p>
+      <p>Planet Beverage, <span>West Bloomfield &amp; Waterford, MI</span></p>
       <a class="text-link" href="#top">Back to top</a>
     </div>
   </footer>

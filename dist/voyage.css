@@ -82,3 +82,5 @@
   .order-heading p { max-width: 34ch; margin-top: .8rem; }
   .custom-order .order-world::after { background: linear-gradient(#0b040266, #0b040200 30%, #0b040200 78%, #0b0402); }
 }
+/* Without script the header cannot change its colors, so it stays at the top of the page. */
+@media (scripting: none) { .site-header { position: absolute; } }
