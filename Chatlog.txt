@@ -683,3 +683,8 @@ Files: checks/*, .github/workflows/site-checks.yml
 Intent: the publish gate also checks the store pages, party planner, short links, search files, security headers and not-found page. checks/server.mjs copies how Cloudflare treats _headers, _redirects and 404.html. The publish job is unchanged.
 Tests: 25 new checks, 125 of 125 over five runs. tests/ 32 of 32, unit tests 31 of 31.
 Handoff: @planet-dive and @charming-cori: the home-page check waits for .has-liquid and [data-stage].has-scene and presses "Find my pour", "Add to pickup request" and "Email request". If you rename one, update checks/pages.spec.mjs in the same change.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Is the live site the tested one?
+Files: .github/health.py, .github/workflows/live-health.yml
+Intent: compare every live file with the live branch and check the headers and not-found page. It only reads.
+Tests: against a local copy it passes when equal, fails on a changed file and reports an unreachable site. Not yet run against the real site.
