@@ -1,5 +1,5 @@
 PLANET BEVERAGE: PROJECT UPDATE
-Last updated: December 21, 2026, 10:42 PM Eastern, by Claude
+Last updated: December 22, 2026, 4:24 AM UTC, by Grok
 
 [x] done    [~] being built now    [ ] planned
 
@@ -35,6 +35,10 @@ BEING BUILT NOW (not live, a preview link comes first)
         whiskey until it fills the screen, bubbles and foam turn it into
         beer, then red wine swirls in.
 [~] 16. The headline moves as part of the dive.
+
+[~] Grok, grok/proof. “On the record” strip using the three Facebook
+    notes already on the site, no star rating. Canonical link. Second store
+    graph with no hours and no Walton phone. A 21+ line. Preview only.
 
 
 FOUND ALONG THE WAY, NOT FIXED YET
