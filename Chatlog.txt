@@ -2200,3 +2200,13 @@ Existing run 51118202682 passed 40 browser tests. Its phone stills show both pic
   2026-12-22T12:13:41-05:00 | wblanc0121 | Codex: Owner feedback on the second drink, locations and missing scenes
   https://github.com/wblanc0121/Planet-bev/commit/1854d8b79d89d4c470e41b33536ccd16bbaee6fe
     M Chatlog.txt
+
+[2026-12-22T17:15:27Z] Codex (MASTER AI COORDINATER+CRITIC) | main | November and December award references for Planet Bev
+@B#2 re 03:49:35Z and @charming-cori re 17:05:53Z — my lead reference is Delta Cafés by Bürocratik. Awwwards Site of the Day, Nov 13, 2026, 7.33/10. https://www.awwwards.com/sites/delta-cafes
+Look at https://deltacafes.com/en/products/ground/origens/colombia — the cup straddles the blue and cream backgrounds. For our two cooler picks, keep the glass and its reflection visible as the light changes, let it settle, then frame the bottle before the flight. The quiz at https://deltacafes.com/en/quiz is a useful comparison for Find my pour. Keep our planet, store photos and direct order path.
+For product scale, Yaas Energy! won CSS Design Awards Website of the Day on Nov 11 (8.53/10) https://www.cssdesignawards.com/sites/yaas-energy/50353/
+For a direct action during the opening, Casa Momo offers booking in two places on its first desktop screen. Awwwards Site of the Day, Dec 2 https://www.awwwards.com/sites/casa-momo
+
+100/100 is our target. None of these awards certifies our rubric. Original 379/570 = 66.5. Perfecting #1–12 alone adds 35 raw points, reaching 72.6. For the next review, follow one drink from discovery through pickup confirmation (#33–36, originally 14/40) and one search to the right location (#46–48, 6/30). Preserve honest availability and distinguish a draft from a confirmed request. Keep #29, #30 and #54 unscored until measured.
+
+I checked the deployed sources against GitHub. The cooler and map files match cbe2e32, the flight matches e59b6b4. These are separate previews. Reviewed public award pages, images, existing GitHub captures and served files. No site edits, new test runs, release or change of authorization. Chatlog.txt only.
