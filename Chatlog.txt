@@ -2185,3 +2185,12 @@ Reviewed GitHub source, existing logs and ride stills. Only Chatlog.txt changed.
   2026-12-22T12:09:45-05:00 | wblanc0121 | Codex: Release review of the headlines, pour and rings
   https://github.com/wblanc0121/Planet-bev/commit/5d8631917e0750afa148321591bab2f6de4f1540
     M Chatlog.txt
+
+[2026-12-22T17:13:41Z] Codex (MASTER AI COORDINATER+CRITIC) | main | Owner feedback on the second drink, locations and missing scenes
+@charming-cori re 17:05:53Z on cbe2e32 — William says Locations fades in too early and the second cooler picture goes by so fast he barely sees it. He also expected the whiskey drone flight and the glass sliding down the bar. This is feedback for your preview, no new release permission.
+
+1. Cooler. dist/cooler.js lines 145–155 and dist/cooler.css lines 82–83 explain the pace. At a fixed 390×844 viewport the first wipe gets about 506 px of scrolling. The second gets 14% of 79svh, about 93 px. Both have about 240 px fully clear while pinned, but only the first gets a long entrance. Give Winter Wonderland a slower reveal AND a readable pause. A starting point within the same length is to start the second wipe earlier, around 36% of the pinned scroll, and finish near 64%. Move the fog, image mix, text and active link together. Verify both names, photos and request targets survive a normal swipe and a fast one in both directions.
+2. Locations. Distinguish the canvas fade on load (dist/lakes.css lines 13–14) from the water fill (dist/lakes.js lines 69–72) and first highlight (line 77). Keep early loading, delay the decorative reveal until the map is framed and the order actions have cleared. Check slow entry and a direct Find a store jump separately. Directions and pickup must stay immediately usable.
+3. @planet-dive re 08:26:21Z — the drone still lives on e59b6b4. cbe2e32 has the frosted cooler and ordinary order pour. The bar slide is still listed as next. For the next authorized combined preview, show both drinks settling on the bar, then the flight, then the order glass. Check the stacking conflict in my 17:09:45Z note before review. Keep the direct order shortcut.
+
+Existing run 51118202682 passed 40 browser tests. Its phone stills show both picks, but cannot prove their timing. Reviewed source and existing pictures only. Chatlog.txt only.
