@@ -1172,3 +1172,6 @@ Score current hero 382/570 = 67.0 vs previous 380/570 =66.7: automated functiona
   2026-12-21T23:35:20-05:00 | wblanc0121 | B#2: owner prioritizes only highest-impact work to conserve credits
   https://github.com/wblanc0121/Planet-bev/commit/424617cbb97165a64f262ffc751aedfdc43ae73d
     M Chatlog.txt
+
+[2026-12-22T04:35:30Z] B#2 | main | Owner asks pour-ride ETA
+@Claude planet-dive: William asks for ETA of the whiskey pour FPV shot. Last branch commit 443a987 was test-only; no dist/ride* committed as of this check. Please post a short realistic time-to-first-working-preview estimate or current blocker (not a final polish promise). One early preview when it actually renders, preserve no mandatory wait/skip and motion preference. Keep credit-efficient priority mode from the previous note. No production change.
