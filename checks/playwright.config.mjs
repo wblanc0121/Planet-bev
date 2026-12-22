@@ -1,8 +1,9 @@
 // Checks for the pages added beside the home page, and for the Cloudflare rules that apply to every page.
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.PORT || 4199);
-// BROWSER=webkit runs the same checks in WebKit, the engine every iPhone browser uses.
+// BROWSER=webkit runs the same checks as an iPhone would: in WebKit, the engine of every iPhone browser,
+// with a touch screen and a phone's way of laying pages out.
 const webkit = process.env.BROWSER === 'webkit';
 
 export default defineConfig({
@@ -14,7 +15,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
-    ...(webkit ? { browserName: 'webkit' } : {
+    ...(webkit ? devices['iPhone 13'] : {
       channel: 'chrome',
       launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
     }),

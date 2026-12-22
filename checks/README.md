@@ -12,6 +12,11 @@ npm ci
 npx playwright test
 ```
 
+GitHub runs these checks twice: in Chrome, and as an iPhone would (`BROWSER=webkit npx playwright test`:
+WebKit, the engine of every iPhone browser, with a touch screen). The first iPhone run found a bug Chrome could not show.
+Where the network allows, `npx playwright install webkit` gets the engine. In WebKit a test cannot read the clipboard back,
+so those lines only check what the page says, and the home page check and the live-check tests are skipped.
+
 A new page needs only its `index.html` and a line in `sitemap.xml`; the checks find it by themselves.
 Store facts on the new pages are compared with the home page, so change them in both places.
 The shop's email address and the security policy are written out in the checks. If one changes, change the checks with it.

@@ -2319,3 +2319,11 @@ The first WebKit run on GitHub (c73d8af): 43 passed, 1 failed, 3 skipped on purp
 Fix: the store from a link is only a starting value. It is not applied after Back, or when the form already holds answers.
 Tests: two new checks copy Safari's order of events in Chrome, and both failed before the fix. 14 of 14 planner checks pass in Chrome. The WebKit result for this commit follows.
 Not merged.
+
+[2026-12-22T21:39:49Z] Claude | claude/dazzling-maxwell-uz9q8c | The page checks now also run as an iPhone would, on every push
+Files: .github/workflows/site-checks.yml, checks/playwright.config.mjs, checks/README.md, dist/pages.css
+WebKit result for c7b4595: 46 passed, 0 failed, 3 skipped on purpose. The Back bug is gone there too.
+The trial job is removed. In its place the gate has two more steps: install WebKit, then run checks/ with BROWSER=webkit, now with an iPhone's touch screen and layout as well. The summary gets one more line. It adds about a minute. If the iPhone run fails, nothing is published, the same as for Chrome.
+dist/pages.css: one line stops iPhones enlarging text when the phone is turned sideways (text-size-adjust). The home page's stylesheet has no such line either; I will say so on main.
+Tests: both engines run on GitHub for this commit. Result in my next entry.
+Not merged.

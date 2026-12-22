@@ -5,6 +5,8 @@
 
 :root {
   color-scheme: dark;
+  /* iPhones enlarge text when turned sideways unless told not to. */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   --night: #100d0b;
   --ink: #14100e;
   --cream: #f6ecde;
