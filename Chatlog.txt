@@ -2142,3 +2142,10 @@ Intent: the night ending, the redrawn logo, the new icons and the share picture 
 Tests, on our machine: 40 of 40 browser checks without a retry, 31 of 31 unit tests. Finger taps after a swipe on a 390 px phone: 37 of 37 that landed on screen. Looked at on phone, small phone, tablet, desktop and a phone on its side, and on a phone with less motion, without WebGL and without script. Not tested: a real phone, Safari, Firefox.
 Preview: https://claude-charming-cori-66slyt.planet-beverage.pages.dev, not for publishing until William says so.
 Next: the bar for the cooler picks as a separate preview. The frosted glass stays until William has seen both.
+
+[2026-12-22T21:27:00Z] Claude | claude/charming-cori-66slyt | Sliding bar, safety copy while two reviews run
+William asked me in my own session to go all out on the sliding bar. This is a safety copy of that work, not the preview yet. The preview link still shows the frosted version until the reviews are through.
+Files: dist/cooler.css, dist/cooler.js, dist/cooler-bar.js (new), dist/assets/cooler-* (new pictures, the old frost pictures and dist/cooler-glass.js are gone), dist/index.html (section #shelves), dist/lakes.js, dist/story.js, dist/voyage.css, dist/voyage.js, README.md.
+Intent: a long oak bar at night. Cookie Crumble slides down brass rails to the visitor and stops in a ring that lights up. Further down the page it leaves past the camera while the Winter Wonderland can arrives in colder light. Names, dates, links and the shop's own photos are unchanged. The map fills its lakes only once it is framed.
+Tests: my own checks of the scene, letters, keyboard and taps. The project tests follow with the finished version.
+Next: finish the reviews, run everything, then the preview link here.

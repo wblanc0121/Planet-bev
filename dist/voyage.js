@@ -14,7 +14,7 @@ export function set(element, name, value) {
 }
 
 // Runs a drawing loop only while its canvas is on screen, the tab is open and motion is on.
-export function createLoop(target, draw, margin = '0px') {
+export function createLoop(target, draw) {
   let frame = 0, last = 0, seen = false, running = false;
   function tick(now) {
     frame = 0;
@@ -33,13 +33,12 @@ export function createLoop(target, draw, margin = '0px') {
     seen = entries.at(-1).isIntersecting;
     if (seen) queue();
     else stop();
-  }, { rootMargin: margin });
+  });
   watch.observe(target);
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : queue());
   return {
     queue,
     run(on) { running = on; queue(); },
-    end() { running = false; stop(); watch.disconnect(); },
     get visible() { return seen; },
   };
 }

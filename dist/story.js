@@ -16,11 +16,10 @@ export function createStory() {
   }).filter(Boolean);
 
   function paint(on) {
-    // Measure everything first, then write. Mixing the two makes the browser lay out the page twice.
-    const view = { width: innerWidth, height: innerHeight, nav: header.offsetHeight, on };
-    const coolerBox = cooler.getBoundingClientRect();
-    header.toggleAttribute('data-on-ice', coolerBox.top < view.nav * .55 && coolerBox.bottom > view.nav * .55);
     if (!on) return;
+    // Measure everything first, then write. Mixing the two makes the browser lay out the page twice.
+    const view = { width: innerWidth, height: innerHeight, nav: header.offsetHeight };
+    const coolerBox = cooler.getBoundingClientRect();
     const orderBox = order.getBoundingClientRect();
     const ticketTop = ticket.getBoundingClientRect().top;
     const plans = parts.map(part => part.measure(view));

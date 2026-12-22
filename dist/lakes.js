@@ -1,6 +1,6 @@
-import { clamp, set, whenNear } from './voyage.js';
+import { clamp, whenNear } from './voyage.js';
 
-// The store map. The list lights its shop on the board, and whiskey fills the lakes as the board arrives.
+// The store map. The list lights its shop on the board, and whiskey fills the lakes once the board is in place.
 export function createLakes() {
   const section = document.querySelector('.lakes');
   const board = section.querySelector('.lakes-board');
@@ -10,7 +10,7 @@ export function createLakes() {
   let enabled = false;
   let chosen = '';       // the row under the pointer or with the keyboard focus
   let reading = '';      // otherwise the row that the scroll has reached
-  let level = 1;
+  let framed = 0;        // when the section came to rest below the header, 0 before that
 
   function light() {
     const store = chosen || reading;
@@ -41,6 +41,13 @@ export function createLakes() {
     if (store) choose(store);
   }, { passive: true });
 
+  // The lakes are empty while the board slides in. Then the whiskey takes its time.
+  function level() {
+    // Pictures that arrive late find the full still map on the screen. It must not run dry first.
+    if (!water && board.getBoundingClientRect().top < innerHeight) framed = -9999;
+    return framed && clamp((performance.now() - framed) / 2500);
+  }
+
   // The moving water is fetched once, when the section comes near and motion is on.
   let near = false;
   let fetched = false;
@@ -50,7 +57,7 @@ export function createLakes() {
     fetched = true;
     try {
       const { createWater } = await import('./lakes-water.js');
-      water = await createWater(board, () => level);
+      water = await createWater(board, level);
       if (!water) return;
       water.run(enabled);
       light();
@@ -60,21 +67,21 @@ export function createLakes() {
   }
 
   return {
-    measure({ height }) {
+    measure({ height, nav }) {
+      const { top } = section.getBoundingClientRect();
       const box = board.getBoundingClientRect();
       const lines = rows.map(row => row.getBoundingClientRect());
-      return { height, box, lines };
+      return { height, nav, top, box, lines };
     },
-    paint({ height, box, lines }) {
-      // Empty until Cass Lake comes into sight, full soon after.
-      const start = Math.max(height - box.height * .74, height * .42);
-      level = clamp((start - box.top) / (height * .36));
-      set(section, '--level', level);
+    paint({ height, nav, top, box, lines }) {
+      // Nothing happens on the map before the order section has cleared the screen.
+      if (top > height) framed = 0;
+      else if (!framed && top < nav + height * .1) framed = performance.now();
       // The reading line runs down the list while the section passes through the screen.
       const first = lines[0], last = lines.at(-1);
       const line = height * .62;
       const next = last.bottom < line ? rows.length - 1 : lines.findIndex(row => row.bottom >= line);
-      const store = first.top > height * .92 ? '' : rows[Math.max(0, next)].dataset.store;
+      const store = !framed || first.top > height * .92 ? '' : rows[Math.max(0, next)].dataset.store;
       if (store !== reading) {
         reading = store;
         if (!chosen) light();
@@ -85,7 +92,7 @@ export function createLakes() {
       enabled = on;
       water?.run(on);
       if (on) pour();
-      else { level = 1; reading = ''; light(); }
+      else { reading = ''; light(); }
     },
   };
 }

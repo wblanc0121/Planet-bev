@@ -14,6 +14,8 @@ From this directory, run `python3 -m http.server 3000 --directory dist` and open
 - `dist/site.js` handles navigation, custom-order requests and motion preferences.
 - `dist/liquid.js` animates the liquid in the hero backdrop.
 - `dist/orbit.js` implements the interactive Three.js scene and liquid shaders.
+- `dist/cooler.css`, `dist/cooler.js` and `dist/cooler-bar.js` hold the bar of the cooler picks: where everything stands and how it looks at rest, what happens when, and the moving scene.
+- `dist/lakes.js` and `dist/finale.js` move the store map and the night ending. `dist/voyage.css` and `dist/voyage.js` hold what these parts share.
 
 ## Checks and publishing
 
@@ -44,6 +46,7 @@ Visitors can choose a preferred pickup store, add items and quantities, and open
 - The [Waterford retailer directory](https://www.lotterymap.com/retailers/michigan/waterford) lists Planet Beverage 4289 and Planet Beverage 4290 at their respective Walton Boulevard addresses.
 - The amber planet, beverage category artwork and pouring-glass backdrop were generated for this site.
 - The store map was rendered in Blender for this site. Lake shapes come from the USGS National Hydrography Dataset, lake names from the USGS Geographic Names Information System, roads from USGS and Census TIGER data, and shop positions from Overture Maps addresses (release 2026-12-16.0).
-- The night ending combines the shop's own storefront photo with the generated planet artwork. The frost, drops and ticket paper were made for this site.
+- The night ending combines the shop's own storefront photo with the generated planet artwork. The ticket paper was made for this site.
+- The bar, the glass and the can of the cooler picks were modelled and rendered in Blender for this site. The label of the can was redrawn from the shop's own December 2 photo of Winter Wonderland. That design and the Alani Nu name belong to their owner.
 - [Santioni Spirits on Awwwards](https://www.awwwards.com/sites/santioni-spirits) was the reference for scroll-led beverage storytelling and playful liquid interactions.
 - Three.js r184 is distributed under the MIT license. Barlow Condensed, DM Sans and Instrument Serif are distributed under the SIL Open Font License. Copies of the licenses are in `dist/assets/vendor`.

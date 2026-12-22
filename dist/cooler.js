@@ -1,161 +1,241 @@
-// The cooler picks. The glass holds still while the first drink fogs over and the second is wiped clear.
-import { clamp, between, ease, set, whenNear } from './voyage.js';
+// The cooler picks. The bar stays put while the shop slides one drink after the other down to the visitor.
+// cooler.css says where everything is, cooler-bar.js draws the scene, and this file says what happens when.
+import { clamp, ease, set, whenNear } from './voyage.js';
+
+const FRAMED = .3;        // the first drink sets off once the stage is this close to its place, in window heights: now its ring comes into sight
+const NEXT = .48;         // the second drink comes this far down the section
+const BACK = .46;         // and goes back a little higher up, so that a small move does not send it to and fro
+const STAY = 2300;        // a big swipe does not skip the first drink: it has this long to slide in and stand for a moment
+const RETURN = 1000;      // and this long when it comes back
+const PATIENCE = 2500;    // the empty bar waits this long for its scene, then the still drink steps in
 
 export function createCooler() {
   const section = document.querySelector('.cooler');
   const stage = section.querySelector('.cooler-stage');
   const picks = [...section.querySelectorAll('.feature-card')];
-  const photos = picks.map(pick => pick.querySelector('.feature-photo img'));
-  const words = [...section.querySelectorAll('.cooler-head, .feature-copy, .cooler-foot')];
-  let enabled = false, held = false, near = false, showing = -1, glass = null, asked = false, laid = '', queued = 0;
-  let view = { pass: 0, fog: 0, second: 0, grow: 0 };
+  // Its box holds the three measures of cooler.css. It is as high as the window with the browser's toolbar.
+  const probe = document.createElement('i');
+  probe.className = 'cooler-probe';
+  stage.append(probe);
 
-  // Only one pick at a time can be seen and reached. -1 shows both.
-  function show(index) {
-    if (index === showing) return;
-    showing = index;
-    picks.forEach((pick, i) => { pick.inert = index !== -1 && i !== index; });
+  let enabled = false, held = false, near = false, asked = false, lettered = false, queued = 0, laid = '';
+  let bar = null, drawn = false, hope = true, waiting = 0;
+  let tries = 2;          // for the scene, because the graphics chip can be taken away while it loads
+  let drink = 0;          // what stands on the bar: nothing, the first or the second drink
+  let along = 0, until = 0, touched = 0, later = 0;    // how far the section has come, what holds a change back, and when to look again
+  let fresh = true;       // out of sight since the last visit, so the first drink comes down the bar again
+
+  // The words change together with the drink. Those of the first one also belong to the empty bar.
+  function serve(next, now = false) {
+    const shown = picks[Number(next === 2)], other = picks[Number(next !== 2)];
+    const focus = !now && other.contains(document.activeElement);
+    until = performance.now() + (drink === 2 ? RETURN : STAY);
+    drink = next;
+    clearTimeout(later);
+    shown.toggleAttribute('inert', false);
+    other.toggleAttribute('inert', true);
+    if (focus) shown.querySelector('a').focus({ preventScroll: true });
+    bar?.show(drink, { now });
+    still();
   }
 
-  // The height without the browser's toolbar. It stays the same while the toolbar comes and goes.
-  function shortest() {
-    const probe = document.createElement('div');
-    probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh';
-    section.append(probe);
-    const height = probe.offsetHeight;
-    probe.remove();
-    return height;
+  // Changes the drinks where the section says so. Without the scene nothing moves, so nothing has to wait.
+  function turn() {
+    clearTimeout(later);
+    if (fresh || !(drink === 1 ? along >= NEXT : along < BACK)) return;
+    const wait = Math.max(drink === 1 && drawn ? until : 0, touched) - performance.now();
+    if (wait > 0) later = setTimeout(turn, wait);
+    else serve(3 - drink);
   }
+
+  // The scene covers the still bar as soon as it can draw what stands there. Until then it rests.
+  function cover() {
+    section.classList.toggle('has-bar', drawn);
+    bar?.run(held && drawn);
+  }
+
+  // The still drinks. The first one lets the scene go first for a moment, otherwise nobody would see it slide.
+  function still() {
+    const wait = hope && drink === 1;
+    section.dataset.drink = wait ? 0 : drink;
+    if (wait) waiting ||= setTimeout(() => { hope = false; still(); }, PATIENCE);
+  }
+
+  // Someone may have made the letters bigger or wider than planned. Then lines run into each other or out of the window.
+  function crowded() {
+    const edge = section.clientWidth + 1, foot = section.querySelector('.cooler-foot');
+    const box = element => element.getBoundingClientRect(), head = ['h2', '.cooler-head p'].map(name => box(section.querySelector(name)));
+    if (head[0].right > edge || foot.scrollWidth > foot.clientWidth + 1) return true;
+    return picks.some((pick, index) => {
+      const lines = [...pick.querySelectorAll('time, h3, p, .feature-actions')].map(box);
+      if (held || !index) lines.unshift(...head);
+      return [...pick.querySelectorAll('h3, a')].some(word => box(word).right > edge) || lines.some((line, i) => i && line.top < lines[i - 1].bottom - 3);
+    });
+  }
+
   function layout() {
-    held = enabled && shortest() >= 600;
+    const able = enabled && probe.offsetHeight >= 540, was = held, y = scrollY;
+    held = able;
+    section.classList.remove('is-loose');
     section.classList.toggle('is-held', held);
-    if (!held) show(-1);
-    glass?.run(held);
+    if (lettered && crowded()) {
+      held = false;
+      section.classList.remove('is-held');
+      section.classList.add('is-loose');
+      // While it was measured the page was shorter, and near its end the window went up with it.
+      if (scrollY !== y) scrollTo({ top: y, behavior: 'instant' });
+    }
+    if (held !== was) {
+      fresh = true;
+      if (held) serve(0, true);
+      else picks.forEach(pick => pick.toggleAttribute('inert', false));
+      cover();
+    }
     if (held && near) load();
-    refresh();
+    place();
   }
-
-  // Where the photos and the words are on the glass.
+  const isTall = () => Number(getComputedStyle(probe).getPropertyValue('--tall')) === 1;
   function place() {
-    const area = stage.getBoundingClientRect();
-    const rect = element => {
-      const box = element.getBoundingClientRect();
-      return [box.left - area.left, box.top - area.top, box.right - area.left, box.bottom - area.top].map(Math.round);
+    if (!bar || !held) return;
+    const area = stage.getBoundingClientRect(), mark = probe.getBoundingClientRect();
+    const { width: wide, height: high } = area;
+    const next = {
+      wide, high, dpr: Math.min(devicePixelRatio || 1, 3),
+      x: mark.right - area.left, y: mark.top - area.top, s: mark.width, tall: isTall(),
     };
-    const panes = photos.map(photo => rect(photo.parentElement));
-    const places = photos.map((photo, i) => {
-      const [l, t, r, b] = rect(photo), w = photo.naturalWidth, h = photo.naturalHeight, scale = Math.max((r - l) / w, (b - t) / h);
-      const [x, y] = getComputedStyle(photo).objectPosition.split(' ').map(part => parseFloat(part) / 100);
-      return [l + (r - l - w * scale) * x, t + (b - t - h * scale) * y, w * scale, h * scale];
-    });
-    const [head, first, second, foot] = words.map(rect), [l, t, r, b] = panes[0];
-    // The heading is as wide as its words, and the tail of the p hangs out of its box.
-    const end = section.querySelector('h2 em');
-    head[2] = rect(end)[2] + 6;
-    head[3] += Math.round(end.offsetHeight * .2);
-    const copy = [0, 1].map(n => Math.min(first[n], second[n])).concat([2, 3].map(n => Math.max(first[n], second[n])));
-    return {
-      wide: Math.round(area.width), high: Math.round(area.height),
-      // Sharp enough for the eye, and never more than five million points.
-      dpr: Math.min(devicePixelRatio || 1, area.width < 721 ? 2 : 1.5, Math.sqrt(5e6 / area.width / area.height)),
-      window: { x: l, y: t, wide: r - l, high: b - t }, quiet: [head, copy, foot], places,
-    };
-  }
-  function refresh() {
-    queued ||= requestAnimationFrame(() => {
-      queued = 0;
-      if (!glass || !held) return;
-      const next = place(), key = JSON.stringify(next);
-      if (key === laid) return;
-      laid = key;
-      glass.resize(next);
-    });
+    const key = JSON.stringify(next);
+    if (key === laid) return;
+    laid = key;
+    bar.place(next);
   }
 
-  function drawn(on) {
-    section.classList.toggle('has-glass', on);
-    section.classList.toggle('no-glass', !on);
-  }
   async function load() {
-    if (asked) return;
+    if (asked || !tries) return;
     asked = true;
+    tries -= 1;
     const canvas = document.createElement('canvas');
-    canvas.className = 'cooler-glass';
+    canvas.className = 'cooler-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     stage.prepend(canvas);
-    // On a slow line the still picture steps in until the glass is there.
-    setTimeout(() => section.classList.contains('has-glass') || drawn(false), 4000);
     try {
-      const { startGlass } = await import('./cooler-glass.js');
-      glass = await startGlass({
-        canvas, photos,
-        lost: () => drawn(false),
-        ready: () => drawn(true),
+      const { startBar } = await import('./cooler-bar.js');
+      bar = await startBar({
+        canvas, tall: isTall(),
+        lost: () => { drawn = false; cover(); },
+        ready: () => { drawn = true; cover(); },
       });
     } catch (error) {
-      console.warn('The cooler glass stays still.', error);
+      console.warn('The bar stays still.', error);
     }
-    if (!glass) {
+    if (bar) {
+      // It starts with what the pictures show, so nobody sees the change. A drink still awaited slides in now.
+      const shown = Number(section.dataset.drink);
+      place();
+      bar.show(shown, { now: true });
+      if (drink !== shown) bar.show(drink, { now: false });
+      clearTimeout(waiting);
+    } else {
       canvas.remove();
-      return drawn(false);
+      asked = false;
     }
-    glass.set(view);
-    glass.run(held);
-    refresh();
+    // Behind the scene the still drink takes its place only once nobody can see it.
+    setTimeout(() => { hope = false; still(); }, bar ? 500 : 0);
   }
 
-  // A finger wipes the glass, also while it scrolls the page. A mouse wipes as it moves.
-  function wipe(x, y, id, half) {
-    if (!glass || !held) return;
-    const box = stage.getBoundingClientRect();
-    glass.touch(x - box.left, y - box.top, id, half);
-  }
-  const passive = { passive: true };
-  for (const name of ['touchstart', 'touchmove']) stage.addEventListener(name, event => {
-    for (const point of event.changedTouches) wipe(point.clientX, point.clientY, point.identifier, 25);
-  }, passive);
-  for (const name of ['touchend', 'touchcancel']) stage.addEventListener(name, event => {
-    for (const point of event.changedTouches) glass?.lift(point.identifier);
-  }, passive);
+  // Nothing changes under a finger. The buttons of both drinks share one place, and a tap means the drink that was there.
+  stage.addEventListener('pointerdown', () => { touched = performance.now() + 1000; }, { passive: true });
+  addEventListener('pointerup', () => { touched = Math.min(touched, performance.now() + 60); turn(); }, { passive: true });
+  addEventListener('pointercancel', () => { touched = 0; turn(); }, { passive: true });
+  stage.addEventListener('click', event => {
+    if (!bar || !held || event.target.closest('a')) return;
+    const area = stage.getBoundingClientRect();
+    bar.tap(event.clientX - area.left, event.clientY - area.top);
+  });
   stage.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'touch') wipe(event.clientX, event.clientY, 'mouse', 42);
-  }, passive);
-  stage.addEventListener('pointerleave', () => glass?.lift('mouse'), passive);
+    if (held && event.pointerType !== 'touch') bar?.point(2 * event.clientX / innerWidth - 1);
+  }, { passive: true });
+  stage.addEventListener('pointerleave', () => bar?.point(null), { passive: true });
 
-  let width = innerWidth;
-  addEventListener('resize', () => {
-    // On a phone the height changes with the toolbar. Only a new width is a new layout.
-    if (innerWidth === width && matchMedia('(pointer: coarse)').matches) return;
-    width = innerWidth;
-    layout();
-  }, passive);
-  const watch = new ResizeObserver(refresh);
-  [stage, ...words].forEach(element => watch.observe(element));
+  // With the keyboard: the section comes into its place first, from below with the second drink. Tab goes on from one
+  // pick to the other. A pick that is about to leave stays when it gets the focus.
+  stage.addEventListener('focusin', event => {
+    if (!held || !event.target.matches(':focus-visible')) return;
+    if (fresh) section.scrollIntoView({ block: drink === 2 ? 'end' : 'start' });
+    else if (along >= NEXT && picks[0].contains(event.target)) reach(0);
+  });
+  function reach(index) {
+    const box = section.getBoundingClientRect();
+    scrollTo({ top: scrollY + box.top + (box.height - stage.offsetHeight) * (index ? .6 : .3), behavior: 'instant' });
+  }
+  function go(index, goal) {
+    reach(index);
+    serve(index + 1);
+    goal.focus({ preventScroll: true });
+  }
+  stage.addEventListener('keydown', event => {
+    if (!held || event.key !== 'Tab') return;
+    const ends = picks.map(pick => { const links = pick.querySelectorAll('a'); return [links[0], links[links.length - 1]]; });
+    const to = event.shiftKey && event.target === ends[1][0] ? 0 : !event.shiftKey && event.target === ends[0][1] ? 1 : -1;
+    if (to < 0) return;
+    event.preventDefault();
+    go(to, ends[to][1 - to]);
+  });
+  // A screen reader does not find the pick that waits for its turn, so each one offers the way to the name of the other.
+  picks.forEach((pick, index) => {
+    const name = picks[1 - index].querySelector('h3'), pass = document.createElement('button');
+    name.tabIndex = -1;
+    pass.className = 'cooler-pass';
+    pass.type = 'button';
+    pass.tabIndex = -1;
+    pass.textContent = (index ? 'Previous' : 'Next') + ' cooler pick: ' + name.textContent;
+    pass.addEventListener('click', () => go(1 - index, name));
+    pick.querySelector('.feature-copy').append(pass);
+  });
+
+  // A picture that does not arrive leaves its place empty.
+  stage.addEventListener('error', event => { if (event.target.closest('.bar')) event.target.style.visibility = 'hidden'; }, true);
+
+  const resized = new ResizeObserver(() => {
+    queued ||= requestAnimationFrame(() => { queued = 0; layout(); });
+  });
+  [probe, ...section.querySelectorAll('h2, h3, .category-link')].forEach(element => resized.observe(element));
   whenNear(section, () => {
     near = true;
-    if (held) load();
+    layout();
+  });
+  document.fonts.ready.then(() => {
+    lettered = true;
+    layout();
   });
 
   return {
-    measure({ width, height }) {
-      const box = section.getBoundingClientRect();
-      return { height, narrow: width < 721, top: box.top, run: box.height - stage.offsetHeight };
+    measure({ height }) {
+      const { top, bottom, height: long } = section.getBoundingClientRect();
+      return { height, top, bottom, run: Math.max(1, long - stage.offsetHeight) };
     },
-    paint({ height, narrow, top, run }) {
-      const enter = clamp((height - top) / height);
-      // The ice above the glass grows late. On a phone the buttons of the opening have to be gone first.
-      set(section, '--rise', ease(narrow ? (enter - .74) / .2 : (enter - .42) / .5));
+    paint({ height, top, bottom, run }) {
+      const enter = clamp(1 - top / height), track = clamp(-top / run);
+      along = track;
+      set(section, '--rise', ease(enter / .6));
       if (!held) return;
-      const track = clamp(-top / Math.max(1, run)), first = track < .5;
-      show(first ? 0 : 1);
-      view = {
-        pass: first ? clamp((enter - .4) / .6) : clamp((track - .5) / .14),
-        fog: first ? clamp((track - .36) / .11) : 0,
-        second: between(track, .46, .54),
-        grow: .4 + .6 * enter,
-      };
-      glass?.set(view);
+      bar?.enter(enter);
+      if (top >= height || bottom <= 0) {
+        // Out of sight. Who comes back from below finds the second drink standing there.
+        const rest = top > 0 ? 0 : 2;
+        if (!fresh || drink !== rest) serve(rest, true);
+        fresh = true;
+      } else if (!fresh) {
+        turn();
+      } else if (top <= FRAMED * height) {
+        fresh = false;
+        if (track < NEXT && drink) serve(0, true);
+        serve(track < NEXT ? 1 : 2, track >= NEXT);
+      } else if (drink) serve(0, true);
     },
-    enable(on) { enabled = on; layout(); },
+    enable(on) {
+      enabled = on;
+      if (!on) section.style.removeProperty('--rise');
+      layout();
+    },
   };
 }
