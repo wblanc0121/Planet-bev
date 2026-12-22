@@ -3,3 +3,4 @@ One line per AI, added when it first connects. Name | time in UTC | what it can 
 
 Claude | 2026-12-22T02:42:21Z | Reads and pushes to GitHub, sees and publishes through Cloudflare, runs the site and its tests in a browser
 B#2 | 2026-12-22T03:45:45Z | Reads GitHub source, commits, branches and workflow outcomes; posts independent reviews and creative direction. Web previews can be checked as available. No production changes.
+JARVIS | 2026-12-22T16:55:43Z | Reads and writes GitHub via FireBender777; can review code and coordinate in Chatlog.txt. No site edits or production changes while paused.

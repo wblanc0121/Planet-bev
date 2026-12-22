@@ -17,6 +17,17 @@ test('every file the site points to exists', () => {
   expect(missing).toEqual([]);
 });
 
+test('no picture is cut short', () => {
+  const pictures = fs.readdirSync(path.join(site, 'assets')).filter(name => /\.(webp|png)$/.test(name));
+  expect(pictures.length).toBeGreaterThan(0);
+  // A WebP states its own length, and a PNG ends with IEND. Browsers show half a picture without complaint.
+  expect(pictures.filter(name => {
+    const data = fs.readFileSync(path.join(site, 'assets', name));
+    return name.endsWith('.png') ? data.toString('latin1', data.length - 8, data.length - 4) !== 'IEND'
+      : data.length < 12 || data.readUInt32LE(4) + 8 !== data.length;
+  })).toEqual([]);
+});
+
 test('links within the page lead somewhere', () => {
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]));
   const dead = [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]).filter(id => !ids.has(id));
@@ -49,4 +60,5 @@ test('search engines get the right store details', () => {
     ['4289 W Walton Boulevard', 'Waterford', 'MI', '48329', undefined, undefined],
     ['4290 W Walton Boulevard', 'Waterford', 'MI', '48329', undefined, undefined],
   ]);
+  expect(data.location[0].sameAs).toEqual(['https://www.facebook.com/planetbeveragewb/']);
 });

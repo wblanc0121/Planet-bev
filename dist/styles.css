@@ -93,7 +93,8 @@ h1, h2, h3, p { margin: 0; }
 .hero-art picture { display: block; position: absolute; inset: 0; }
 .hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .hero-liquid { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.hero-art.has-liquid .hero-liquid { opacity: 1; }
+.has-liquid .hero-liquid { opacity: 1; }
+.has-liquid picture { visibility: hidden; }
 .hero-visual::after {
   content: ""; position: absolute; inset: 0;
   background:
@@ -463,6 +464,10 @@ body:has(#pair[open]){overflow:hidden}
 .chapters:before{content:"";position:absolute;bottom:-1px;left:0;height:1px;background:var(--accent);width:var(--progress)}
 .category-link{padding:.4rem .8rem}
 .hero-art{will-change:opacity}
+.reel{display:grid;overflow:clip}
+.reel>span{grid-area:1/1;translate:0 calc(var(--away,0)*115%);transition:translate .5s cubic-bezier(.6,0,.15,1),visibility .5s}
+.reel>[aria-hidden=true]{visibility:hidden}
+.hero h1 .reel{white-space:nowrap;padding-block:.06em;margin-block:-.06em}
 @media(max-width:650px){
  .hero-bottom{min-height:4rem}
  .chapters{gap:1.35rem;font-size:.82rem}
@@ -555,7 +560,7 @@ body:has(#pair[open]){overflow:hidden}
 .sequence .feature-card[inert]{pointer-events:none}
 .sequence .feature-card[inert] .feature-copy{visibility:hidden}
 .sequence .feature-card[data-current] .feature-copy{opacity:calc(.72 + .28 * max(var(--out,0),1 - var(--in,0)))}
-.sequence .feature-copy:focus-within{translate:none!important;opacity:1!important}
+.sequence .feature-copy:has(:focus-visible){translate:none!important;opacity:1!important}
 [data-motion=on] .shelves:not(.sequence) .feature-card{translate:calc(-24% * (1 - var(--slide,1))) 0}
 [data-motion=on] .shelves:not(.sequence) .feature-card:last-of-type{translate:calc(24% * (1 - var(--slide,1))) 0}
 [data-motion=on] .shelves:not(.sequence) .feature-photo img{scale:calc(1.2 - var(--slide,1)*.2)}
@@ -640,7 +645,7 @@ body:has(#pair[open]){overflow:hidden}
   opacity:calc(.35 + var(--row,1)*.65)
 }
 [data-motion=on] .location-list .branch-actions{transform:translateX(calc((1 - var(--row,1))*1.5rem))}
-[data-motion=on] .location-list li:focus-within>div{transform:none;opacity:1}
+[data-motion=on] .location-list li:has(:focus-visible)>div{transform:none;opacity:1}
 [data-motion=on] .store-note{translate:0 calc((1 - var(--route,0))*14px)}
 @media(max-width:720px){
   [data-motion=on] .visit-stage{padding:1.3rem 0 1.8rem}

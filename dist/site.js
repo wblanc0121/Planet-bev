@@ -89,18 +89,9 @@ async function loadLiquidBackdrop() {
   if (loadingBackdrop || liquidBackdrop || !moving) return;
   loadingBackdrop = true;
   try {
-    const { startLiquidBackdrop } = await import('./liquid.js');
-    const layers = frames.map((frame,i)=>startLiquidBackdrop(frame, moving, i));
-    liquidBackdrop = {
-      setPointer(x,y){ layers.forEach(l=>l?.setPointer(x,y)); },
-      setMotion(){ updateScroll(); },
-      setScroll(p,weights){
-        layers.forEach((l,i)=>{
-          l?.setMotion(moving && weights[i]>0);
-          l?.setScroll(p);
-        });
-      }
-    };
+    const { startPlanets } = await import('./liquid.js');
+    const images = frames.map(frame => frame.querySelector('img'));
+    liquidBackdrop = startPlanets({ visual: hero.querySelector('.hero-visual'), canvas, images, moving });
     updateScroll();
   } catch (error) {
     console.warn('Planet Beverage is using the static hero illustration.', error);
@@ -343,6 +334,8 @@ function recommend(){
 const keys = Object.keys(guide);
 const chapters = hero.querySelector('.chapters');
 const frames = [hero.querySelector('.hero-art')];
+const canvas = frames[0].querySelector('canvas');
+canvas.remove();
 for (const key of keys.slice(1)){
   const layer = frames[0].cloneNode(true);
   layer.querySelector('source').srcset = './assets/'+key+'-world-mobile.webp';
@@ -351,6 +344,37 @@ for (const key of keys.slice(1)){
   frames[0].parentElement.append(layer);
   frames.push(layer);
 }
+// One canvas draws all three planets, exactly on top of the still pictures.
+const liquid = document.createElement('div');
+liquid.className = 'hero-art';
+liquid.append(canvas);
+frames[0].parentElement.append(liquid);
+
+// All three versions of the words share one place, and CSS slides the current one in.
+function stack(parent, versions) {
+  const reel = document.createElement('span');
+  reel.className = 'reel';
+  reel.append(...versions.map(html => {
+    const words = document.createElement('span');
+    words.innerHTML = html;
+    return words;
+  }));
+  parent.prepend(reel);
+  return [...reel.children];
+}
+const title = hero.querySelector('h1');
+title.firstChild.remove();
+title.querySelector('br').remove();
+const intro = hero.querySelector('.hero-intro');
+intro.replaceChildren();
+const reels = [
+  stack(title, ['GOOD TASTE.', 'CRAFT BEER.', 'FINE WINE.']),
+  stack(intro, [
+    'Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.',
+    'Crisp pilsners, hazy IPAs and dark stouts.<br>Ask us for a six-pack or a full case.',
+    'From bright whites to full-bodied reds.<br>Find a bottle to pair with dinner.',
+  ]),
+];
 let chapter = -1;
 function paintJourney(scroll){
   const extent = Math.max(1,journey.offsetHeight-hero.offsetHeight);
@@ -364,7 +388,7 @@ function paintJourney(scroll){
   const beer = blend(1/3), wine = blend(2/3);
   frames[1].style.opacity = beer;
   frames[2].style.opacity = wine;
-  liquidBackdrop?.setScroll(progress,[1-beer,beer-wine,wine]);
+  liquidBackdrop?.setScroll(progress,beer,wine);
   chapters.style.setProperty('--progress',(progress*100)+'%');
   if(chapter===step)return;
   chapter = step;
@@ -374,12 +398,10 @@ function paintJourney(scroll){
   hero.style.setProperty('--accent',color);
   hero.dataset.world=key;
   [...chapters.children].forEach((item,i)=>item.toggleAttribute('data-active',i===step));
-  hero.querySelector('h1').firstChild.textContent=['GOOD TASTE.','CRAFT BEER.','FINE WINE.'][step];
-  hero.querySelector('.hero-intro').innerHTML=[
-    'Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.',
-    'Crisp pilsners, hazy IPAs and dark stouts.<br>Ask us for a six-pack or a full case.',
-    'From bright whites to full-bodied reds.<br>Find a bottle to pair with dinner.'
-  ][step];
+  for(const reel of reels)reel.forEach((words,i)=>{
+    words.style.setProperty('--away',Math.sign(i-step));
+    words.setAttribute('aria-hidden',String(i!==step));
+  });
 }
 finder.hidden=chapters.hidden=false;
 journey.classList.add('ready');
