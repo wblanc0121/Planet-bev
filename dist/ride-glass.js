@@ -38,7 +38,7 @@ function makeTumbler(world) {
     uniforms: world.uniforms, side: THREE.FrontSide, vertexShader, transparent: true,
     fragmentShader: world.glsl + lamp + /* glsl */ `
       varying vec3 vPlace, vNormal, vSpot;
-      float line(float off, float wide, float pixel) { return 1. - smoothstep(wide, wide + pixel * 1.5 + .004, abs(off)); }
+      float line(float off, float wide, float pixel) { return (1. - smoothstep(wide, wide + pixel * 1.8 + .004, abs(off))) * min(1., (wide + .004) / (pixel * .35 + .0001) + .35); }
       // The cuts on the outside: how the glass leans there, sideways and up, and how close the nearest edge is.
       vec3 cuts(vec3 at) {
         float n = atan(at.z, at.x) * ${CUTS / 2}. / 3.14159;
@@ -50,7 +50,7 @@ function makeTumbler(world) {
           // Tall blades, pointed at the top.
           float wide = .60 * (1. - smoothstep(2.7, 7.6, at.y)) * smoothstep(1.7, 2.3, at.y);
           float inside = 1. - smoothstep(wide - .02, wide + .02, u);
-          return vec3(sign(off) * (.30 + .75 * u / max(wide, .05)) * inside, .10 * inside, max(line(u - wide, .004, 2. * pixel), line(u, .003, 2. * pixel) * inside) * smoothstep(0., .12, wide));
+          return vec3(sign(off) * (.30 + .75 * u / max(wide, .05)) * inside, .10 * inside, max(line(u - wide, .004, 2. * pixel), line(u, .003, 2. * pixel) * inside) * smoothstep(.02, .20, wide));
         }
         // A band of crossed cuts at the foot.
         pixel += fwidth(at.y) / 1.75;
@@ -64,7 +64,7 @@ function makeTumbler(world) {
         vec3 outward = normalize(vec3(vPlace.x, 0., vPlace.z) + .0001);
         float facing = clamp(-dot(look, normal), 0., 1.), side = dot(normal, outward);
         float skin = mix(.04, .006, uUnder) + .96 * pow(1. - facing, 5.);
-        vec3 color, facet = normal;
+        vec3 color, facet = normal, rounded = outward;
         vec3 edge = vec3(0.);
         if (side > .5) {
           // From outside, through the cuts.
@@ -81,6 +81,7 @@ function makeTumbler(world) {
           vec3 out2 = normalize(vec3(spot.x, 0., spot.z) + .0001);
           edge = cuts(spot);
           facet = normalize(out2 + vec3(-out2.z, 0., out2.x) * edge.x + vec3(0., 1., 0.) * edge.y);
+          rounded = out2;
           vec3 leaving = refract(inside, -facet, 1.5);
           if (dot(leaving, leaving) < .01) leaving = reflect(inside, -facet);
           color = bar(leaving, 1.) * 1.3;
@@ -88,7 +89,11 @@ function makeTumbler(world) {
         // Every cut has its own side in the light and its own side in the dark, and only some edges flash.
         float lit = max(0., dot(facet, normalize(vec3(.62, .10, -.78))));
         color = color * (.55 + .9 * lit) + vec3(1., .50, .13) * .30 * pow(lit, 5.);
-        color += edge.z * (vec3(1., .62, .26) * (.03 + .9 * pow(lit, 3.)) + bar(reflect(look, facet), 0.) * .9) * step(vPlace.y, 8.9);
+        if (uUnder > .5) {
+          // Close up, the two sides of an edge are far apart in brightness. It takes its light from neither, or it breaks into beads.
+          float shine = max(0., dot(rounded, normalize(vec3(.62, .10, -.78))));
+          color = mix(color, vec3(1., .60, .24) * (.14 + .75 * shine * shine) + bar(reflect(look, rounded), 1.5) * .8, edge.z * .85);
+        } else color += edge.z * (vec3(1., .62, .26) * (.03 + .9 * pow(lit, 3.)) + bar(reflect(look, facet), 0.) * .9) * step(vPlace.y, 8.9);
         vec3 mirrored = reflect(look, normal);
         color = mix(color, bar(mirrored, .7) * 1.4, skin) + glint(mirrored, 60.) * step(.5, 1. - uUnder);
         // The drink climbs a little up the wall.

@@ -337,26 +337,29 @@ export async function startRide({ canvas, stage }) {
     request();
   }
 
-  // Before anyone sees it, draw the busiest view a few times. That tells how much this device can do,
+  // Before anyone sees it, draw the two busiest views a few times. That tells how much this device can do,
   // so the flight starts smooth.
   async function rehearse() {
     level = 3;
     resize();
     // Without a size, somebody has taken the ride out of the page in the meantime.
     if (!fly) return true;
-    trip = .6;
-    render(0);
-    await drawn();
-    const start = performance.now();
-    render(0);
-    render(0);
-    await drawn();
-    const full = (performance.now() - start) / 2 / COSTS[level];
+    let cost = 0;
+    for (trip of [.35, .6]) {
+      render(0);
+      await drawn();
+      const start = performance.now();
+      render(0);
+      render(0);
+      await drawn();
+      cost = Math.max(cost, (performance.now() - start) / 2);
+    }
+    const full = cost / COSTS[level];
     // If the middle of the glass is black, this device cannot draw it.
     const middle = new Uint8Array(16 * 16 * 4);
     render(0);
     context.readPixels((canvas.width >> 1) - 8, (canvas.height >> 1) - 8, 16, 16, context.RGBA, context.UNSIGNED_BYTE, middle);
-    level = COSTS.findIndex((share, i) => full * share < 12 || i === COSTS.length - 1);
+    level = COSTS.findIndex((share, i) => full * share < 14 || i === COSTS.length - 1);
     resize();
     trip = target;
     under = undefined;

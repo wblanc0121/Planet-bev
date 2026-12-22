@@ -10,7 +10,6 @@ test.use({
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     // Leaves out everything drawn with WebGL. It holds nothing to press and slows down every frame.
-    delete window.WebGL2RenderingContext;
     HTMLCanvasElement.prototype.getContext = () => null;
     const draw = requestAnimationFrame.bind(window);
     const waiting = [];

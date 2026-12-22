@@ -29,12 +29,14 @@ What every AI should know before changing this site. The routine to follow is in
 - `index.html` holds the text and links. `styles.css` and `order-motion.css` hold the look.
 - `site.js` runs the menu, planets, drink guide, order form and the Pause motion button. `story.js` turns scroll position into CSS values such as `--enter`, `--ticket` and `--rise`.
 - `liquid.js` draws all three planets, and the fade between them, on one canvas that lies exactly on the still pictures. `bloom.glsl.js` adds foam or a wine swirl inside the planet, only while one fades into the next. `orbit.js` draws the pour with Three.js, and loads only when a visitor gets near it.
-- With motion paused, or for people who ask their device for less motion, the pictures stand still and everything still works. Without JavaScript, the email and Messenger links still work.
+- `ride.js` is the camera flight with the whiskey, from the bottle down into the glass, between the cooler picks and the order section. It follows the scroll. Sizes and light are in `ride-world.js`, the whiskey in `ride-liquor.js`, the glass, ice and bottle in `ride-glass.js`. `site.js` adds the block and loads these files only when a visitor comes near.
+- With motion paused, or for people who ask their device for less motion, the pictures stand still, the ride is not there and everything still works. The ride also leaves itself out where a device cannot draw it. Without JavaScript, the email and Messenger links still work.
 
 ## Things that must change together
 
-- **Pour picture and `orbit.js`.** The shader has positions measured from `order-pour.webp`: glass, bottle, counter and stream. A new or re-cropped picture needs new positions.
+- **Pour picture and `orbit.js`.** The shader has positions measured from `order-pour.webp`: glass, bottle, counter and stream. A new or re-cropped picture needs new positions. `ride-world.js` cuts the blurred bar around the ride out of the same picture, and the ride ends on the glass in it (`findGlass` in `site.js`).
 - **Planet pictures, `liquid.js` and `bloom.glsl.js`.** The shaders expect the planet at 68% across in the wide pictures and in the middle of the phone pictures. All three planets share these positions. The foam and the swirl leave the ring and the hop of the beer planet uncovered, at places measured from the pictures.
+- **The parts of the ride.** Some things are written down in two places: the curve and width of the stream (`ride-world.js` and the shaders in `ride-liquor.js`), the waves of the drink (shader and `height` in `ride-liquor.js`), the way around the stream (`beside` in `ride.js`, the big drops in `ride-liquor.js`), the cuts of the glass (`ride-glass.js`, `mirror` in `ride-liquor.js`), the ice cubes (`ice` in `ride-glass.js`) and the way between them (`inside` in `ride.js`), the hole in the amber at the end (`ride.js`, `hole` in `site.js`) and the graphics settings (`ride.js`, `addRide` in `site.js`).
 - **Picture position in CSS and in the shaders.** Phones use `center 57%` for the planets in `styles.css` and `.43` in `liquid.js` (measured from the bottom). The pour uses `36%` in `styles.css` and `.36` in `orbit.js`. If they differ, the picture jumps when the animation starts.
 - **Headline and intro.** The first planet's words are in `index.html` and again in `site.js`. The words for beer and wine are only in `site.js`.
 - **Screen sizes.** The phone planets and phone menu switch at 650px in `index.html`, `styles.css`, `liquid.js` and `site.js`. The pour switches at 720px in `styles.css` and `orbit.js`. The rule for short screens is the same line in `story.js` and `styles.css`.
@@ -48,6 +50,7 @@ What every AI should know before changing this site. The routine to follow is in
 - **Custom order is the main button, Find my pour comes second** (4fa5abb).
 - **Request links go straight to the form, and the ticket moves only a little** (c2ac8e3). On phones the form used to move away while people tried to tap it.
 - **Links and buttons never move because they are touched.** Parts of the page used to snap into place when a link in them took focus, and taps on the shop's phone number were lost. The order heading and the ticket now slide in with the scroll itself, and stand still in browsers that cannot do that (`order-motion.css`). `tests/tap.spec.mjs` guards it.
+- **A ride with the whiskey into the glass.** The owner asked for a camera that flies with the liquor. Links to the order form skip it, nobody ever has to wait for it, and whatever shows through at the end can be pressed.
 - **Pictures stay visible if an animation fails.** WebGL problems fall back to the still picture.
 - **Long orders are copied, not put in the email link**, because some mail apps cut long links off (`site.js`).
 - **Published from GitHub through Cloudflare Pages** (1858a84). The first ChatGPT Sites address still asked visitors to log in. Never upload by hand: the site and this repo would no longer match.

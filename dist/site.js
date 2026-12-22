@@ -343,7 +343,7 @@ function findGlass() {
   const picture = poster.getBoundingClientRect();
   const view = rideStage.getBoundingClientRect();
   // The picture fills its box and is cut off at the sides or at the top and bottom, as object-fit: cover does.
-  const ratio = poster.width / poster.height;
+  const ratio = (poster.naturalWidth || 1900) / (poster.naturalHeight || 828);
   const width = Math.max(picture.width, picture.height * ratio);
   const height = width / ratio;
   const across = parseFloat(getComputedStyle(poster).objectPosition) / 100;
@@ -360,7 +360,7 @@ function paintRide() {
   // One tenth is flown when the stage locks in place. It is over when the order section has arrived.
   const lead = (end - start) / 9;
   const trip = shown ? Math.min(1, Math.max(0, (lead - start) / (lead + end - start))) : 1;
-  const open = Math.min(1, Math.max(0, (trip - .87) / .11));
+  const open = Math.min(1, Math.max(0, (trip - .82) / .16));
   const flying = shown && open < 1 && !passing;
   if (flying && start < innerHeight * 2.5 && !rideLoading) loadRide();
   rideStage.style.visibility = flying ? '' : 'hidden';

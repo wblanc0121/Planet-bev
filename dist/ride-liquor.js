@@ -69,7 +69,9 @@ const liquor = /* glsl */ `
     // Looking down a stream, it carries light like a glass fiber.
     through += vec3(1.25, .27, .012) * smoothstep(1., 5., reach) * (.35 + .65 * facing);
     vec3 mirrored = reflect(look, normal);
-    float skin = .025 + .975 * pow(1. - facing, 5.);
+    // The bright rim is often thinner than a pixel. Its average over the whole pixel does not break into dashes.
+    float wide = clamp(fwidth(facing), .01, 1.), low = clamp(facing - .5 * wide, 0., .99), high = min(low + wide, 1.);
+    float skin = .025 + .975 * (pow(1. - low, 6.) - pow(1. - high, 6.)) / (6. * (high - low));
     vec3 lights = bar(mirrored, .4);
     return mix(through, lights * 1.3, skin) + lights * lights * .055;
   }
@@ -150,6 +152,9 @@ function makeStream(world, uniforms) {
           float shine = pow(max(0., 1. - along * along), 24.) * smoothstep(-.35, .5, dot(normal, light));
           color += (i == 0 ? vec3(3.0, 1.5, .42) : vec3(1.7, .70, .15)) * shine * smoothstep(.05, .60, thread);
         }
+        // A thin dark outline, as liquid has. It also hides steps where the device does not smooth edges.
+        float edge = abs(dot(look, vNormal));
+        color *= mix(.3, 1., smoothstep(.5, 2.5, edge / max(fwidth(edge), .0001)));
         gl_FragColor = vec4(drown(color, vPlace), 1.);${ending}
       }`,
   }));
@@ -188,6 +193,22 @@ function makeSurface(world, uniforms, hitAt, radius) {
       }`,
     fragmentShader: world.glsl + liquor + waves.replace('uniform float uTime;', '') + /* glsl */ `
       varying vec3 vPlace;
+      // The cut glass with the lamps behind it, as the surface mirrors it from below.
+      vec3 mirror(vec3 from, vec3 way) {
+        float a = max(dot(way.xz, way.xz), .001), b = dot(from.xz, way.xz), c = dot(from.xz, from.xz) - ${(world.size.inner ** 2).toFixed(2)};
+        float far = min((sqrt(max(0., b * b - a * c)) - b) / a, (from.y - ${world.size.floor.toFixed(1)}) / max(.001, -way.y));
+        vec3 spot = from + way * far;
+        // On its way out through the glass the light bends once more.
+        vec3 inward = -normalize(vec3(spot.x, 0., spot.z)), leaving = refract(way, inward, 1.36);
+        if (dot(leaving, leaving) < .01) leaving = reflect(way, inward);
+        vec3 color = bar(leaving, 1.2) * 2.2;
+        // Every tall cut turns the light a little further and has a bright edge.
+        float off = abs(fract(atan(spot.z, spot.x) * 10. / 3.14159) - .5) * 2.;
+        float blade = .6 * (1. - smoothstep(2.7, 7.6, spot.y)) * smoothstep(1.7, 2.3, spot.y), soft = .03 + 1.7 * length(fwidth(spot.xz));
+        color = mix(color, bar(leaving + vec3(.4, .1, -.4), 1.2) * 1.4, 1. - smoothstep(blade - soft, blade + soft, off));
+        color += vec3(1.3, .6, .13) * (1. - smoothstep(0., soft * 1.5, abs(off - blade))) * smoothstep(1.7, 2.3, spot.y) * min(1., .05 / soft);
+        return mix(amber(way), color * whiskey(far * .5), exp(-far * .11));
+      }
       void main() {
         vec2 at = vPlace.xz, slope = lean(at);
         slope += .13 * ripples(at * .06 + uTime * vec2(.008, .012)) + .03 * ripples(at * .19 - uTime * vec2(.021, .013));
@@ -207,8 +228,9 @@ function makeSurface(world, uniforms, hitAt, radius) {
           color = mix(color, lights * 1.5, skin) + lights * lights * .10;
         } else {
           vec3 leaving = refract(look, -normal, 1.36);
-          // Straight up we see the bar through the surface. Further out it turns into a mirror of the drink.
-          color = dot(leaving, leaving) < .01 ? amber(reflect(look, -normal)) * 1.25 : bar(leaving, 1.5) * 2.2 + vec3(.9, .42, .08) * .35;
+          // Straight up we see the bar through the surface. Further out it turns into a mirror.
+          if (dot(leaving, leaving) < .01) color = mirror(vPlace, reflect(look, -normal));
+          else color = bar(leaving, 1.5) * 2.2 + vec3(.9, .42, .08) * .35;
           color = drown(color, vPlace);
         }
         gl_FragColor = vec4(color, 1.);
@@ -292,10 +314,15 @@ export async function makeLiquor(world) {
     float s = fract(seed.x + uTime * .27), fallen = s * s;
     axis = normalize(vec3(-4.1, -2. * s * ${number(lip - surface)}, 0.));
     vec3 out1 = normalize(cross(vec3(0., 0., 1.), axis)), out2 = cross(axis, out1);
-    float angle = 6.28319 * seed.z + s * 1.5;
     size = mix(.03, .24, pow(seed.w, 4.)) * smoothstep(0., .1, s);
+    float angle = 6.28319 * seed.z + s * 1.5, away = .66 + size + 1.9 * seed.y * seed.y * s;
+    if (seed.w > .84) {
+      // The big ones keep us company. They fall on the side where the flight goes around the stream, just out of its way.
+      angle = 3.14159 * (1. + smoothstep(.27, .95, s)) + (seed.z < .5 ? -1. : 1.) * (.42 + .5 * fract(seed.z * 7.));
+      away = 1.15 + .9 * seed.y;
+    }
     center = vec3(3.2 - 4.1 * s, ${number(lip)} - fallen * ${number(lip - surface)}, .35 * sin(fallen * 4.))
-      + (out1 * cos(angle) + out2 * sin(angle)) * (.66 + size + 1.9 * seed.y * seed.y * s);
+      + (out1 * cos(angle) + out2 * sin(angle)) * away;
     stretch = .16 * sin(uTime * (7. + 5. * seed.y) + 40. * seed.w) + .22 * s;`, drop);
 
   // A crown of drops thrown up where the stream hits, over and over.
