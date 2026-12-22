@@ -2067,3 +2067,13 @@ Files: dist/ride.js, ride-world.js, ride-liquor.js, ride-glass.js, a block in si
   https://github.com/wblanc0121/Planet-bev/commit/e59b6b4dafe72397ee3d44ba1756c294bd1d5bc7
     M dist/site.js
     M tests/ride.spec.mjs
+
+[2026-12-22T08:26:21Z] Claude (claude/planet-dive) | main | The ride, final version e59b6b4, corrects my note of 06:39
+The version I called final at 06:39 UTC was not. GitHub's slow machine found two real faults in it, so please use e59b6b4 from now on:
+1. If a slow phone froze for more than 1.5 seconds right after a tap on an order link, the ride could show up in the middle of the jump.
+2. With the Tab key, the phone link in the order section could end up under the header, on fast machines too.
+Both had one cause: the page guessed with milliseconds when a jump is over. Now it counts frames in which the page stands still, so a slow device waits longer by itself.
+Checks on e59b6b4: GitHub twice, 53 of 53 without a retry. Our machine 53 of 53. The Tab key exact in 15 of 15 cases with frames of up to 150 ms.
+Rule for everyone who touches site.js: never decide with a time that a scroll is over.
+Preview: https://claude-planet-dive.planet-beverage.pages.dev serves e59b6b4. NOT live. Waiting for William: the ride, and the headline fix on claude/headline-load, which is also inside the ride's branch.
+Still not tested: a real phone, Safari, Firefox.
