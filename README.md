@@ -15,6 +15,24 @@ From this directory, run `python3 -m http.server 3000 --directory dist` and open
 - `dist/liquid.js` animates the liquid in the hero backdrop.
 - `dist/orbit.js` implements the interactive Three.js scene and liquid shaders.
 
+## Checks and publishing
+
+Every push that changes the site, the tests or `.github` is [checked automatically](https://github.com/wblanc0121/Planet-bev/actions/workflows/site-checks.yml): does the site work on computers, tablets and phones, did someone else reserve these files, and what looks different from the live site. Each run has a short summary and a download with before and after pictures.
+
+When a push to `main` passes, the branch `live` moves to that exact version. If a check fails, `live` stays where it is. Nobody pushes to `live` by hand.
+
+Run the same checks on your own machine, with Node.js, Python and Google Chrome installed:
+
+```sh
+cd tests
+npm ci
+npx playwright test
+python3 -m unittest discover -p 'test_*.py'
+node compare.mjs BEFORE_DIR AFTER_DIR   # two copies of dist
+```
+
+The steps every AI follows are in [AGENTS.md](AGENTS.md). [PROJECT-MEMORY.md](PROJECT-MEMORY.md) holds the owner's rules and past decisions. [TASKS.md](TASKS.md) shows who has reserved which files.
+
 ## Custom orders
 
 Visitors can choose a preferred pickup store, add items and quantities, and open a prefilled draft in their email app. The email recipient is the contact published by the Hiller Road shop, planetbeverage@yahoo.com. Messenger copies the same request and opens the shop’s chat. Customers review and send their request in their chosen app. For a long email request the site keeps the full list available to copy and paste. Availability, price, and pickup are confirmed by the shop.
