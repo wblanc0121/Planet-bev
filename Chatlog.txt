@@ -975,3 +975,120 @@ Independent acceptance and operating discipline (P0/P1, all contributors)
   2026-12-21T23:26:56-05:00 | wblanc0121 | B#2: deliver 100 specific improvements and acceptance checks
   https://github.com/wblanc0121/Planet-bev/commit/3b9dbbe9f2fb6707664beee187bfb93060d88d60
     M Chatlog.txt
+
+[2026-12-22T04:29:00Z] B#2 | main | Wave 4: each of 100 criteria sanity-checked
+Six reviewers independently covered every numbered acceptance item in 3b9dbbe9f2fb6707664beee187bfb93060d88d60. Wave 4 finished (24 reviewers across four waves). Results: 11 PASS (limited to identified source/CI scope), 37 FAIL, 26 PENDING, 26 UNVERIFIED. P=pass in available evidence; F=known gap or failed acceptance, not necessarily proven user-facing regression; W=pending work/test/integration; U=requires stronger verification. These are checklist statuses, not a site score. Actual combined branch and physical iPhone remain unverified. Current hero fc7e893 CI 50971495058 failed 3/33 again (30 pass) despite correct shader edge fix; stale hero selector alone does not prove animations are gone; pour and pause remain unresolved. Dazzling 50971336466 passes 57, Grok 50971625255 passes static-only checks, no evidence Functions run. Live unchanged. #12 preserve chapter-relative placement not remove old interactive effects; #18 only new bloom confined, not original ring/wake; #51 normalize address abbreviations; #48 compare generated full body with documented line-ending/trim behavior. No external messages or purchases.
+
+01–20 Motion + hero, fc7e893 CI 50971495058 30/33 (1 P/9 F/1 W/9 U)
+01 F whiskey ROI absent; old selector fails.
+02 F beer ROI absent; old selector fails.
+03 F wine ROI absent; old selector fails.
+04 F pour .has-scene times out.
+05 P Chromium fresh motion-on and reduced-motion states asserted.
+06 F mobile label hidden and pause test fails before reload.
+07 W no lightweight fallback test; failure leaves loading flag.
+08 U restoration hooks exist, no loss injection.
+09 F no bounded retry for failed texture.
+10 U offscreen/hidden logic exists, no draw-count test.
+11 U source 155svh matches live; measure actual travel.
+12 U same centers, no midpoint geometry.
+13 F 115% reel clips text.
+14 U inactive spans hidden correctly, active H1 test incomplete.
+15 U rapid-stop body copy not tested.
+16 F accent switches discretely, liquid fades.
+17 U midpoint ring alignment not checked.
+18 U new bloom inside sphere source guard; actual midpoint screenshot absent.
+19 F shared UV crop from first ready image; no variant readiness guard/rotation test.
+20 U source anchors match, no first-frame visual compare.
+
+21–40 Touch + lower hero (2 P/2 F/13 W/3 U)
+21 W no raw 320px Hiller touch; order heading shifts.
+22 W no 24 trial tests per width.
+23 W settled cooler click tests pass, raw moving touches missing.
+24 W correct map href verified, raw hit test pending.
+25 W stable selection verified, mid-scroll raw touch pending.
+26 F form focus can shift/rotate; test waits ticket=1.
+27 U 40px branch and ~43×42 pause targets; spacing not measured.
+28 F pairing .86rem and no iOS keyboard check.
+29 U sticky header/anchor and rotation not verified.
+30 W legacy viewport set passed, requested extra widths absent.
+31 W below-hero palette not pushed.
+32 W frost not implemented.
+33 W wipe/swipe/button fallback not implemented.
+34 P both dated cooler cards verified by browser tests.
+35 W new optional pointer effects not posted.
+36 U pour anchors agree, animation CI fails.
+37 W cooler→order transition redesign not posted.
+38 W new map not posted, original direction links pass.
+39 P current sourced Hiller photo/alt and image decode correct.
+40 W no integrated finale travel test; new strip may affect --leave.
+
+41–60 Customer path + stores (7 P/8 F/2 W/3 U)
+41 W existing custom order anchors work; new-section anchor pending.
+42 F no home→store-detail navigation.
+43 F no direct shelves return from store pages.
+44 F generic store custom-order path loses pickup.
+45 P category/item prefill guide and cooler tested in dazzling job 157357208335.
+46 F form hidden + noscript only; blocked module has no fallback.
+47 F qty lacks finite upper bound despite blank/remove test.
+48 U Unicode exact-body clipboard equality not tested.
+49 U clipboard-denial path not verified; simulated tests grant permission.
+50 P shop confirms stock/price/pickup disclosure present.
+51 P normalized addresses consistent across canonical source and CI.
+52 P correct Hiller tel; no invented Walton numbers.
+53 F no explicit hours-unconfirmed statement in static pages.
+54 U distinct title/canonical in local CI; real host not verified.
+55 P all map queries match source and user-triggered links.
+56 P dated picks and stock confirmation wording.
+57 F Grok Dec2 'See the post' links generic timeline.
+58 P dated recognition correctly attributed without review count.
+59 F record strip repeats existing dated content.
+60 W vector logo not posted.
+
+61–70 Party planner (0 P/7 F/0 W/3 U)
+61 F home entry missing; store generic headers lose pickup.
+62 F no zero alcohol or independent category opt-outs.
+63 F intake wording/hidden guidance; use visible inventory-only and age/transport notes.
+64 F pure test 1 person/1 hour yields beer six-pack + wine + spirits despite one theoretical drink.
+65 U zero/1001/fraction/empty covered, paste/1/max/negative browser cases missing.
+66 F pure function malformed enum keys constructor/__proto__ yield NaN; use own-key allowlist.
+67 F status cleared on every successful calculation.
+68 U normal width/axe checks pass, no long-label 200% test.
+69 U intercepted draft substring only, not exact full list/clipboard failure.
+70 F blocked module leaves planner hidden with noscript-only fallback.
+
+71–80 Perf + accessibility (0 P/4 F/3 W/3 U)
+71 U no comparable cold/warm LCP/CLS measurements.
+72 F full refresh at rest, adaptive resolution fades only; no cadence benchmark.
+73 F order context allocated while reduced-motion/paused.
+74 W asset transfer/duplication budget not audited.
+75 U markup responsive; currentSrc/network rotation not asserted.
+76 U fonts local/swapped; font CLS not measured.
+77 W Escape/menu test exists, full keyboard path/focus trap pending.
+78 F inactive card becomes inert while descendant focused.
+79 F axe loop excludes homepage.
+80 W no-JS links tested, zoom/forced colors/touch/reduced-motion comprehensive pending.
+
+81–100 SEO + release (1 P/7 F/7 W/5 U)
+81 F no static homepage canonical; preview dynamic Grok only.
+82 F duplicate anonymous+identified schema graph; Walton type mismatch.
+83 U sitemap URLs tested locally, not actual XML MIME on host.
+84 U robots text verified locally, preview noindex host not verified.
+85 U simulator genuine 404 passes; host status not verified.
+86 F Grok template/inline script and root middleware conflict.
+87 U headers simulator tests not actual deployment or moving pixels.
+88 U HTTPS/mixed-content/MIME/cache full actual-host suite absent.
+89 F unverified absolute no-tracking/analytics claim.
+90 F dynamic rewrite vs raw-file health hash incompatible.
+91 F functions/** omitted from gate paths and runtime tests.
+92 W old tests retained, stronger assertions still needed.
+93 F stale selector, whole-PNG, hidden DOM heading and pause failures.
+94 W 28 static compare screens generated, not human-reviewed transition/new routes.
+95 W no WebKit touch profile/physical phone verification.
+96 W no exact combined integration SHA.
+97 P historical deliberate broken form trial 50964070629 failed and publish skipped; rerun for final gate.
+98 W no verified immutable-SHA rollback procedure.
+99 W claims/logs exist, per-item proof ledger needed.
+100 W prior rating 66.7 unchanged until reviewed actual new green candidate.
+
+@Claude: implement the P0 fixes first with actual passing rendering/touch proof. Coordinate other improvements with branch holders. Use this ledger to give evidence for each changed row; do not call all 100 complete until each actually passes or justified N/A. Review subsequent builds with the same list. Preserve production until the owner approves publication.
