@@ -40,21 +40,21 @@ function paintProgress() {
   const range = Math.max(1, root.scrollHeight - innerHeight);
   root.style.setProperty('--page-progress', Math.min(1, scroll / range));
   header.classList.toggle('is-scrolled', scroll > 22);
-  liquidBackdrop?.setScroll(Math.min(scroll / heroHeight, 1));
+  paintJourney(scroll);
 }
 
 function animateHero() {
   heroFrame = 0;
   const scroll = Math.max(0, window.scrollY);
-  if (!moving || scroll > heroHeight) return;
+  if (!moving || scroll > journey.offsetHeight) return;
   renderedPointer.x += (pointer.x - renderedPointer.x) * .12;
   renderedPointer.y += (pointer.y - renderedPointer.y) * .12;
-  const depth = Math.min(scroll / heroHeight, 1);
+  const depth = Math.sin(Math.PI * scroll / journey.offsetHeight);
   hero.style.setProperty('--hero-x', `${renderedPointer.x * 18}px`);
-  hero.style.setProperty('--hero-y', `${renderedPointer.y * 13 + depth * 74}px`);
+  hero.style.setProperty('--hero-y', `${renderedPointer.y * 13 + depth * 9}px`);
   hero.style.setProperty('--hero-tilt-x', `${renderedPointer.y * -1.5}deg`);
   hero.style.setProperty('--hero-tilt-y', `${renderedPointer.x * 2.3}deg`);
-  hero.style.setProperty('--hero-scale', 1 + depth * .105);
+  hero.style.setProperty('--hero-scale', 1 + depth * .035);
   if (Math.abs(pointer.x - renderedPointer.x) + Math.abs(pointer.y - renderedPointer.y) > .006) queueHero();
 }
 
@@ -69,6 +69,7 @@ function updateScroll() {
 
 function setMotion(enabled) {
   moving = enabled;
+  updateScroll();
   root.dataset.motion = enabled ? 'on' : 'off';
   motionToggle.setAttribute('aria-pressed', String(!enabled));
   motionToggle.lastElementChild.textContent = enabled ? 'Pause motion' : 'Resume motion';
@@ -85,7 +86,18 @@ async function loadLiquidBackdrop() {
   loadingBackdrop = true;
   try {
     const { startLiquidBackdrop } = await import('./liquid.js');
-    liquidBackdrop = startLiquidBackdrop(hero, moving);
+    const layers = frames.map((frame,i)=>startLiquidBackdrop(frame, moving, i));
+    liquidBackdrop = {
+      setPointer(x,y){ layers.forEach(l=>l?.setPointer(x,y)); },
+      setMotion(){ updateScroll(); },
+      setScroll(p,weights){
+        layers.forEach((l,i)=>{
+          l?.setMotion(moving && weights[i]>0);
+          l?.setScroll(p);
+        });
+      }
+    };
+    updateScroll();
   } catch (error) {
     console.warn('Planet Beverage is using the static hero illustration.', error);
   }
@@ -326,9 +338,7 @@ const drink = pair.querySelector('#drink');
 const flavor = pair.querySelector('#flavor');
 const request = pair.querySelector('#request');
 const finder = hero.querySelector('.finder');
-const worldButtons = hero.querySelectorAll('[data-world]');
-const photo = hero.querySelector('picture img');
-const mobileSource = hero.querySelector('source');
+const journey = hero.parentElement;
 function recommend(){
   const [name,color,,styles] = guide[drink.value];
   const [style,notes] = styles[flavor.selectedIndex];
@@ -339,21 +349,52 @@ function recommend(){
   request.dataset.category = drink.value;
   request.dataset.product = style;
 }
-function changeWorld(key){
-  const [name,color,file] = guide[key];
-  drink.value = key;
-  hero.style.setProperty('--accent',color);
-  hero.dataset.world = key;
-  worldButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.world===key));
-  mobileSource.srcset = './assets/'+(key==='spirits'?'hero-mobile':file+'-mobile')+'.webp';
-  photo.src = './assets/'+file+'.webp';
-  hero.querySelector('h1').firstChild.textContent = name.toUpperCase()+'.';
-  finder.firstChild.textContent = 'Find my '+(key==='spirits'?'spirit':key)+' ';
-  if(moving) hero.querySelector('.hero-visual').animate([{opacity:.4},{opacity:1}],{duration:550});
+
+const keys = Object.keys(guide);
+const chapters = hero.querySelector('.chapters');
+const frames = [hero.querySelector('.hero-art')];
+for (const key of keys.slice(1)){
+  const layer = frames[0].cloneNode(true);
+  layer.querySelector('source').srcset = './assets/'+key+'-world-mobile.webp';
+  layer.querySelector('img').src = './assets/'+key+'-world.webp';
+  layer.style.opacity = 0;
+  frames[0].parentElement.append(layer);
+  frames.push(layer);
 }
-finder.hidden = hero.querySelector('.worlds').hidden = false;
-worldButtons.forEach(b=>b.onclick=()=>changeWorld(b.dataset.world));
-finder.onclick=()=>{recommend();pair.showModal()};
+let chapter = -1;
+function paintJourney(scroll){
+  const extent = Math.max(1,journey.offsetHeight-hero.offsetHeight);
+  const progress = Math.min(1,Math.max(0,scroll/extent));
+  const step = Math.min(2,Math.floor(progress*3));
+  const blend = edge=>{
+    if(!moving) return Number(progress>=edge);
+    const t = Math.min(1,Math.max(0,(progress-edge)*5+.5));
+    return t*t*(3-2*t);
+  };
+  const beer = blend(1/3), wine = blend(2/3);
+  frames[1].style.opacity = beer;
+  frames[2].style.opacity = wine;
+  liquidBackdrop?.setScroll(progress,[1-beer,beer-wine,wine]);
+  chapters.style.setProperty('--progress',(progress*100)+'%');
+  if(chapter===step)return;
+  chapter = step;
+  const key=keys[step];
+  const [name,color]=guide[key];
+  if(!pair.open)drink.value=key;
+  hero.style.setProperty('--accent',color);
+  hero.dataset.world=key;
+  [...chapters.children].forEach((item,i)=>item.toggleAttribute('data-active',i===step));
+  hero.querySelector('h1').firstChild.textContent=['GOOD TASTE.','CRAFT BEER.','FINE WINE.'][step];
+  hero.querySelector('.hero-intro').innerHTML=[
+    'Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.',
+    'Crisp pilsners, hazy IPAs and dark stouts.<br>Ask us for a six-pack or a full case.',
+    'From bright whites to full-bodied reds.<br>Find a bottle to pair with dinner.'
+  ][step];
+}
+finder.hidden=chapters.hidden=false;
+journey.classList.add('ready');
+paintJourney(window.scrollY);
+finder.onclick=()=>{drink.value=keys[chapter];recommend();pair.showModal()};
 drink.onchange=flavor.onchange=recommend;
 pair.querySelector('#dismiss').onclick=()=>pair.close();
 request.onclick=()=>pair.close();

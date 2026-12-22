@@ -17,6 +17,16 @@ const fragmentSource = `
   uniform float uScroll;
   uniform float uPointerWake;
   uniform float uMobile;
+  uniform float uKind;
+  float fizz(vec2 p,float rate){
+    p.y -= uTime*rate;
+    vec2 cell=floor(p);
+    float noise=fract(sin(dot(cell,vec2(41.7,289.2)))*1247.3);
+    vec2 d=fract(p)-vec2(.3+.4*noise+.09*sin(uTime*2.+cell.y),.5);
+    float r=length(d);
+    float size=.045+.09*noise;
+    return step(.62,noise)*(.9-smoothstep(.0,.024,abs(r-size))*.9)*(.6+d.y*3.);
+  }
   void main() {
     vec2 uv = (vScreen - uAnchor) * uCover + uAnchor;
     vec3 base = texture2D(uArtwork, uv).rgb;
@@ -29,14 +39,32 @@ const fragmentSource = `
     float flow = sin(uv.x * 38.0 - uv.y * 52.0 - uTime * 1.8 + uScroll * 5.0);
     float refraction = cos(uv.x * 51.0 + uv.y * 39.0 + uTime * 1.12 - uScroll * 3.5);
     vec2 displacement = vec2(flow * .0024 + wake * .008, refraction * .0034 + wake * .013);
+    vec2 center = mix(vec2(.68,.50),vec2(.5,.5),uMobile);
+    vec2 q=(uv-center)*vec2(mix(1.78,1.,uMobile),1.);
+    float r=length(q);
+    float mask=1.-smoothstep(.33,.44,r);
+    float phase=uTime*1.7+uScroll*16.;
+    if(uKind>1.5){
+      float turn=mask*(.085*sin(phase-r*15.)+.16*sin(.72*phase));
+      displacement+=vec2(-q.y,q.x)*turn;
+    }else if(uKind<.5){
+      displacement.y+=.009*mask*sin(phase*1.5+q.x*19.+q.y*7.);
+    }
     vec3 color = texture2D(uArtwork, uv + weight * displacement).rgb;
+    if(uKind>.5 && uKind<1.5){
+      float bubbles=fizz(q*15.,1.2)+.6*fizz(q*28.,2.9);
+      color+=vec3(1.,.9,.54)*bubbles*mask;
+    }
+    float ring=exp(-abs(q.y-.39*q.x)*32.);
+    float sweep=pow(.5+.5*cos(q.x*6.-phase*1.7),10.);
+    color+=base*ring*sweep*.95;
+    color+=vec3(.95,.6,.36)*pow(max(0.,1.-abs(r-.408)*40.),3.)*sweep*weight;
     float glint = pow(.5 + .5 * sin(uv.x * 12.0 - uv.y * 18.0 - uTime * .92 + uScroll * 2.0), 8.0);
     color += vec3(.16,.077,.023) * (glint * .33 + wake * .39) * weight;
     gl_FragColor = vec4(color,1.0);
   }`;
 
-export function startLiquidBackdrop(hero, moving) {
-  const art = hero.querySelector('.hero-art');
+export function startLiquidBackdrop(art, moving, kind) {
   const image = art.querySelector('img');
   const canvas = art.querySelector('canvas');
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
@@ -89,8 +117,9 @@ export function startLiquidBackdrop(hero, moving) {
       gl.texParameteri(gl.TEXTURE_2D, parameter, gl.LINEAR);
     }
     gl.uniform1i(gl.getUniformLocation(program, 'uArtwork'), 0);
-    const names = ['uCover', 'uAnchor', 'uPointer', 'uTime', 'uScroll', 'uPointerWake', 'uMobile'];
+    const names = ['uKind','uCover', 'uAnchor', 'uPointer', 'uTime', 'uScroll', 'uPointerWake', 'uMobile'];
     state = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]));
+    gl.uniform1f(state.uKind,kind);
     uploaded = '';
   }
 
@@ -156,7 +185,7 @@ export function startLiquidBackdrop(hero, moving) {
     visible = entry.isIntersecting;
     if (visible) schedule();
     else stop();
-  }).observe(hero);
+  }).observe(art);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
     else schedule();
@@ -172,6 +201,7 @@ export function startLiquidBackdrop(hero, moving) {
     },
     setScroll(progress) { scroll = progress; },
     setMotion(enabled) {
+      if(moving===enabled)return;
       moving = enabled;
       if (enabled) {
         epoch = performance.now();

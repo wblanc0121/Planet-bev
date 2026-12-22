@@ -86,7 +86,7 @@
   </header>
 
   <main id="main">
-    <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="journey" id="top"><section class="hero" aria-labelledby="hero-title">
       <div class="hero-visual" aria-hidden="true">
         <div class="hero-art">
           <picture>
@@ -101,19 +101,16 @@
           <p class="eyebrow hero-place"><span></span> West Bloomfield &amp; Waterford, MI</p>
           <h1 id="hero-title">GOOD TASTE.<br><em>In orbit.</em></h1>
           <p class="hero-intro">Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.</p>
-          <div class="launch"><button class="pill pill-amber finder" hidden>Find my pour <span>↗</span></button><a href="#custom-order">Custom order →</a></div>
+          <div class="launch"><a class="pill pill-amber" href="#custom-order">Start a custom order</a><button class="finder" hidden>Find my pour</button></div>
         </div>
         <div class="hero-bottom">
-          <div class="worlds" role="group" aria-label="Explore by drink" hidden>
-            <button data-world="spirits" aria-pressed="true"><img src="./assets/hero-wide.webp" alt="">Spirits</button>
-            <button data-world="beer" aria-pressed="false"><img src="./assets/beer-world.webp" alt="">Craft beer</button>
-            <button data-world="wine" aria-pressed="false"><img src="./assets/wine-world.webp" alt="">Wine</button>
-          </div>
+          <div class="chapters" hidden><span>Spirits</span><span>Craft beer</span><span>Wine</span></div>
           <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" hidden><span class="motion-icon" aria-hidden="true"></span><span>Pause motion</span></button>
         </div>
       </div>
     </section>
 
+    </div>
     <section class="shelves" id="shelves" aria-labelledby="shelves-title">
       <div class="wrap">
         <div class="section-head reveal">
@@ -151,9 +148,9 @@
         <div class="shelf-bar">
           <p>Request by category</p>
           <nav aria-label="Request by drink category">
-            <a class="category-link" href="#custom-order" data-category="beer"><span class="category-image beer-image"></span>Craft Beer</a>
-            <a class="category-link" href="#custom-order" data-category="wine"><span class="category-image wine-image"></span>Wine</a>
-            <a class="category-link" href="#custom-order" data-category="spirits"><span class="category-image spirits-image"></span>Spirits</a>
+            <a class="category-link" href="#custom-order" data-category="beer">Craft Beer</a>
+            <a class="category-link" href="#custom-order" data-category="wine">Wine</a>
+            <a class="category-link" href="#custom-order" data-category="spirits">Spirits</a>
           </nav>
         </div>
       </div>
