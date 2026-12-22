@@ -12,8 +12,8 @@
 }
 [data-motion=on] .custom-order .order-form:not(:focus-within) {
   transform-origin: 50% 0;
-  translate: 0 calc((1 - var(--ticket, 1)) * min(24svh, 12rem));
-  rotate: calc((1 - var(--ticket, 1)) * 3deg);
+  translate: 0 calc((1 - var(--ticket, 1)) * min(7svh, 3rem));
+  rotate: calc((1 - var(--ticket, 1)) * 1.4deg);
 }
 
 @media (max-width: 720px) {
@@ -37,3 +37,5 @@
     background: linear-gradient(#1b0f0b99, transparent 42%);
   }
 }
+
+#pickup-request { scroll-margin-top: 2rem; }

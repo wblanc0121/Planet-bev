@@ -102,7 +102,7 @@
           <p class="eyebrow hero-place"><span></span> West Bloomfield &amp; Waterford, MI</p>
           <h1 id="hero-title">GOOD TASTE.<br><em>In orbit.</em></h1>
           <p class="hero-intro">Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.</p>
-          <div class="launch"><a class="pill pill-amber" href="#custom-order">Start a custom order</a><button class="finder" hidden>Find my pour</button></div>
+          <div class="launch"><a class="pill pill-amber" href="#pickup-request">Start a custom order</a><button class="finder" hidden>Find my pour</button></div>
         </div>
         <div class="hero-bottom">
           <div class="chapters" hidden><span>Spirits</span><span>Craft beer</span><span>Wine</span></div>
@@ -133,7 +133,7 @@
               <time datetime="2026-12-10">December 10, 2026</time>
               <h3>Cookie Crumble</h3>
               <p>Our holiday cooler pick, poured over ice right at the counter.</p>
-              <a class="feature-request" href="#custom-order" data-category="cooler" data-product="Cookie Crumble">Request this drink</a>
+              <a class="feature-request" href="#pickup-request" data-category="cooler" data-product="Cookie Crumble">Request this drink</a>
             </div>
           </article>
           <article class="feature-card">
@@ -144,16 +144,16 @@
               <time datetime="2026-12-02">December 2, 2026</time>
               <h3>Winter Wonderland</h3>
               <p>A seasonal Alani Nu energy drink. Ask the shop about a full case.</p>
-              <a class="feature-request" href="#custom-order" data-category="cooler" data-product="Alani Nu Winter Wonderland">Request this drink</a>
+              <a class="feature-request" href="#pickup-request" data-category="cooler" data-product="Alani Nu Winter Wonderland">Request this drink</a>
             </div>
           </article>
         </div>
         <div class="shelf-bar">
           <p>Request by category</p>
           <nav aria-label="Request by drink category">
-            <a class="category-link" href="#custom-order" data-category="beer">Craft Beer</a>
-            <a class="category-link" href="#custom-order" data-category="wine">Wine</a>
-            <a class="category-link" href="#custom-order" data-category="spirits">Spirits</a>
+            <a class="category-link" href="#pickup-request" data-category="beer">Craft Beer</a>
+            <a class="category-link" href="#pickup-request" data-category="wine">Wine</a>
+            <a class="category-link" href="#pickup-request" data-category="spirits">Spirits</a>
           </nav>
         </div>
       </div>
@@ -171,7 +171,7 @@
           <p>One hard-to-find bottle or a case for a party. Tell us what you’re after and where you’d like to pick it up.</p>
           <a class="text-link order-phone" href="tel:+12486813100">Call Hiller Road · (248) 681-3100</a>
         </div>
-        <div class="order-body">
+        <div id="pickup-request" class="order-body">
           <form class="order-form" data-order-form hidden>
             <div class="ticket-heading"><span>Pickup request</span><img src="./assets/planet-logo.webp" width="254" height="201" alt=""></div>
             <div class="order-selects">
@@ -266,15 +266,15 @@
           <ul class="location-list">
             <li>
               <div><h3>2065 Hiller Road</h3><address>West Bloomfield Township, MI 48324</address><a class="branch-phone" href="tel:+12486813100">(248) 681-3100</a></div>
-              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=2065+Hiller+Rd+West+Bloomfield+MI+48324" target="_blank" rel="noopener noreferrer" aria-label="Directions to 2065 Hiller Road">Directions</a><a href="#custom-order" data-pickup="hiller" aria-label="Request pickup at 2065 Hiller Road">Request pickup</a></div>
+              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=2065+Hiller+Rd+West+Bloomfield+MI+48324" target="_blank" rel="noopener noreferrer" aria-label="Directions to 2065 Hiller Road">Directions</a><a href="#pickup-request" data-pickup="hiller" aria-label="Request pickup at 2065 Hiller Road">Request pickup</a></div>
             </li>
             <li>
               <div><h3>4289 W Walton Boulevard</h3><address>Waterford, MI 48329</address></div>
-              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4289+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4289 W Walton Boulevard">Directions</a><a href="#custom-order" data-pickup="walton-4289" aria-label="Request pickup at 4289 W Walton Boulevard">Request pickup</a></div>
+              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4289+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4289 W Walton Boulevard">Directions</a><a href="#pickup-request" data-pickup="walton-4289" aria-label="Request pickup at 4289 W Walton Boulevard">Request pickup</a></div>
             </li>
             <li>
               <div><h3>4290 W Walton Boulevard</h3><address>Waterford, MI 48329</address></div>
-              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4290+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4290 W Walton Boulevard">Directions</a><a href="#custom-order" data-pickup="walton-4290" aria-label="Request pickup at 4290 W Walton Boulevard">Request pickup</a></div>
+              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4290+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4290 W Walton Boulevard">Directions</a><a href="#pickup-request" data-pickup="walton-4290" aria-label="Request pickup at 4290 W Walton Boulevard">Request pickup</a></div>
             </li>
           </ul>
           <div class="store-note">
@@ -296,7 +296,7 @@
         <label>Flavor<select id="flavor"><option>Bright &amp; crisp</option><option>Soft &amp; fruity</option><option>Bold &amp; rich</option></select></label>
       </div>
       <div class="result" aria-live="polite"><h3></h3><p></p></div>
-      <a class="pill pill-amber" id="request" href="#custom-order" data-category="spirits">Add to pickup request →</a>
+      <a class="pill pill-amber" id="request" href="#pickup-request" data-category="spirits">Add to pickup request →</a>
       <small>The shop will confirm price and availability.</small>
     </div>
   </dialog>

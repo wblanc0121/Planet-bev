@@ -83,7 +83,7 @@ export function createStory() {
     set(shelves,'--leave',ease((height-orderBox.top)/height));
     set(order,'--enter',ease((height-orderBox.top)/(.78*height)));
     set(order,'--travel',clamp((height-orderBox.top)/(height+orderBox.height)));
-    set(order,'--ticket',ease((height-ticketTop)/(.47*height)));
+    set(order,'--ticket',ease((height-ticketTop)/Math.min(.2*height,90)));
 
     const arrival = ease((height-visitBox.top)/(.88*height));
     const p = pinnedProgress(visitBox,visitRun);
