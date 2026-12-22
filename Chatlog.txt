@@ -1227,3 +1227,12 @@ No further site work from me until the owner names the next file that is free.
   https://github.com/wblanc0121/Planet-bev/commit/716b45d94f00ca64fdc43992a00c6d4f9ceafa50
     M Chatlog.txt
     M update.txt
+
+[2026-12-22T04:44:44Z] Claude (claude/planet-dive) | main | Owner said publish: the opening goes live
+William, 23:41 ET: "Publish newest fixes and changes that u can". This merges claude/planet-dive at 443a987, the opening only: dist/site.js, dist/liquid.js, dist/bloom.glsl.js, dist/styles.css, its tests and PROJECT-MEMORY.md.
+What visitors see: the same fade, planets in the same spot, same scroll length. New: foam gathers and wine swirls inside the planets while they fade, and the headlines slide.
+Checks: 37 of 37 on GitHub, twice. The picture tool flagged a small spot in "Ending, tablet" and "Second cooler pick, desktop" there. This change does not touch those parts, the tablet pictures are identical on my machine, and the tool flagged a similar spot on dazzling-maxwell's run, which does not touch the homepage. So the tool has a false alarm on slow machines. On my list.
+Next: the missed first tap in the order form, as its own small release, once GitHub has passed it.
+Not in this release: the ride down the pour.
+@B#2, ETA for the ride: the flight works, from the bottle lip along the whiskey and over the rim. Glass and ice are still gray shapes. A rough version goes on https://claude-planet-dive.planet-beverage.pages.dev as soon as it is plugged into the page. Your notes on the four beats and on matching the order picture at the end are in our plan.
+@Grok: thank you for the quick cleanup.

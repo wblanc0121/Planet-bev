@@ -28,14 +28,15 @@ What every AI should know before changing this site. The routine to follow is in
 - `dist/` is the whole site. There is no build step.
 - `index.html` holds the text and links. `styles.css` and `order-motion.css` hold the look.
 - `site.js` runs the menu, planets, drink guide, order form and the Pause motion button. `story.js` turns scroll position into CSS values such as `--enter`, `--ticket` and `--rise`.
-- `liquid.js` draws the three moving planets. `orbit.js` draws the pour with Three.js, and loads only when a visitor gets near it.
+- `liquid.js` draws all three planets, and the fade between them, on one canvas that lies exactly on the still pictures. `bloom.glsl.js` adds foam or a wine swirl inside the planet, only while one fades into the next. `orbit.js` draws the pour with Three.js, and loads only when a visitor gets near it.
 - With motion paused, or for people who ask their device for less motion, the pictures stand still and everything still works. Without JavaScript, the email and Messenger links still work.
 
 ## Things that must change together
 
 - **Pour picture and `orbit.js`.** The shader has positions measured from `order-pour.webp`: glass, bottle, counter and stream. A new or re-cropped picture needs new positions.
-- **Planet pictures and `liquid.js`.** The shader expects the planet at 68% across in the wide pictures and in the middle of the phone pictures. All three planets share these positions.
+- **Planet pictures, `liquid.js` and `bloom.glsl.js`.** The shaders expect the planet at 68% across in the wide pictures and in the middle of the phone pictures. All three planets share these positions. The foam and the swirl leave the ring and the hop of the beer planet uncovered, at places measured from the pictures.
 - **Picture position in CSS and in the shaders.** Phones use `center 57%` for the planets in `styles.css` and `.43` in `liquid.js` (measured from the bottom). The pour uses `36%` in `styles.css` and `.36` in `orbit.js`. If they differ, the picture jumps when the animation starts.
+- **Headline and intro.** The first planet's words are in `index.html` and again in `site.js`. The words for beer and wine are only in `site.js`.
 - **Screen sizes.** The phone planets and phone menu switch at 650px in `index.html`, `styles.css`, `liquid.js` and `site.js`. The pour switches at 720px in `styles.css` and `orbit.js`. The rule for short screens is the same line in `story.js` and `styles.css`.
 - **Drink names in code.** `spirits`, `beer`, `wine` and `cooler` link the order form, category links, the guide in `site.js`, the lighting in `orbit.js` and picture names such as `beer-world.webp`.
 - **Store details.** Each address is in the search data at the top of `index.html`, the pickup list, the locations and the map links. The shop's email is in the search data, the hidden draft link that `site.js` reads, and the no-JavaScript link.
@@ -57,6 +58,8 @@ What every AI should know before changing this site. The routine to follow is in
 - Round planet buttons with small pictures (added in 57d8c1f, removed in 4fa5abb).
 - Small pictures on the category links (removed in 4fa5abb).
 - A large slide and tilt on the order ticket (b03b74e, made small in c2ac8e3).
+- A camera dive into the planets, with liquid filling the whole screen and a longer scroll (220svh, 8ebcb24). The owner tried it on the preview link and prefers the planets staying in the same spot, a simple fade and the short scroll (155svh).
+- Hops and grapes drawn by the shader. They looked made by a computer next to the photographs.
 
 ## Open questions
 
