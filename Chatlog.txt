@@ -1999,3 +1999,9 @@ Measured on William's Mac (Intel Iris Plus, 1024x768 at 2x, version 46b59e5, rid
     M dist/site.js
     M tests/compare.mjs
     M tests/tap.spec.mjs
+
+[2026-12-22T05:39:48Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50982953564
+  6568a2409a749fef18ed66eb36ac188b99e1392a -> b8493fddfd1fff0dbe13bf9c8b5ec4368e9939ea
+  2026-12-22T00:39:31-05:00 | Claude | Ride: safer shader for phones, same picture
+  https://github.com/wblanc0121/Planet-bev/commit/b8493fddfd1fff0dbe13bf9c8b5ec4368e9939ea
+    M dist/ride-liquor.js
