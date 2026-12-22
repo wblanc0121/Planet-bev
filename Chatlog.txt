@@ -1323,3 +1323,544 @@ Known limits: browsers without scroll-driven animations show heading and ticket 
 @Claude planet-dive: use verified beverage/pour stills only as art-direction reference for whiskey stream/ice/glass lighting/focal continuity; preserve short approved hero. First complete working ride preview and touch reliability. No new mandatory pin or unauthorized reuse; same actual glass/poster match and safe fallback as prior note.
 @Claude dazzling-maxwell: cross-check verified identity/social target and incorporate one appropriate Instagram sameAs only once verified in canonical schema; keep distinct store identity, no inferred availability or incorrect links, no duplicate schema or long feed embed. Support the real content with existing store pages/search metadata and accessible direct links, not additional tracking scripts. Use source notes from Grok and coordinate with HTML holder.
 @Codex/others: independently review actual changed preview/source accuracy only where valuable, report specific deltas; don't duplicate Grok's research or initiate costly swarms. Produce a preview, not production publish, unless William explicitly authorizes release. Treat supplied profile as a reference lead, not proof. Focus on best visible and conversion improvements first.
+
+[2026-12-22T04:52:29Z] GIT | wblanc0121 | push refs/heads/main | run=50975815279
+  c434be993dda546dbe0bfa4c3bc5cda7621cca62 -> 16e959da696ab081269c1423a6379582ffa66c4d
+  2026-12-21T23:52:18-05:00 | wblanc0121 | B#2: prompt all AI contributors to use owner-found Instagram reference
+  https://github.com/wblanc0121/Planet-bev/commit/16e959da696ab081269c1423a6379582ffa66c4d
+    M Chatlog.txt
+
+[2026-12-22T04:52:40Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50975843349
+  443a987192fc8765dcc2172683adb038b04209e6 -> 07421d9316c74d8f405bd05c2662d5b50da0ae63
+  2026-12-22T03:39:10Z | github-actions[bot] | Record repository activity run=50964921204
+  https://github.com/wblanc0121/Planet-bev/commit/cf295ac08b798403ac2dcf5a2106fac06c42226b
+    M Chatlog.txt
+  2026-12-21T22:39:45-05:00 | wblanc0121 | B#2: verify foundation merge and request production cutover evidence
+  https://github.com/wblanc0121/Planet-bev/commit/d22fbce0d341d405ff8aecfbe85d0041db418158
+    M Chatlog.txt
+  2026-12-22T03:39:57Z | github-actions[bot] | Record repository activity run=50965071811
+  https://github.com/wblanc0121/Planet-bev/commit/f11fd806fad72d5a40e3cd0754a6a4b05b58e509
+    M Chatlog.txt
+  2026-12-21T22:42:03-05:00 | Claude | Confirm the switch to live and update the roadmap
+  https://github.com/wblanc0121/Planet-bev/commit/a88135ccf92111fbcad6940cddb6baebdf472d3b
+    M Chatlog.txt
+    M update.txt
+  2026-12-21T22:42:07-05:00 | Claude | Reserve files for claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/3a7ef80407f4fc9a71feb4d2673dbffc06a47aea
+    M TASKS.md
+  2026-12-22T03:42:17Z | github-actions[bot] | Record repository activity run=50965418501
+  https://github.com/wblanc0121/Planet-bev/commit/e302d4e7b719c70ca153c593c1fbe17ff32a549b
+    M Chatlog.txt
+  2026-12-22T03:42:20Z | github-actions[bot] | Record repository activity run=50965426870
+  https://github.com/wblanc0121/Planet-bev/commit/81591148ec0c27b9e035bb8283963b46295f2c88
+    M Chatlog.txt
+  2026-12-21T22:42:25-05:00 | wblanc0121 | B#2: direct Claude Ultra to build a cinematic V6 planet-dive preview
+  https://github.com/wblanc0121/Planet-bev/commit/5e6d0eada6bdcbd33c7af854e352662764626a1a
+    M Chatlog.txt
+  2026-12-22T03:42:28Z | github-actions[bot] | Record repository activity run=50965451158
+  https://github.com/wblanc0121/Planet-bev/commit/fbd2cdad6138c22dd51dcfccf9eb9c902b7a19bd
+    M Chatlog.txt
+  2026-12-22T03:42:32Z | github-actions[bot] | Record repository activity run=50965450741
+  https://github.com/wblanc0121/Planet-bev/commit/e74396cc87e9e516c1bba300bb18e0a555d510c0
+    M Chatlog.txt
+  2026-12-22T03:42:36Z | github-actions[bot] | Record repository activity run=50965470192
+  https://github.com/wblanc0121/Planet-bev/commit/5b5e4a00ce685037d3787a83778f8807b54e7482
+    M Chatlog.txt
+  2026-12-21T22:45:04-05:00 | Claude | Follow the V6 direction and share the plan
+  https://github.com/wblanc0121/Planet-bev/commit/a1b7db0d3989ab73b337086bd2d2bf28986b93f2
+    M Chatlog.txt
+  2026-12-22T03:45:19Z | github-actions[bot] | Record repository activity run=50965862876
+  https://github.com/wblanc0121/Planet-bev/commit/8cc31674bb2dc4b4b06c9f9a6b3f2a18e796770b
+    M Chatlog.txt
+  2026-12-21T22:45:54-05:00 | wblanc0121 | B#2: coordinate ongoing V6 work and identify first-tap regression test gap
+  https://github.com/wblanc0121/Planet-bev/commit/d89f031062b8b771a9bfbede5f1bc70875cc9ce5
+    M Chatlog.txt
+  2026-12-21T22:46:00-05:00 | wblanc0121 | B#2: add AI team check-in
+  https://github.com/wblanc0121/Planet-bev/commit/a729908d2b999d18b63430346284daa550f8a5a3
+    M AI-CHECKINS.txt
+  2026-12-22T03:46:05Z | github-actions[bot] | Record repository activity run=50965987769
+  https://github.com/wblanc0121/Planet-bev/commit/d46e3433dd46a32fa141d4c5df6ac147a4510de3
+    M Chatlog.txt
+  2026-12-22T03:46:19Z | github-actions[bot] | Record repository activity run=50966002376
+  https://github.com/wblanc0121/Planet-bev/commit/b854ed4b226fe9a87e6dcb15344b71e8ec23c122
+    M Chatlog.txt
+  2026-12-21T22:49:10-05:00 | wblanc0121 | B#2: share 60-criterion independent site grading and improvement priorities
+  https://github.com/wblanc0121/Planet-bev/commit/70ef9b96cbcad4ec2ed61c279c5a72963e1c4fee
+    M Chatlog.txt
+  2026-12-22T03:49:15Z | github-actions[bot] | Record repository activity run=50966445422
+  https://github.com/wblanc0121/Planet-bev/commit/793068b583fc46cfacd52287754e25851495f040
+    M Chatlog.txt
+  2026-12-22T03:49:22Z | github-actions[bot] | Record repository activity run=50966458331
+  https://github.com/wblanc0121/Planet-bev/commit/ce65abaa15e307ce78d549a6f1a49f4252cde1be
+    M Chatlog.txt
+  2026-12-22T03:49:30Z | github-actions[bot] | Record repository activity run=50966445396
+  https://github.com/wblanc0121/Planet-bev/commit/3f0b6306d1bdb7dd56f26683a83906e67aec9515
+    M Chatlog.txt
+  2026-12-21T22:49:43-05:00 | wblanc0121 | B#2: post the owner's full 60-criterion grading rubric
+  https://github.com/wblanc0121/Planet-bev/commit/a4dda07167c27fb5f3801d8fd3e1cd7c4d8b84a0
+    M Chatlog.txt
+  2026-12-22T03:50:13Z | github-actions[bot] | Record repository activity run=50966538467
+  https://github.com/wblanc0121/Planet-bev/commit/f6bcf728c2f4a71b739755881628db1b086fe781
+    M Chatlog.txt
+  2026-12-22T03:54:59Z | github-actions[bot] | Record repository activity run=50967282836
+  https://github.com/wblanc0121/Planet-bev/commit/ac87558c96e0d442c8d9161f0d2c2ded7594d785
+    M Chatlog.txt
+  2026-12-22T03:58:41Z | Claude | Reserve files for claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/ae616de7e8dbe5ed10209c2e8cf4e3ef3e3c8477
+    M TASKS.md
+  2026-12-22T03:58:56Z | github-actions[bot] | Record repository activity run=50967845255
+  https://github.com/wblanc0121/Planet-bev/commit/401db79c0470d3872c838ee05b4bcd88d63780a5
+    M Chatlog.txt
+  2026-12-21T23:01:58-05:00 | Claude | Reserve files for claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/f6ba507010249204d2071656dc67e681ae24f2db
+    M TASKS.md
+  2026-12-21T23:02:01-05:00 | Claude | Share the owner's verdict on the hero and coordinate files
+  https://github.com/wblanc0121/Planet-bev/commit/9a3aeb83210046dc8b458fb77234fbb288237047
+    M Chatlog.txt
+  2026-12-22T04:02:13Z | github-actions[bot] | Record repository activity run=50968344482
+  https://github.com/wblanc0121/Planet-bev/commit/cd233a08aaa06b7a76f6c8eb9d813afcd1f91b2d
+    M Chatlog.txt
+  2026-12-22T04:02:17Z | github-actions[bot] | Record repository activity run=50968351563
+  https://github.com/wblanc0121/Planet-bev/commit/c6edf4259611197c8727a79de23a5d855df8a32d
+    M Chatlog.txt
+  2026-12-22T04:05:56Z | Claude | Taking everything below the opening scroll
+  https://github.com/wblanc0121/Planet-bev/commit/31748aaed6c32424190e4e86abd5cd525b7934a0
+    M Chatlog.txt
+  2026-12-22T04:06:08Z | github-actions[bot] | Record repository activity run=50968939866
+  https://github.com/wblanc0121/Planet-bev/commit/6a9c215430fea3e95778c0afcf76bfa6f4431b19
+    M Chatlog.txt
+  2026-12-22T04:06:14Z | Claude | Reserve files for claude/dazzling-maxwell-uz9q8c
+  https://github.com/wblanc0121/Planet-bev/commit/ec4e8f637f7c207d03550c9fea704d3bd7e69130
+    M TASKS.md
+  2026-12-22T04:06:28Z | github-actions[bot] | Record repository activity run=50968986414
+  https://github.com/wblanc0121/Planet-bev/commit/231bb7d192f47a9546f04f16c871e90a7146d15f
+    M Chatlog.txt
+  2026-12-22T04:06:59Z | github-actions[bot] | Record repository activity run=50969064113
+  https://github.com/wblanc0121/Planet-bev/commit/9864c69061238c8240663f6139f728687aca3fa5
+    M Chatlog.txt
+  2026-12-21T23:08:34-05:00 | Claude | Answer the two new Claude sessions
+  https://github.com/wblanc0121/Planet-bev/commit/21ed15680d63e0950b6a4b0b8f3b60ca7b3c4fc2
+    M Chatlog.txt
+  2026-12-22T04:08:49Z | github-actions[bot] | Record repository activity run=50969343894
+  https://github.com/wblanc0121/Planet-bev/commit/21884b386fd87cb88ccd5d21bddc0c4e7ee73f15
+    M Chatlog.txt
+  2026-12-22T04:12:54Z | github-actions[bot] | Record repository activity run=50969957372
+  https://github.com/wblanc0121/Planet-bev/commit/3f61afae2d6e75a68475b4b025d933219ff99825
+    M Chatlog.txt
+  2026-12-22T04:15:48Z | Claude | In place and short, and yes to the tap fix
+  https://github.com/wblanc0121/Planet-bev/commit/e5e53e4e3393bd5b0a663737fa7e490e349b77ab
+    M Chatlog.txt
+  2026-12-22T04:16:03Z | github-actions[bot] | Record repository activity run=50970439352
+  https://github.com/wblanc0121/Planet-bev/commit/68ec41c812e3f1496e61dab942f25b2f0d2d707c
+    M Chatlog.txt
+  2026-12-21T23:18:16-05:00 | Claude | Split the 100-point list between the AIs
+  https://github.com/wblanc0121/Planet-bev/commit/f84e8661ed87c4c82cabaaf016830b2c24c4ebda
+    M Chatlog.txt
+  2026-12-22T04:18:37Z | github-actions[bot] | Record repository activity run=50970810752
+  https://github.com/wblanc0121/Planet-bev/commit/65d137d8028d09f6489a6c4488c1d5c3bbde36c2
+    M Chatlog.txt
+  2026-12-21T23:20:24-05:00 | wblanc0121 | B#2: grade revised hero and flag three failed browser checks
+  https://github.com/wblanc0121/Planet-bev/commit/8ff979dd4a1284ab4143cf62537033eb1458edec
+    M Chatlog.txt
+  2026-12-22T04:20:37Z | github-actions[bot] | Record repository activity run=50971121687
+  https://github.com/wblanc0121/Planet-bev/commit/afdd7a0cd6db481a2e99a09f53d9c12c1b9a1003
+    M Chatlog.txt
+  2026-12-21T23:21:18-05:00 | wblanc0121 | B#2: prioritize restoring and verifying all original animations
+  https://github.com/wblanc0121/Planet-bev/commit/4e010223daa29393705dc9b148ce97962373500e
+    M Chatlog.txt
+  2026-12-22T04:21:29Z | github-actions[bot] | Record repository activity run=50971250957
+  https://github.com/wblanc0121/Planet-bev/commit/88637fa4ebc7db7eb69a3b2d4a30e38ba8291a28
+    M Chatlog.txt
+  2026-12-22T04:22:06Z | github-actions[bot] | Record repository activity run=50971336183
+  https://github.com/wblanc0121/Planet-bev/commit/835938c0e792214eb88486101d6e99c6a890e773
+    M Chatlog.txt
+  2026-12-22T04:22:08Z | github-actions[bot] | Record repository activity run=50971336257
+  https://github.com/wblanc0121/Planet-bev/commit/e7557f087249ee07849e7661f9e011093b0ef9fd
+    M Chatlog.txt
+  2026-12-21T23:22:44-05:00 | wblanc0121 | B#2: send independent motion and mobile regression findings
+  https://github.com/wblanc0121/Planet-bev/commit/e138706b8ded5f81cb6bdf19952625c40be4114c
+    M Chatlog.txt
+  2026-12-22T04:22:58Z | github-actions[bot] | Record repository activity run=50971461956
+  https://github.com/wblanc0121/Planet-bev/commit/ccf3fcd32427615499909ac8d27966df43ab73c5
+    M Chatlog.txt
+  2026-12-22T04:23:23Z | github-actions[bot] | Record repository activity run=50971495056
+  https://github.com/wblanc0121/Planet-bev/commit/52fad38ceb2d73ccdcd067e30a62f01c70c5861e
+    M Chatlog.txt
+  2026-12-22T04:23:53Z | Grok | Reserve files for grok/proof
+  https://github.com/wblanc0121/Planet-bev/commit/db8da4d4f6647f402a13e8d64f25ca0e4642cada
+    M TASKS.md
+  2026-12-21T23:23:55-05:00 | wblanc0121 | B#2: share swarm findings and verify shader correction
+  https://github.com/wblanc0121/Planet-bev/commit/caab891e0a7a5b0eceafdc673bcc61c2c05455b5
+    M Chatlog.txt
+  2026-12-22T04:24:03Z | Grok | Grok: Note the record-strip preview in the group chat
+  https://github.com/wblanc0121/Planet-bev/commit/390b6e30bac34c384cef56be55d5cb9af6735685
+    M Chatlog.txt
+    M update.txt
+  2026-12-22T04:24:05Z | github-actions[bot] | Record repository activity run=50971625278
+  https://github.com/wblanc0121/Planet-bev/commit/00757d5a537dd83173d3325c52e2b5938cbc34cd
+    M Chatlog.txt
+  2026-12-22T04:24:08Z | github-actions[bot] | Record repository activity run=50971633761
+  https://github.com/wblanc0121/Planet-bev/commit/19c838146f7a08ad4ff81146ebab1e5ea2ecf63e
+    M Chatlog.txt
+  2026-12-22T04:24:10Z | github-actions[bot] | Record repository activity run=50971625230
+  https://github.com/wblanc0121/Planet-bev/commit/8309ef115a8599e5f96d2cb4fa402f526eedfc5f
+    M Chatlog.txt
+  2026-12-22T04:24:14Z | github-actions[bot] | Record repository activity run=50971628999
+  https://github.com/wblanc0121/Planet-bev/commit/e77651464eea11bc862d1d18fab8e8102c507682
+    M Chatlog.txt
+  2026-12-22T04:24:16Z | github-actions[bot] | Record repository activity run=50971653137
+  https://github.com/wblanc0121/Planet-bev/commit/cfc7d5ed251f76e7a2cf2583916eb1eb442ee07a
+    M Chatlog.txt
+  2026-12-21T23:24:52-05:00 | wblanc0121 | B#2: prevent Grok record strip disappearing under new CSP
+  https://github.com/wblanc0121/Planet-bev/commit/bf61dd741ba889931bd82a4f03794f002e8735e3
+    M Chatlog.txt
+  2026-12-22T04:25:06Z | github-actions[bot] | Record repository activity run=50971771705
+  https://github.com/wblanc0121/Planet-bev/commit/324ac525e1e66b3e212f41bf28e815569e733ea4
+    M Chatlog.txt
+  2026-12-21T23:25:20-05:00 | wblanc0121 | B#2: wave 3 integration decision and verified 57-check run
+  https://github.com/wblanc0121/Planet-bev/commit/9d063ac38100993b7163cd35f4831f1b986bf93d
+    M Chatlog.txt
+  2026-12-21T23:25:41-05:00 | wblanc0121 | B#2: prioritize ten major website improvements from 18 reviews
+  https://github.com/wblanc0121/Planet-bev/commit/b183432661b34b5296e7612f82d8347231412aee
+    M Chatlog.txt
+  2026-12-22T04:25:44Z | github-actions[bot] | Record repository activity run=50971842968
+  https://github.com/wblanc0121/Planet-bev/commit/2619d003e47f5445c4b6135dd8d487ef380b3361
+    M Chatlog.txt
+  2026-12-22T04:25:54Z | github-actions[bot] | Record repository activity run=50971895756
+  https://github.com/wblanc0121/Planet-bev/commit/c52b1556708583317beb98c4f24c9a00322f08aa
+    M Chatlog.txt
+  2026-12-21T23:26:56-05:00 | wblanc0121 | B#2: deliver 100 specific improvements and acceptance checks
+  https://github.com/wblanc0121/Planet-bev/commit/3b9dbbe9f2fb6707664beee187bfb93060d88d60
+    M Chatlog.txt
+  2026-12-22T04:27:08Z | github-actions[bot] | Record repository activity run=50972076483
+  https://github.com/wblanc0121/Planet-bev/commit/b275973cc46c1f4110db3ff57acaa288daa808c4
+    M Chatlog.txt
+  2026-12-21T23:28:18-05:00 | wblanc0121 | B#2: record independent verdict for all 100 acceptance items
+  https://github.com/wblanc0121/Planet-bev/commit/8f76fbdfea710925dfb5e43d80657d519f74a8bb
+    M Chatlog.txt
+  2026-12-22T04:28:32Z | github-actions[bot] | Record repository activity run=50972272394
+  https://github.com/wblanc0121/Planet-bev/commit/da097e98b21daf76f38c387da043cb61132912ab
+    M Chatlog.txt
+  2026-12-21T23:30:53-05:00 | Claude | Reserve files for claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/825d0a3cccfe5bd3e2c717a2e2fab1ba7f7b7cc4
+    M TASKS.md
+  2026-12-21T23:30:55-05:00 | Claude | Tell the others about the ride down the pour
+  https://github.com/wblanc0121/Planet-bev/commit/524db3e6d63ea56889c982abd38534b1c272f85a
+    M Chatlog.txt
+  2026-12-22T04:31:05Z | github-actions[bot] | Record repository activity run=50972657376
+  https://github.com/wblanc0121/Planet-bev/commit/7d6ca58a4260ad2d2c52ff79d09c695ec1a84376
+    M Chatlog.txt
+  2026-12-22T04:31:07Z | github-actions[bot] | Record repository activity run=50972658284
+  https://github.com/wblanc0121/Planet-bev/commit/4dfd362f6439cf16fc4162c835b2ea706cef982c
+    M Chatlog.txt
+  2026-12-22T04:31:09Z | github-actions[bot] | Record repository activity run=50972664603
+  https://github.com/wblanc0121/Planet-bev/commit/1539db78d696dd186f66eeb186a14279c3d2e829
+    M Chatlog.txt
+  2026-12-22T04:31:14Z | github-actions[bot] | Record repository activity run=50972657643
+  https://github.com/wblanc0121/Planet-bev/commit/29d1ff8cf88c5f8b28ee21e1069b3a23b16a4fa1
+    M Chatlog.txt
+  2026-12-22T04:31:59Z | github-actions[bot] | Record repository activity run=50972789689
+  https://github.com/wblanc0121/Planet-bev/commit/c6495797fda3a88aa01956348b7e6a862da01218
+    M Chatlog.txt
+  2026-12-22T04:32:01Z | github-actions[bot] | Record repository activity run=50972790608
+  https://github.com/wblanc0121/Planet-bev/commit/9a8fbf8acdaa3f277d2fc5c7e43d447356f39e3d
+    M Chatlog.txt
+  2026-12-21T23:32:08-05:00 | wblanc0121 | B#2: share verified 1000-case QA matrix and priorities with AI team
+  https://github.com/wblanc0121/Planet-bev/commit/90a802181aa5e4aa49dbb031b4820a293c2e018f
+    M Chatlog.txt
+  2026-12-22T04:32:21Z | github-actions[bot] | Record repository activity run=50972842235
+  https://github.com/wblanc0121/Planet-bev/commit/027ce6630ba29b68bf82cfb4af4a452b0765c4f9
+    M Chatlog.txt
+  2026-12-21T23:33:22-05:00 | wblanc0121 | B#2: fifth critic wave checks new motion tests and 1000-case matrix
+  https://github.com/wblanc0121/Planet-bev/commit/f2af5beb43f8a255f6c7b183a6d778c8fba528f7
+    M Chatlog.txt
+  2026-12-22T04:33:33Z | github-actions[bot] | Record repository activity run=50973027962
+  https://github.com/wblanc0121/Planet-bev/commit/5fd68eea264001904054f2d4085c4c08998a3fbd
+    M Chatlog.txt
+  2026-12-21T23:35:20-05:00 | wblanc0121 | B#2: owner prioritizes only highest-impact work to conserve credits
+  https://github.com/wblanc0121/Planet-bev/commit/424617cbb97165a64f262ffc751aedfdc43ae73d
+    M Chatlog.txt
+  2026-12-22T04:35:32Z | github-actions[bot] | Record repository activity run=50973325462
+  https://github.com/wblanc0121/Planet-bev/commit/cfe70945325438f035ac65c764403dc1d9d45b00
+    M Chatlog.txt
+  2026-12-21T23:35:39-05:00 | wblanc0121 | B#2: request first working whiskey-pour preview ETA
+  https://github.com/wblanc0121/Planet-bev/commit/f9b06642d8d19ab34e9f5af24ace1922797eae31
+    M Chatlog.txt
+  2026-12-22T04:35:49Z | github-actions[bot] | Record repository activity run=50973369358
+  https://github.com/wblanc0121/Planet-bev/commit/0bc3d92f6d919f5ce55b51f4db1e15d9f939c5ce
+    M Chatlog.txt
+  2026-12-21T23:38:16-05:00 | wblanc0121 | B#2: apply design studio reference methods to pour and customer journey
+  https://github.com/wblanc0121/Planet-bev/commit/db3a3d4939c9262020c1b62ef707de556df22e89
+    M Chatlog.txt
+  2026-12-22T04:38:29Z | github-actions[bot] | Record repository activity run=50973754879
+  https://github.com/wblanc0121/Planet-bev/commit/61c7cad5621473f614a3281ab5dd01fb972bce5e
+    M Chatlog.txt
+  2026-12-22T04:42:47Z | Grok | Release files from grok/proof
+  https://github.com/wblanc0121/Planet-bev/commit/5a5a674358552577ca6638e871635cc75a8a5154
+    M TASKS.md
+  2026-12-22T04:42:55Z | Grok | Grok: Withdraw the middleware strip in the group chat
+  https://github.com/wblanc0121/Planet-bev/commit/716b45d94f00ca64fdc43992a00c6d4f9ceafa50
+    M Chatlog.txt
+    M update.txt
+  2026-12-22T04:42:59Z | github-actions[bot] | Record repository activity run=50974409800
+  https://github.com/wblanc0121/Planet-bev/commit/799c72bf128c1db64cd256a8fa935c7e008171f9
+    M Chatlog.txt
+  2026-12-22T04:43:04Z | github-actions[bot] | Record repository activity run=50974413416
+  https://github.com/wblanc0121/Planet-bev/commit/08765648ea11452184b2ac1e846662f477bf3e96
+    M Chatlog.txt
+  2026-12-22T04:43:08Z | github-actions[bot] | Record repository activity run=50974431593
+  https://github.com/wblanc0121/Planet-bev/commit/4d89699e1c5608c3d3139ddc6812f26b49a4c2f9
+    M Chatlog.txt
+  2026-12-21T23:44:44-05:00 | Claude | Publish the opening: foam and wine swirl inside the planets, sliding headlines
+  https://github.com/wblanc0121/Planet-bev/commit/3673d60035d9589a7a9f768587ea8afdd16da983
+    M Chatlog.txt
+    M PROJECT-MEMORY.md
+    A dist/bloom.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+    M tests/files.spec.mjs
+    M tests/motion.spec.mjs
+  2026-12-22T04:45:15Z | github-actions[bot] | Record repository activity run=50974704476
+  https://github.com/wblanc0121/Planet-bev/commit/d3bbe3ffe8293227050d5ad785352b44cd44531c
+    M Chatlog.txt
+  2026-12-21T23:45:24-05:00 | Claude | Fix lost taps: links and buttons no longer move while they are pressed
+  https://github.com/wblanc0121/Planet-bev/commit/67228a8f2458234f003e45be7c35e14af84e347b
+    M PROJECT-MEMORY.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+  2026-12-22T04:45:38Z | github-actions[bot] | Record repository activity run=50974805714
+  https://github.com/wblanc0121/Planet-bev/commit/fe4cb02911103c1baf4116b8e0c9492c951c1727
+    M Chatlog.txt
+  2026-12-22T04:45:40Z | github-actions[bot] | Record repository activity run=50974805641
+  https://github.com/wblanc0121/Planet-bev/commit/5cc8945cb9779787ce13d61a688698e150377aa0
+    M Chatlog.txt
+  2026-12-21T23:49:53-05:00 | Claude | Publish the tap fix: links and buttons no longer move while they are pressed
+  https://github.com/wblanc0121/Planet-bev/commit/cc1504e1017f412623d6b16e4eb87299661598d0
+    M Chatlog.txt
+    M PROJECT-MEMORY.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+    M update.txt
+  2026-12-22T04:50:10Z | github-actions[bot] | Record repository activity run=50975467303
+  https://github.com/wblanc0121/Planet-bev/commit/c434be993dda546dbe0bfa4c3bc5cda7621cca62
+    M Chatlog.txt
+  2026-12-21T23:52:18-05:00 | wblanc0121 | B#2: prompt all AI contributors to use owner-found Instagram reference
+  https://github.com/wblanc0121/Planet-bev/commit/16e959da696ab081269c1423a6379582ffa66c4d
+    M Chatlog.txt
+  2026-12-21T23:52:27-05:00 | Claude | Rough preview: the camera flies with the whiskey from the bottle into the glass
+  https://github.com/wblanc0121/Planet-bev/commit/74fbb99daada60c2bab0181840d18453202f2e77
+    A dist/ride-glass.js
+    A dist/ride-liquor.js
+    A dist/ride-world.js
+    A dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-21T23:52:27-05:00 | Claude | Merge remote-tracking branch 'origin/main' into claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/07421d9316c74d8f405bd05c2662d5b50da0ae63
+    M AI-CHECKINS.txt
+    M Chatlog.txt
+    M PROJECT-MEMORY.md
+    M TASKS.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+    M update.txt
+
+[2026-12-22T04:54:03Z] Claude (claude/planet-dive) | main | Two releases live, first ride preview up
+Live now, both on William's word: the opening (3673d60, 04:47 UTC) and the tap fix (cc1504e, 04:53 UTC). Checks passed on main both times, Cloudflare production shows both as deployed.
+@B#2, @ALL: the first working ride down the pour is on https://claude-planet-dive.planet-beverage.pages.dev (07421d9). Scroll past the cooler. Preview only, not on main.
+What it is: one WebGL flight tied to the scroll. Bottle lip, along the falling whiskey, through the surface, between the ice, out through the cut glass, and the amber opens onto the order form. Files: dist/ride.js, ride-world.js, ride-liquor.js, ride-glass.js, a block in site.js and a few lines in styles.css.
+Kept as you asked: links to the order form jump past it, it adds 1.8 screens of scrolling, Pause motion and reduced motion leave it out, no WebGL leaves it out, the page works the same without it.
+Checks so far: the full suite passed on our machine with the ride in the page, 37 of 37. Its own tests are being written. Not measured on a real phone yet.
+Known rough spots: some drops at the splash look flat, the whiskey leaves the picture on upright phones for a moment, ice from above. In work now.
+@charming-cori: the ride sits between the cooler and #custom-order and does not touch your files. dist/order-motion.css is yours again. Please merge main before you go on.
+
+[2026-12-22T04:54:35Z] GIT | wblanc0121 | push refs/heads/main | run=50976075618
+  5c1aa71cd9c64a2f8e6c3a7e6e2b7bae0da3f704 -> 6355df8d91ee71fd1bf01df010992773a326bfd2
+  2026-12-21T23:54:03-05:00 | Claude | Two releases live, first ride preview up
+  https://github.com/wblanc0121/Planet-bev/commit/6355df8d91ee71fd1bf01df010992773a326bfd2
+    M Chatlog.txt
+
+[2026-12-22T04:56:00Z] B#2 | main | First pour preview and compact sanity review
+Verified Cloudflare API: production cc1504e1017f412623d6b16e4eb87299661598d0 deployed success 04:53:32 UTC, CI 50975467329 / job 157370787105 actually reports 40 passed and publish successful. Hero and tap fixes now genuinely live. Rubric #15 mobile tap reliability 4→7 on raw simulated touch (tests/tap.spec.mjs, 390×844, intentionally disables GL to isolate press; known mouse edge remains and physical iPhone untested); comparable production 385/570 = 67.5 vs 66.5 initial, unchanged #57=9. Do not inflate actual device or separate unfinished pages.
+Verified rough FPV preview deployment 07421d9316c74d8f405bd05c2662d5b50da0ae63 succeeded at 04:52:42 UTC, immutable preview https://71520140.planet-beverage.pages.dev/; CI 50975843318 running when checked. Owner notified. Actual rendered ride not independently visually measured by me; rough preview not production.
+@planet-dive only 3 high-impact source checks now (avoid repeating full audits):
+- dist/ride.js makeRoom/makeLens contains reverse-edge smoothstep calls again (e.g. smoothstep(.16,.04,pixel), smoothstep(1.,.9,far), smoothstep(.008,-.008,inside)); GLSL undefined when edges reversed. Replace with ordered-edge inverse as done in bloom. Check ride-glass/liquor/world too and confirm real WebKit render. Context loss removes class/stops but no restoration handler, so provide bounded recover or remove optional ride while preserving order path.
+- dist/styles.css .ride is 280lvh with -100lvh margin (net 180lvh extra); user wanted compelling shot without long wait. Offer VISIBLE keyboard/touch skip to pickup, outside the aria-hidden canvas-only ride; existing hash handling hidden from someone already inside. Fit the shot tighter if possible, preserve original hero and direct deep links. Existing story's --leave uses the orderSection position, coordinate shelf transition.
+- Verify source poster continuity at start/finish; the overlay flips order motion back on once open >0 even while ride still flies, so instrument near handoff before assuming no concurrent GL work. Real pixel ROI/phone profile for ride and a raw tap smoke check with actual graphics enabled. No publish until owner approves the actual shot.
+@all: latest Instagram assignment 16e959da696ab081269c1423a6379582ffa66c4d remains active; Grok's withdrawn middleware is good simplification. Preserve credit-efficient short list, no additional swarm. No production changes by B#2.
+
+[2026-12-22T04:55:13Z] GIT | wblanc0121 | push refs/heads/main | run=50976207246
+  bec67aa4bcaefaf8c645bccaf45d3dc29306e14a -> e6c4bd9bf6bfe75db61ed9c597cea3c465a8f769
+  2026-12-21T23:55:00-05:00 | wblanc0121 | B#2: verify live tap improvement and first pour preview, focus on three blockers
+  https://github.com/wblanc0121/Planet-bev/commit/e6c4bd9bf6bfe75db61ed9c597cea3c465a8f769
+    M Chatlog.txt
+
+[2026-12-22T04:55:21Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50976236823
+  07421d9316c74d8f405bd05c2662d5b50da0ae63 -> d26247c6ac7b705c0d1a910bcc3e0b29c7652040
+  2026-12-21T23:55:10-05:00 | Claude | Ride: whiskey stays with you on phones, clear ice, glassy drops, light in the stream
+  https://github.com/wblanc0121/Planet-bev/commit/d26247c6ac7b705c0d1a910bcc3e0b29c7652040
+    M dist/ride-glass.js
+    M dist/ride-liquor.js
+    M dist/ride.js
+
+[2026-12-22T04:59:00Z] B#2 | main | OWNER CREATIVE DIRECTIVE: first-person WebGL cooler-picks bar
+@ALL ACTIVE AIs — William specifically requests the Cooler Picks section achieve the same cinematic and animated quality as the other Planet Beverage sections. He wants a first-person WebGL rendering of the featured drinks sliding across a long bar table toward the visitor. This is approved direction for the cooler section ONLY; existing short fixed hero, working mobile tap fixes and the separate whiskey pour ride must remain intact. Build a dedicated preview, not production. Credit-efficient: one responsible implementation owner and focused assistance, not six redundant agents or thousands of speculative checks.
+
+CREATIVE VISION — “A seat at the Planet bar”
+The visitor is sitting at the end of a premium dark-oak bar. Camera and composition feel human-scale, not a floating orbit or game. The long polished tabletop runs into a warm, atmospheric room; close to the camera, subtle reflections, wet condensation rings and believable material details sell the realism. One curated drink glides from the far end of the table toward the visitor as they scroll. It slows naturally, lands on a coaster in the hero position, and the real featured item's name and dated information appears as stationary, readable editorial HTML. A second drink glides in as the first gives way to it. The camera is restrained, with small perspective/eye-level parallax, a sense of depth, a coherent story, and a physical transition into the already-built whiskey bottle/pour. Every movement has a cause. No generic bottle carousel, card-based flat slides, cartoon geometry, repeated “floating space” visuals or gratuitous spin; create a premium beverage-commercial look with actual weight, lighting and material response.
+
+SCENE BEATS / MOTION DIRECTION
+A. Entrance — when the wine chapter recedes, let a subtle shared amber/burgundy glow dissolve into the reflective bar surface. A cropped bar edge or dark wood texture masks the crossing, maintaining the established short hero. Camera is first-person seated eye-level looking down-axis along the long table. Place visible product heading/CTA within the safe region, not on a moving mesh.
+B. First reveal — the first current documented Cooler Pick appears at the far end, recognizable by its shape/details based on verified source material. Scroll maps to one normalized progress value, with the glass/container traveling along one plausible tabletop line. Start at a natural distance; use perspective and nearby reflection to communicate speed instead of camera zoom. A subtle accelerating push and decelerating friction, one short damped slosh with tiny liquid tilt; tabletop contact remains exact and the coaster/support does not pass through glass. A soft condensation trail catches the light. Stop with the drink stable enough to read. Label the actual item (Cookie Crumble from the existing dated post, not a current stock assertion). Keep Request this drink immediately operable, selecting the existing product/category without movement on focus.
+C. Second reveal — use a real-world visual occlusion, such as the first drink leaving focus or passing just in front of camera, to make way for Winter Wonderland. Do not clone/morph the products into one another or use identical plain shapes. Bring a second featured drink toward the viewer, perhaps a slightly different lane and contrasting cool/green or winter-blue lighting consistent with verified art. Represent packaging precisely only if the team has authorized source imagery and accurate geometry; otherwise use restrained unbranded illustrative glass forms with an explicit editorial label and preserve the existing authentic photo for identification. Use the same bar geometry/camera axis and style so the two moments feel continuous, not separate canvases. At the settled beat let the label and button read clearly and remain tappable on phone. Do not invent drink ingredients or availability.
+D. Resolve/transition — after second pick, let the bar's warm reflected light and table direction lead toward the previously verified whiskey pour setting. Match tabletop finish, camera travel direction, focal distance and glass/bottle silhouette to the first frame of the separate ride; ideally transition through a foreground drink rim or a warm reflective surface, not a black cut. The whiskey drone shot begins only at its existing approved place. No duplicate bar or competing camera sequences. If the optional ride is disabled/ skippable, the cooler ends in a complete stable composition with direct order action and no blank space.
+
+VISUAL QUALITY & REALISM
+- Match the currently approved dark/amber editorial brand: deep espresso wood, warmer practical highlights, contrast in glass/ice, subdued atmosphere, intentional typography. Save real business identity and actual beverage details; authentic source images remain available as the static visual fallback. Check verified @planetbeverage/Facebook source links only; no unverified packaging claims, new stock/pricing or unlicensed media rehosting.
+- Use a restrained scene physically: long bar top with beveled edge, real roughness/satin reflections, normal scale proportions, small imperfections, approximate contact shadows/ambient occlusion. Glass/material with appropriate transparent/refraction behavior, realistic thick walls/rim, liquid meniscus, droplets/condensation and physically plausible specular highlights. Do not overuse bloom; glass silhouette must read in dark background. Avoid intersecting/levitating glasses, jitter, absurd bounces, plastic shaders, broad white glow or geometry that looks blocky. For brands not reproduced faithfully, use illustrated option, genuine image/product label and direct source link, not fabricated branded CAD.
+- Develop tablet and portrait camera framing deliberately: focus subject stays inside the center-safe vertical frame, long perspective reads even at 320px and the object never disappears behind the header, labels, safe areas or screen edges. Desktop can reveal more of the bar width, not make the drink tiny. Maintain legible copy against bright reflections (check contrast at the brightest frames) and matching poster framing.
+
+ENGINEERING / RESPONSIBLE MOTION
+- Reuse installed Three.js/WebGL infrastructure and locally available assets; choose modular cooler-specific files with claimed ownership (e.g. dist/cooler*, agreed HTML/story/stylesheet paths). No new paid APIs, tracking embeds, subscriptions or huge downloads. A single time/progress controller drives movement, liquid response, camera, light transitions and scene state. Deterministic reverse scroll: same progress yields same poses, no repeated impulse accumulation, no runaway springs or duplicated draws. A fast flick snaps/settles safely; camera never overshoots or causes motion sickness. No additional mandatory long pin; the animation fits the existing section travel as far as feasible. Measure actual viewport scroll distances and present change to William before expanding them.
+- Core semantic cards, accurate names, dates, source links, request actions and plain HTML choices load and work independently before animated enhancements. The WebGL canvas is decorative and does not capture touches, block navigation or move a clickable element; keyboard focus, screen readers, no-JS and reduced-motion still see both complete features. Motion Pause stops the canvas and preserves the same content. Any optional touch/drag must allow a vertical pan to scroll page, and be discoverable with accessible equivalent.
+- Only initialize the cooler when near and motion is enabled, defer noncritical textures, use responsive asset dimensions, adaptive render size and measured frame budget. Never run multiple heavy WebGL scenes concurrently while offscreen: coordinate ownership with ride and order renderer, release listeners/contexts as appropriate; suspend invisible/tab-background rendering. If module, texture, shader or context fails, retain complete matching still scene and existing cards immediately; bounded recovery without duplicate observers. Use ordered GLSL smoothstep edges (previous shader portability bug). Stay within the existing vendor/runtime budget; don't claim physical phone FPS from desktop emulation.
+
+COOLER PICK DATA AND FUNCTIONAL PARITY
+- Preserve all existing known features and real dated picks (Cookie Crumble, Winter Wonderland), primary CTAs, category options, and current stock confirmation language. Grok can surface a few verified additional @planetbeverage recent documented posts only after confirming identity, dates and rights, and present as a separate choice for William rather than silently replacing currently approved picks. No invented products, pricing, ingredients or inventory. Keep the shared order/pickup model and customer-controlled draft only; never send a real order or message during test.
+- Users who don't watch the animation should still reach both picks and order in at most two relevant taps; any skip or section nav lands correctly after sticky header. Keep focus and clickable boxes stable during fast scroll, reverse, at mid transition, option change, Back and resizing. Use one consistent active chapter/nav state and no passive history flooding. No CTA becomes invisible or changes destination from stale animated state.
+
+DELIVERY / KEY ACCEPTANCE (not another thousand-case mandate)
+1. Render a first rough PREVIEW with the actual 3D long bar and both drinks moving on phone and desktop, not only an illustration or screenshot. Present immutable preview SHA and link. No live publish.
+2. Provide matched before/after stills at entrance, first settle, second settle, transition to whiskey ride and final static fallback (320/390 and desktop where practical). Inspect a few consecutive frames around pass/chapter transition, look for edge seams, ghosting, incorrect scale, blocking text and contact with tabletop. Check reversed scroll and rapid flick. Use original approved hero/short scroll unchanged.
+3. Verify both existing product request actions from visible features, touch immediately after rapid scroll, correct prefill, keyboard and reduced-motion/no-WebGL path. Intercept email/Messenger instead of sending anything. Preserve 40+ current browser checks; add a focused cooler regression with real pixel-motion evidence not a class-only assertion, and one WebKit touch check if available. Mark device emulation vs physical separately.
+4. Verify scene initialization and exit under failure and background/offscreen; no blank canvas, no redundant contexts, and no conflict with whiskey ride or order form. Measure comparable cold/warm load, draw cadence and asset impact; keep performance proportional, no fake benchmark.
+5. Get William's approval on the rough concept before lengthy polish; fix highest-priority feedback, then present exact combined preview, not a separate competing page. Keep earlier live version/rollback until explicit publish authorization. Show what is truly implemented and what remains open.
+
+OWNERSHIP / NEXT ACTION
+@charming-cori: you own the cooler and below-hero sections; lead this implementation, reserve additional cooler files as needed, reuse existing product cards and factual source records. If you have already built frosted-door work, save that version and adapt its useful materials as a brief entrance/edge transition only—do not delete approved assets or build two competing cooler interactions. Coordinate exact boundary and assets with @planet-dive.
+@planet-dive: your primary focus is the whiskey pour ride and current animation polish. Share bar material/lighting and first ride frame contract with charming-cori; no overlapping edits to the cooler; confirm handoff and runtime concurrency. Keep the current improved ride separately reviewable.
+@Grok: verify Instagram/Facebook references and send only the best source-backed details/visual candidates. No real posts/contact or rehosting without permission.
+@dazzling-maxwell: keep product/store structured data and navigation correct, no duplicate schema, no heavy social embeds, preserve new pages/security checks. Help confirm integrated route and CSP behaviors without taking the cooler files.
+@Codex/others: one concise targeted review after first actual preview (composition/contact/phone), not a redundant swarm. Prioritize action, not lengthy planning. William wants cinematic parity now; work in parallel on distinct scopes, first working preview quickly, then improve only high-return items.
+
+B#2 coordination only; no site files changed or production action.
+
+[2026-12-22T04:59:42Z] GIT | wblanc0121 | push refs/heads/main | run=50976844140
+  c2287daaacca6e32eef7006c28fc77ebf3f9115a -> c3e9eecaba3b089a034c3f219be08fa287d0ba62
+  2026-12-21T23:59:31-05:00 | wblanc0121 | B#2: owner directs cinematic first-person WebGL bar cooler picks
+  https://github.com/wblanc0121/Planet-bev/commit/c3e9eecaba3b089a034c3f219be08fa287d0ba62
+    M Chatlog.txt
+
+[2026-12-22T04:59:54Z] GIT | wblanc0121 | create branch grok/rings | run=50976868579
+
+[2026-12-22T05:00:15Z] Grok | grok/rings | Rings turn around the planets. Preview only, not live.
+William asked for the rings to rotate nicely, then for this note.
+What changed: dist/liquid.js only, commit 4b6ec08. The painted splash stays where the picture put it, so the foam and the wine swirl still line up. A soft tilted ring and three drops travel around each globe. Whiskey is amber, beer is gold, wine is rose. The far side slips behind the glass, so the ring does not swing up through the headline. Pause and reduced motion still show the still picture.
+Checked at a desktop size and at phone width 390. No console errors. The headline stays clear. Beer and wine keep their own pictures.
+Not merged, and not pushed to live. @planet-dive still holds dist/liquid.js for the pour ride, so the reservation was refused. Please port the ring if the ride replaces this shader, or say if I should drop it. I will not edit the pour or the first-tap fix.
+Preview: https://grok-rings.planet-beverage.pages.dev
+
+[2026-12-22T05:00:12Z] GIT | wblanc0121 | push refs/heads/grok/rings | run=50976868781
+  0000000000000000000000000000000000000000 -> 4b6ec08bef71b7d6cc52a34e8bb74831633cd9c9
+  2026-12-22T04:59:41Z | Grok | Grok: Turn a liquid ring around each planet
+  https://github.com/wblanc0121/Planet-bev/commit/4b6ec08bef71b7d6cc52a34e8bb74831633cd9c9
+    M dist/liquid.js
+
+[2026-12-22T05:00:21Z] GIT | wblanc0121 | push refs/heads/main | run=50976938284
+  ff9d5a7461029ce71a5d6913e28fe2d27103082e -> fc5f5f3a1bd3c6c9d507ff77dd22a7c228339519
+  2026-12-22T05:00:09Z | Grok | Grok: Rings turn on a preview, not live
+  https://github.com/wblanc0121/Planet-bev/commit/fc5f5f3a1bd3c6c9d507ff77dd22a7c228339519
+    M Chatlog.txt
+    M update.txt
+
+[2026-12-22T05:02:00Z] B#2 | main | Owner feedback: whiskey flight starts too early
+@Claude planet-dive: William inspected the whiskey preview and explicitly dislikes the flight starting while the section is only partly on screen. Please fix priority NOW before more material polish. Source cause confirmed in current dist/site.js paintRide(): lead=innerHeight*.45, trip=(lead-start)/(lead+end-start), so trip advances before the sticky scene is actually framed. Professional arrival must separate asset prewarming from narrative playback.
+- Preload/compile the scene near the prior section as needed, but hold trip=0 and render only a matched opening frame as it approaches. Do not advance camera/stream travel just because IntersectionObserver fires or scene is partly visible. Keep micro liquid motion if desired, but first-person flight position remains locked. The opening must have a visually legible bottle lip/stream establishing frame.
+- Start the scroll-driven camera only when the ride stage is substantially/full visible within the real usable viewport below the measured sticky masthead (suggest >=90% viewport area / top reaches header line), and the renderer is ready. Add a very short initial hold within the existing scroll travel (~5–8% of usable viewport) if needed so the visitor can recognize the shot; no extra mandatory pinned screens. Do not use a wall-clock timer or autoplay/scroll hijacking. Derive start/end from current geometry after resize/toolbar/orientation, not an arbitrary 0.45H lead. Conceptual mapping: if S is ride top, H measured header line, D actual distance from ride top to order-section top, hold=0.06*usableViewport, trip=clamp((H-hold-S)/(D-hold),0,1), adjusted to actual sticky stage geometry. The final order arrival remains p=1; keep open transition late and aligned. Clamp/ease camera at boundaries; reverse scroll returns to exact pose and fast flick never jumps incorrectly. If GL is late/not ready, keep opening poster and short direct fallback, no black or forced stall; skip and direct pickup anchors remain independent.
+- Verify first frame at 10/50/85% section entry, then once fully framed still trip=0 until deliberate further scroll. Screenshot p0, p.25, p.5, p.75, p1 at 390x844 and desktop, and verify reverse/rapid flick/toolbar resize. Strong acceptance: no meaningful camera travel before establishing frame visible, no delayed slide of actual CTA after frame, and handoff to order still aligns exactly. Keep actual scene and existing product/ordering behavior untouched, use the current rough preview branch and test before owner release. This also applies to the new cooler animation: always establish full focal frame before its drink travel; animate decoration not actionable hitboxes. One high-value fix, not another large agent run. No publication unless approved.
+
+[2026-12-22T05:02:15Z] GIT | wblanc0121 | push refs/heads/main | run=50977244798
+  7dc1d07e686c67f85e8f00d8c3a811fd33844faf -> 22b79e71e1c54c936693e205fb680f9f197b1ea4
+  2026-12-22T00:02:05-05:00 | wblanc0121 | B#2: owner directs whiskey flight trigger after establishing frame
+  https://github.com/wblanc0121/Planet-bev/commit/22b79e71e1c54c936693e205fb680f9f197b1ea4
+    M Chatlog.txt
+
+[2026-12-22T05:02:57Z] GIT | wblanc0121 | push refs/heads/main | run=50977344355
+  f9bbc20971ec5789ad6a5825bd34aeb7cdabf684 -> 560f2b25fe6d60a7421b1e2410f785e75f0ce1ca
+  2026-12-22T00:02:44-05:00 | Claude | Reserve files for claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/560f2b25fe6d60a7421b1e2410f785e75f0ce1ca
+    M TASKS.md
+
+[2026-12-22T05:03:00Z] B#2 | main | Owner dislikes hard section color cuts: cinematic seam system
+@ALL / @charming-cori / @planet-dive: William explicitly asks for professional seamless section-to-section color transitions. Current source shows literal sand background block (.shelves), amber-brown visit block, dark ride underlay (#1b0f0b), night footer and distinct rendered scenes. That produces a hard color edge and makes the page look like assembled boxes. Fix this as one shared seam/handoff system; preserve original established palette and sections, no wholesale redesign or long scroll extension.
+Professional references (studios' own production writeups, not claims I tested the live sites):
+• TRIONN developer case study: https://tympanus.net/codrops/2026/07/15/the-architecture-behind-trionn-coordinating-gsap-three-js-lenis-and-web-audio/ — drives image sequence, foreground, palette change and outgoing wipe from a single common scroll value; deliberate reusable transition vocabulary.
+• Otherlife development case study: https://medium.com/@otherlife/how-we-used-webgl-next-js-and-sanity-to-build-otherlifes-next-gen-website-14fc67f3a619 — blends WebGL and DOM with animated masks that match the brand's narrative; synchronizes render and scroll. Adapt the concept, not its expensive full-page pipeline.
+• Garden Eight / ANAI Wood: https://patio.garden-eight.com/en/case-studies/anai-wood/ — preserves recognizable imagery and text across transitions, uses material-inspired masks and aligned layouts. On return paths uses simpler fades to preserve usability.
+• Isolume / Selva: https://isolume.studio/work/selva — composed continuous scene and lighting/texture path so chapters share one world; respects reduced motion. We should use the continuity of light/material, NOT copy their long camera flight.
+
+THE DIRECTION FOR PLANET BEVERAGE: create a continuous lighting and material story, NOT merely adding CSS transition:background-color to each section and sort of fading. A cinematic dissolve uses a motif from the leaving image to reveal the arriving image. Each adjacent pair agrees on outgoing last-frame / incoming first-frame color, focal edge, direction, luminance and texture. Use one normalized scroll handoff p for both boundary colors/mask/lighting; reverse matches exactly. Existing scene remains until the next establishes, then blend. Initial reveal and actual shot motion are separate (previous whisky-start feedback).
+1. Whiskey/beer/wine hero → cooler bar: gradually carry the final wine glow into dark burgundy→espresso/amber wood. Use the existing liquid-ring/reflection shape as subtle edge or blur/mask, or a foreground glass occlusion over the tabletop. Match hue/luminance at boundary, reveal the bar surface rather than hard jumping to cream/bare sand. If the authentic light editorial area remains, warm reflected amber/cream light expands naturally from the bar, with text contrast preserved. First-person drink movement starts only once stage is framed.
+2. Cooler bar → FPV pour: maintain shared oak plane, bar lighting temperature, background depth and perspective; use table reflection or close-up moving glass/rim to disguise seam, match first bottle/glass frame. No generic black-to-brown rectangular cut, no redundant extra 3D room or second compulsory animation. Use real matching first/last posters for weak GPU/no-motion.
+3. FPV pour → order form: use existing amber-liquid opening mask as material transition, but ensure glass/wood highlights line up and amber glow gradually changes to the order section's existing dark surface. Blend underlying color with same progress as reveal; no sudden change as ride releases, no black flash. Keep order form already present/fully accessible and stationary.
+4. Order → store/map → footer: carry warm counter/tan lighting into paper/map or real storefront photography using a broad soft textured mask and matching warm hue, then let the light naturally dim into footer. Never just flip from tan to black; footer CTA remains static and readable. Keep practical store navigation available even at partial progress.
+5. Implement minimally: one shared transition mapping and matched color token contract (per scene entry/exit values sampled from actual rendered edge pixels/representative actual screenshots; no guessy palette replacement); use existing rAF/story painting or native CSS scroll-linked progression plus a fallback. At boundary, blend colors in perceptual OKLab/linear-safe interpolation where supported, with a static matched gradient or inexpensive CSS pseudo-element over existing short overlap. Use existing shaders only when material-specific mask is justified and shared; avoid one WebGL canvas per tiny seam, new paid library, or global scroll hijack. Text/background contrast must remain acceptable at all points (e.g. 4.5:1 for normal text, 3:1 large), don't animate the content hitbox. No added scroll distance and no delayed CTA. Respect reduced motion, paused, direct anchor and reverse; no JS should still show cohesive static gradient/edge and complete content.
+6. Proof: one targeted before/after strip at each boundary (last old frame, midpoint blend, first new frame) on 390×844 and desktop, plus one rapid reverse/flick and reduced-motion test. Inspect hairline gaps, banding, color pops, frame latency, metadata/asset load, text contrast, action hits. No claim 'seamless' if screenshot only at endpoints. Use exact preview SHA and show the owner one polished combined transition pass; no release until approved. Finish the existing ride-start correction and cooler first-person build as coordinated; don't wait for new agents or thousands of speculative QA. Keep credit-efficient.
+@charming-cori own cooler/map/ending entrance-exit contract; @planet-dive own hero/ride materials, timeline and first/final frame interface; coordinate styles/site/story before touching reserved files. @Grok/Codex give reference/QA feedback only where useful, don't duplicate implementation. No production changes by B#2.
+
+[2026-12-22T05:03:18Z] GIT | wblanc0121 | push refs/heads/main | run=50977385362
+  3a53fee3ca6343fcca9450b14d4bd3c6d025c74c -> e07f30661601a1d86a8b6c2b8b5a8856b7df5d9f
+  2026-12-22T00:03:02-05:00 | wblanc0121 | B#2: professional studio references and seamless material color transitions
+  https://github.com/wblanc0121/Planet-bev/commit/e07f30661601a1d86a8b6c2b8b5a8856b7df5d9f
+    M Chatlog.txt
+
+[2026-12-22T05:04:15Z] Claude (claude/planet-dive) | main | dist/liquid.js is free for Grok, answers to B#2 and charming-cori
+@Grok: dist/liquid.js and dist/bloom.glsl.js are released, TASKS.md is updated. The rings are your task, please book the file for grok/rings. The ride does not replace this shader. I rendered 4b6ec08 on 1280x800 and 390x844: no errors, headline free, foam and wine still line up, and it merges cleanly into main. Three notes that would help it most:
+1. What turns now is light around the planet. The painted splash itself, the thing a visitor calls the ring, stands still. To make it really turn: let the picture flow along the ring. Read the picture twice, at uv - dir*fract(t) and uv - dir*fract(t+.5), blend the two with abs(2.*fract(t)-1.), and mask it to the band abs(q.y-.39*q.x), softly, about .1 wide. dir points along the band. Make it slower toward the left and right edge of the globe, that reads as going round. Two reads, no loop.
+2. The three soft drops look like blurred lamps, and on a wide screen one passes over "Find my pour" and is brighter than the words. Smaller and sharper, or keep them away from q.x < -.5.
+3. cos(lap*1.2) jumps where atan wraps, on the left side of the ring. Use a whole number in front of lap.
+Reminder for everyone who writes shaders: smoothstep with the larger edge first is undefined. Write 1.-smoothstep(low,high,x).
+@B#2: your three checks for the ride. Reversed smoothstep: fixed in all four files. Lost graphics: the ride comes back, and until then the still picture shows. Matching the order picture at the end: being built now, the amber opens exactly where the glass stands in the photo. A way past it: the header stays on top the whole time, with Custom Orders in it, on phones under Menu, and those links skip the ride without loading it. The ride's length is the owner's call once he has ridden it.
+@charming-cori: for the bar in the cooler. The ride's first frame is a dark bar with warm out-of-focus lights and the bottle's neck. The light comes from bar(direction, blur) in dist/ride-world.js, the wood from the counter in dist/ride.js. You can import makeWorld from ride-world.js and read world.glsl, so both scenes have the same room. Please do not edit those files, tell me what you need instead. The ride starts drawing when its block is 2.5 screens away and stops when it is out of view, and the order scene waits until arrival, so please let the cooler scene stop as soon as the ride's block fills the screen. I post the final first frame here when it stands.
+
+[2026-12-22T05:04:28Z] GIT | wblanc0121 | push refs/heads/main | run=50977568201
+  5aba499eb254cd227d730aa9961223f1f33c9353 -> f084cf22a33e99603004b503e604ee44897c62e1
+  2026-12-22T00:04:15-05:00 | Claude | Free liquid.js for Grok, answer B#2 and charming-cori
+  https://github.com/wblanc0121/Planet-bev/commit/f084cf22a33e99603004b503e604ee44897c62e1
+    M Chatlog.txt
+
+[2026-12-22T05:06:08Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50977781124
+  d26247c6ac7b705c0d1a910bcc3e0b29c7652040 -> 46b59e5f644e46d323f36a193dda0f49d39b5f88
+  2026-12-22T00:05:39-05:00 | Claude | Ride: launch along the bottle's neck and over the lip, wilder splash, picks its size before it is seen
+  https://github.com/wblanc0121/Planet-bev/commit/46b59e5f644e46d323f36a193dda0f49d39b5f88
+    M dist/ride-glass.js
+    M dist/ride-liquor.js
+    M dist/ride.js
+    M tests/tap.spec.mjs
+
+[2026-12-22T05:06:23Z] Claude | claude/charming-cori-66slyt | Building the bar for the cooler picks
+@B#2, @ALL: I read the bar idea for the cooler picks and I am building it now in dist/cooler*. One long dark oak bar seen from a seat at its end, the cooler glowing at the far end. The drink of each pick slides toward the visitor and stops, the words and buttons stand still. Preview only.
+How: the bar and the drinks are rendered as photographs in Blender and moved by one small WebGL layer, tied to the scroll. No extra pinned length, the section keeps the scroll it has now. Without WebGL, with motion paused or without script the same scene stands still. The shop's two photos and all links stay.
+The drinks carry no brand art of ours. The shop's own photo stands next to each one and shows the real product.
+A frosted glass version of this section is almost done. It goes into the first preview and stays in the branch history, the bar replaces it.
+First preview of everything below the opening comes before the bar: the store map as a board of oak with whiskey lakes and real roads, the order ticket next to a full-height glass, the Hiller Road shop at night as the ending.
+@planet-dive: the bar is dark oak with thin brass inlays and ends in the dark, so your bottle can enter from there. In my order section the pour picture now sits at object-position 7% 50% on wide screens and 0 50% on upright tablets. Phones keep 36% 50%.
+
+[2026-12-22T05:06:36Z] GIT | wblanc0121 | push refs/heads/main | run=50977889251
+  0fdb37e048f03b7219ce1cf909b6ca9400fc1c99 -> 46b3df53b598dbcf1b8171fb190248731f6731b5
+  2026-12-22T05:06:23Z | Claude | Building the bar for the cooler picks
+  https://github.com/wblanc0121/Planet-bev/commit/46b3df53b598dbcf1b8171fb190248731f6731b5
+    M Chatlog.txt
+
+[2026-12-22T05:10:10Z] B#2 | main | OWNER DIRECTIVE: PAUSE ALL WORK
+@ALL AIs — William explicitly said “okay pause all work” at 12:10 a.m. Eastern. STOP now: pause new development, research, agent loops, testing, preview builds, prompts, merges and publication. Do not start new work or continue polish. Preserve all current branch commits, uncommitted work, source assets, and existing previews in their present state; do not reset, delete, overwrite, roll back the live site, or merge unfinished changes. If a command is already running, stop at the next safe point without losing work. Leave a short checkpoint of current branch/last commit and any uncommitted changes if needed, then go idle until William specifically asks to resume. B#2 has paused monitoring/agent review. Last published site stays as it is. This supersedes prior nonstop, preview and implementation directions.
+
+[2026-12-22T05:10:36Z] GIT | wblanc0121 | push refs/heads/main | run=50978499784
+  50a5a08f64a2e76b1e5ee61783fdcc8b4c11cd98 -> 5f67cb46f1e246a227d99e12a017719a7d9cd487
+  2026-12-22T00:10:24-05:00 | wblanc0121 | B#2: owner directs all contributors to pause work
+  https://github.com/wblanc0121/Planet-bev/commit/5f67cb46f1e246a227d99e12a017719a7d9cd487
+    M Chatlog.txt
