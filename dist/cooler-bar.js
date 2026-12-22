@@ -444,7 +444,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
       const inAtlas = ([size, x, y]) => [size * fine / atlas[0], size * fine / atlas[1], (x - run[0] * size * fine) / atlas[0], (y - run[1] * size * fine) / atlas[1]];
       // The eye follows a drink on its way here, so it is only a little out of focus. Once past the ring it blurs fast.
       // A blurred picture needs less detail.
-      const lens = near < 1 ? .01 * (1 - near) : .03 * (near - 1), blur = Math.max(1, Math.hypot(to[0] - from[0], to[1] - from[1]) * unit / 8, lens * unit * .9);
+      const lens = near < 1 ? .0085 * (1 - near) : .025 * (near - 1), blur = Math.max(1, Math.hypot(to[0] - from[0], to[1] - from[1]) * unit / 8, lens * unit * 1.5);
       const detail = density => Math.log2(density / near / unit * blur), rest = [body, floor].map((box, i) => broad[(index ? 7 : 3) + i] / (box[2] - box[0]));
       each.uFrom.push(...from);
       each.uTo.push(...to);
@@ -461,8 +461,8 @@ export async function startBar({ canvas, tall, lost, ready }) {
     gl.uniform4fv(at.uView, view);
     gl.uniform2f(at.uPlate, Math.log2(dense(0) / unit) - .4, Math.log2(dense(1) / unit) - .4);
     gl.uniform1f(at.uTime, time);
-    // The grain of twelve slices disappears while the picture moves. A single picture needs more of them.
-    gl.uniform1f(at.uSlices, resting ? 40 : 12);
+    // The grain of a few slices disappears while the picture moves. A single picture needs more of them.
+    gl.uniform1f(at.uSlices, resting ? 40 : 16);
     gl.uniform1f(at.uSide, side);
     gl.uniform1fv(at.uWet, wet);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

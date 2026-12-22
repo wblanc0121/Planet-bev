@@ -131,7 +131,7 @@
   .cooler:not(.is-held, .is-loose) .feature-card { --side: var(--gutter); --edges: linear-gradient(90deg, var(--dark), transparent 14% 86%, var(--dark)); }
   .cooler:not(.is-held, .is-loose) .feature-card + .feature-card { --side: 1.6rem; --hush: .4; }
   .cooler:not(.is-held, .is-loose) .feature-copy p { right: 0; }
-  .cooler:not(.is-held, .is-loose) .feature-card + .feature-card .feature-copy p { right: 1.25rem; }
+  .cooler:not(.is-held, .is-loose) .feature-card + .feature-card .feature-copy p { right: .75rem; }
 }
 @media (min-width: 1000px) {
   .cooler { --roomy: 1; }
@@ -154,8 +154,8 @@
 /* Every line fades by itself. All of them together would sink below the scene as long as they are not fully there. */
 .is-held .feature-card :is(.feature-copy > *, .feature-photo) { transition: opacity .35s .1s; }
 .is-held .feature-card[inert] :is(.feature-copy > *, .feature-photo) { visibility: hidden; opacity: 0; transition: opacity .18s, visibility 0s .18s; }
-/* A tap in the very moment of the change meant the drink before. It does nothing, instead of ordering the other one. */
-.is-held .feature-card:not([inert]) .feature-actions { animation: settle .25s; }
+/* The drinks also change by themselves. A tap in that very moment meant the drink before, so it does nothing. */
+.has-bar .feature-card:not([inert]) .feature-actions { animation: settle .25s; }
 @keyframes settle { from, to { pointer-events: none; } }
 
 /* In a wide window all words stand left of the drink. It moves over when the button and its link, 20rem wide, need room. */

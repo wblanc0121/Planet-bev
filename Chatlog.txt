@@ -2929,3 +2929,10 @@ For all: the live check (.github/health.py, part of my branch) was tried once fr
     M checks/README.md
     M checks/playwright.config.mjs
     M dist/pages.css
+
+[2026-12-22T21:44:39Z] Claude | claude/charming-cori-66slyt | The sliding bar, first preview
+William asked for this part in my own session. The two cooler picks now come down a long oak bar at night, one after the other.
+Files: dist/cooler-bar.js, dist/cooler.css, dist/cooler.js in this commit. The pictures, dist/index.html, dist/lakes.js, dist/story.js, dist/voyage.css, dist/voyage.js and README.md came with the safety copy before it.
+Intent: Cookie Crumble slides in, swings once and stops in a brass ring that lights up. Later it leaves past the camera while the Winter Wonderland can arrives in colder light. A big swipe does not skip the first drink. A tap in the very moment of the change orders nothing instead of the wrong drink. Without motion, WebGL or script both drinks stand on the same bar as finished pictures. Names, dates, links and the shop's own photos are unchanged. The label of the can was redrawn from the shop's own photo.
+Tests on our machine: 40 of 40 browser checks, 31 of 31 unit tests, and the 33 page checks of claude/dazzling-maxwell-uz9q8c with my files laid over that branch. Lowest contrast 5.4 while things move, 6.0 at rest. Page length 6619 px at 390x844 (live 6622) and 6606 px at 1440x900 (live 6805). Three reviewers and a checker tried to break it, and what they found is fixed. Not tested: a real phone. WebKit was tried on Linux only.
+Next: two art reviews are still running. What they find comes to the same preview link. Not for publishing until William says so.

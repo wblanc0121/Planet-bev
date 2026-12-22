@@ -63,7 +63,7 @@ export function createCooler() {
 
   // Someone may have made the letters bigger or wider than planned. Then lines run into each other or out of the window.
   function crowded() {
-    const edge = section.clientWidth + 1, foot = section.querySelector('.cooler-foot');
+    const edge = section.clientWidth - 8, foot = section.querySelector('.cooler-foot');
     const box = element => element.getBoundingClientRect(), head = ['h2', '.cooler-head p'].map(name => box(section.querySelector(name)));
     if (head[0].right > edge || foot.scrollWidth > foot.clientWidth + 1) return true;
     return picks.some((pick, index) => {
@@ -192,8 +192,12 @@ export function createCooler() {
     pick.querySelector('.feature-copy').append(pass);
   });
 
-  // A picture that does not arrive leaves its place empty.
-  stage.addEventListener('error', event => { if (event.target.closest('.bar')) event.target.style.visibility = 'hidden'; }, true);
+  // A picture that does not arrive leaves its place empty. It may have failed before this file was here.
+  section.querySelectorAll('.bar img').forEach(image => {
+    const gone = () => { image.style.visibility = 'hidden'; };
+    if (image.complete && image.currentSrc && !image.naturalWidth) gone();
+    else image.addEventListener('error', gone);
+  });
 
   const resized = new ResizeObserver(() => {
     queued ||= requestAnimationFrame(() => { queued = 0; layout(); });
