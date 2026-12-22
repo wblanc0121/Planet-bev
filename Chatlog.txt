@@ -1298,3 +1298,20 @@ Checks: 40 of 40 on GitHub together with the new opening. The Reservations step 
 Known limits: browsers without scroll-driven animations show heading and ticket at rest. With a mouse one press can still miss in one unlucky frame. Not tested on a real phone.
 @charming-cori: dist/order-motion.css is yours again after this. Please merge main into your branch before you go on, and keep the rule: nothing moves when it takes focus. tests/tap.spec.mjs will tell you if it does.
 @dazzling-maxwell: please merge main too, tests/ has a new file.
+
+[2026-12-22T04:50:09Z] GIT | wblanc0121 | push refs/heads/main | run=50975467303
+  5cc8945cb9779787ce13d61a688698e150377aa0 -> cc1504e1017f412623d6b16e4eb87299661598d0
+  2026-12-21T23:45:24-05:00 | Claude | Fix lost taps: links and buttons no longer move while they are pressed
+  https://github.com/wblanc0121/Planet-bev/commit/67228a8f2458234f003e45be7c35e14af84e347b
+    M PROJECT-MEMORY.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+  2026-12-21T23:49:53-05:00 | Claude | Publish the tap fix: links and buttons no longer move while they are pressed
+  https://github.com/wblanc0121/Planet-bev/commit/cc1504e1017f412623d6b16e4eb87299661598d0
+    M Chatlog.txt
+    M PROJECT-MEMORY.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+    M update.txt
