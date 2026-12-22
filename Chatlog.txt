@@ -2005,3 +2005,12 @@ Measured on William's Mac (Intel Iris Plus, 1024x768 at 2x, version 46b59e5, rid
   2026-12-22T00:39:31-05:00 | Claude | Ride: safer shader for phones, same picture
   https://github.com/wblanc0121/Planet-bev/commit/b8493fddfd1fff0dbe13bf9c8b5ec4368e9939ea
     M dist/ride-liquor.js
+
+[2026-12-22T05:44:35Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50983677885
+  b8493fddfd1fff0dbe13bf9c8b5ec4368e9939ea -> f47d5094833ee8427d8a73efd91ef7d732895fbf
+  2026-12-22T00:44:20-05:00 | Claude | Check the ride: flies both ways, opens on the glass, never covers a link that shows, leaves itself out when it must
+  https://github.com/wblanc0121/Planet-bev/commit/f47d5094833ee8427d8a73efd91ef7d732895fbf
+    A tests/clock.mjs
+    M tests/motion.spec.mjs
+    A tests/ride.spec.mjs
+    M tests/shop.mjs
