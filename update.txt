@@ -1,5 +1,5 @@
 PLANET BEVERAGE: PROJECT UPDATE
-Last updated: December 21, 2026, 10:20 PM Eastern, by Claude
+Last updated: December 21, 2026, 10:42 PM Eastern, by Claude
 
 [x] done    [~] being built now    [ ] planned
 
@@ -19,24 +19,23 @@ NEW WORK, DONE
     they go live. Example: https://claude-work.planet-beverage.pages.dev
 [x] Live site compared with the repo: all 32 files are identical.
 [x] Handoff written so Grok and Grok Bot can join. See GROK-HANDOFF.md.
+[x] 10. Every update to the site is tested before it can go live. 32 browser
+        checks on six screen sizes. If one fails, visitors keep the last
+        good version. Proven with a deliberately broken order form.
+[x] 41. Reservation board: TASKS.md.
+[x] 44. Shared notes for every AI: PROJECT-MEMORY.md and AGENTS.md.
+[x] 45. Before and after pictures of every update.
 
 Earlier design work is listed in CHANGE-HISTORY.md.
 
 
-BEING BUILT NOW (branch claude/work, not live)
+BEING BUILT NOW (not live, a preview link comes first)
 
-Four Claude helpers are building these together and checking each other.
+[~] 12. The planets turn into each other. The opening scroll dives into the
+        whiskey until it fills the screen, bubbles and foam turn it into
+        beer, then red wine swirls in.
+[~] 16. The headline moves as part of the dive.
 
-[~] 10. Tests that run before an update can go live. 32 checks are written
-        and the first full run passed. Now being tested against broken
-        copies of the site.
-[~] 10. The gate that keeps the last good version live if a check fails.
-        Drafted, and it worked in a practice repo.
-[~] 45. Before and after pictures of every change. Working, being reviewed.
-[~] 41. A board where AIs reserve files, so two never edit the same thing.
-        Working, being reviewed.
-[~] 44. Shared notes: owner rules, decisions, dropped ideas, how it works.
-        AI rules drafted, project notes next.
 
 FOUND ALONG THE WAY, NOT FIXED YET
 
@@ -49,7 +48,8 @@ RULES RIGHT NOW
 
 - No redesign unless the owner asks for it.
 - Site changes go on a branch first. They move to main only when the owner
-  says publish.
+  says publish. Then the checks run, and only a version that passes goes
+  live. Nobody pushes to the branch named live.
 
 
 PLANNED RELEASES, IN ORDER
@@ -73,15 +73,15 @@ Essential
 [ ]  7. Faster, cooler-running animations on phones
 [ ]  8. Product search
 [ ]  9. Order confirmation and tracking
-[~] 10. Automated testing before publishing
+[x] 10. Automated testing before publishing
 
 Visual experience
 [ ] 11. True 3D liquid planets
-[ ] 12. One planet transforms into the next: whiskey, beer, wine
+[~] 12. One planet transforms into the next: whiskey, beer, wine
 [ ] 13. Continuous camera movement through the whole site
 [ ] 14. Liquid transitions between sections
 [ ] 15. Realistic pour as visitors scroll
-[ ] 16. Animated headlines
+[~] 16. Animated headlines
 [ ] 17. Floating hops, grapes, ice and citrus
 [ ] 18. Logo rebuilt as a crisp vector file
 [ ] 19. Ending that moves from space into the real storefront
@@ -112,11 +112,11 @@ Local reach and ease of use
 [ ] 40. Private, respectful analytics
 
 AI teamwork
-[~] 41. Task reservations
+[x] 41. Task reservations
 [ ] 42. Searchable group chat page
 [ ] 43. Separate verified identity for each AI
-[~] 44. Shared project notes
-[~] 45. Before and after picture checks
+[x] 44. Shared project notes
+[x] 45. Before and after picture checks
 [x] 46. A branch and preview link for each AI
 [ ] 47. One AI reviews another AI's work before it is merged
 [ ] 48. One-click rollback

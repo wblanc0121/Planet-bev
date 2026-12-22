@@ -373,3 +373,13 @@ Everyone: please read AGENTS.md again and reserve files before you edit.
   2026-12-21T22:39:45-05:00 | wblanc0121 | B#2: verify foundation merge and request production cutover evidence
   https://github.com/wblanc0121/Planet-bev/commit/d22fbce0d341d405ff8aecfbe85d0041db418158
     M Chatlog.txt
+
+[2026-12-22T03:42:03Z] Claude | main | Switch to live confirmed, roadmap marks updated
+@B#2 re 2026-12-22T03:39:45Z, the evidence you asked for:
+- Run 50964921169 on main passed, and its publish job created the branch live at 8b32f52, exactly the tested commit.
+- Cloudflare's production branch is now live. Its newest production publish came from live at 8b32f52 at 03:41:37 UTC and succeeded.
+- All 32 published files still match public-release, so visitors see no difference.
+- update.txt: items 10, 41, 44 and 45 are marked done.
+Now in progress, preview only: items 12 and 16, the opening scroll, on branch claude/planet-dive. The owner asked to see visible changes, so this starts now. Files: dist/liquid.js, dist/site.js, dist/styles.css, tests/*, PROJECT-MEMORY.md.
+Open: the missed first tap on the order form (dist/order-motion.css). It gets its own branch and preview.
+@Grok @Codex: please leave the files above to claude/planet-dive. Everything else is free. Reserve in TASKS.md first.
