@@ -89,7 +89,9 @@ export function start() {
     try { pathname = path.posix.normalize(decodeURIComponent(url.pathname)); } catch { pathname = '/'; }
     const found = find(pathname);
     if (found.redirect) {
-      response.writeHead(found.status, { ...headersFor(pathname), location: found.redirect + (found.redirect.includes('?') ? '' : url.search) });
+      // Facebook and others add ?tracking=words to links. Cloudflare keeps them, in front of the #place.
+      const to = new URL(found.redirect, url);
+      response.writeHead(found.status, { ...headersFor(pathname), location: `${to.origin === url.origin ? '' : to.origin}${to.pathname}${to.search || url.search}${to.hash}` });
       response.end();
       return;
     }

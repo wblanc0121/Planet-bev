@@ -7,37 +7,38 @@ const heading = ticket.querySelector('[data-heading]');
 const also = ticket.querySelector('[data-also]');
 const actions = ticket.querySelector('[data-actions]');
 const status = ticket.querySelector('[role=status]');
+const spoken = ticket.querySelector('[data-spoken]');
 const preview = ticket.querySelector('[data-preview]');
+const hint = ticket.querySelector('[data-hint]');
 const email = ticket.querySelector('[data-email]');
 const chat = ticket.querySelector('[data-chat]');
 const address = email.getAttribute('href').replace(/^mailto:/, '').split('?')[0];
 let message = '';
+let summary = '';
 let revision = 0;
+let shown = '';
 
-const many = (n, one, several = `${one}s`) => `${n} ${n === 1 ? one : several}`;
-
-function lines(result) {
-  const { beer, wine, spirits } = result;
-  const beerWords = beer.packSize === 24
-    ? `${beer.packs === 1 ? 'case' : 'cases'} of beer (24 cans or bottles each)`
-    : `${beer.packs === 1 ? 'six-pack' : 'six-packs'} of beer`;
-  return [
-    [beer.packs, beerWords],
-    [wine, `${wine === 1 ? 'bottle' : 'bottles'} of wine (750 ml)`],
-    [spirits, `${spirits === 1 ? 'bottle' : 'bottles'} of spirits (750 ml)`],
-  ];
-}
+const answers = () => new URLSearchParams(new FormData(form)).toString();
+const word = (n, one) => n === 1 ? one : `${one}s`;
+const many = (n, one) => `${n} ${word(n, one)}`;
+const lines = ({ beer, wine, spirits }) => [
+  [beer.cases, `${word(beer.cases, 'case')} of beer (24 cans or bottles${beer.cases === 1 ? '' : ' each'})`],
+  [beer.sixPacks, `${word(beer.sixPacks, 'six-pack')} of beer`],
+  [wine, `${word(wine, 'bottle')} of wine (750 ml)`],
+  [spirits, `${word(spirits, 'bottle')} of spirits (750 ml)`],
+].filter(([count]) => count);
 
 function render() {
   revision++;
+  shown = answers();
   preview.hidden = true;
   const data = new FormData(form);
   const result = plan(Object.fromEntries(data));
-  list.hidden = also.hidden = actions.hidden = !result;
+  list.hidden = also.hidden = actions.hidden = hint.hidden = !result;
   if (!result) {
-    message = '';
+    message = summary = '';
     heading.textContent = 'Your party list';
-    status.textContent = 'Enter 1 to 1000 guests and 1 to 12 hours to see the list.';
+    status.textContent = 'Enter 1 to 1000 guests and 1 to 8 hours to see the list. For a longer party, use Custom order at the top of the page.';
     return;
   }
   status.textContent = '';
@@ -54,7 +55,12 @@ function render() {
     item.append(number, ' ', text);
     return item;
   }));
-  also.textContent = `Rounded up to whole packs and bottles. Also plan for ${result.ice} lb of ice, ${many(result.mixers, 'liter')} of mixers, and plenty of water and soft drinks.`;
+  summary = `${heading.textContent}: ${items.map(([count, words]) => `${count} ${words}`).join(', ')}.`;
+  also.textContent = [
+    'An estimate, rounded up to whole packs and bottles.',
+    result.drinks <= 5 && 'For so few drinks, any one of these is plenty.',
+    `Also plan for ${result.ice} lb of ice, ${many(result.mixers, 'liter')} of mixers, and plenty of water and soft drinks.`,
+  ].filter(Boolean).join(' ');
 
   const notes = data.get('notes').trim();
   message = [
@@ -87,7 +93,11 @@ function copy(done, failed) {
 }
 
 form.addEventListener('input', render);
-form.addEventListener('change', render);
+form.addEventListener('change', () => {
+  render();
+  // Screen readers hear the new list once a choice is made, not at every key.
+  if (spoken.textContent !== summary) spoken.textContent = summary;
+});
 form.addEventListener('submit', event => event.preventDefault());
 email.addEventListener('click', () => {
   if (email.dataset.long) copy('This list is long, so we copied it. Paste it into the email.', 'This list is long. Copy it below and paste it into the email.');
@@ -102,3 +112,5 @@ if ([...form.elements.pickup.options].some(option => option.value === wanted)) f
 form.hidden = ticket.hidden = false;
 document.querySelector('[data-fallback]')?.remove();
 render();
+// After Back, browsers put the earlier answers in the form later, and without saying so.
+window.addEventListener('pageshow', () => { if (answers() !== shown) render(); });

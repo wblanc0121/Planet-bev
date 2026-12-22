@@ -10,6 +10,7 @@ const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const added = pages.filter(page => page !== '/');
 const LIVE = 'https://planet-beverage.pages.dev';
 const widths = [[360, 640], [390, 844], [820, 1180], [1440, 900]];
+const POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 const channel = v => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
 const light = rgb => rgb.reduce((sum, v, i) => sum + channel(v) * [.2126, .7152, .0722][i], 0);
@@ -19,7 +20,7 @@ const contrast = (color, behind) => {
 };
 
 test('the expected pages are there', () => {
-  expect(added).toEqual(['/party/', '/privacy/', '/stores/hiller-road/', '/stores/walton-4289/', '/stores/walton-4290/']);
+  expect(added).toEqual(expect.arrayContaining(['/party/', '/privacy/', '/stores/hiller-road/', '/stores/walton-4289/', '/stores/walton-4290/']));
 });
 
 for (const address of added) {
@@ -39,6 +40,23 @@ for (const address of added) {
           return await image.decode().then(() => '', () => image.getAttribute('src'));
         }))).filter(Boolean));
         expect(damaged).toEqual([]);
+      }
+    });
+
+    test('has room for large text and for zooming in', async ({ page }) => {
+      await page.goto(address);
+      for (const [width, size] of [[320, 24], [320, 32], [390, 32], [195, 16]]) {
+        await page.setViewportSize({ width, height: 700 });
+        const past = await page.evaluate(px => {
+          document.documentElement.style.fontSize = `${px}px`;
+          const words = [...document.querySelectorAll('main *')].filter(el => [...el.childNodes].some(node => node.nodeType === 3 && node.data.trim())).map(el => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return Math.round(range.getBoundingClientRect().right - (el.closest('.ticket') || document.documentElement).getBoundingClientRect().right);
+          });
+          return Math.max(document.documentElement.scrollWidth - innerWidth, ...words);   // clipped words do not scroll, so measure them too
+        }, size);
+        expect(past, `past the edge at ${width}px with ${size}px text`).toBeLessThanOrEqual(0);
       }
     });
 
@@ -69,13 +87,19 @@ for (const address of [...added, '/nowhere']) {
         const el = document.activeElement;
         if (!el || el === document.body || el.dataset.seen) return null;
         el.dataset.seen = '1';
-        const shown = getComputedStyle(el.matches('.chips input') ? el.nextElementSibling : el);
-        return { name: (el.textContent || el.name || el.tagName).trim().slice(0, 40), color: shown.outlineColor, style: shown.outlineStyle, paper: !!el.closest('.ticket') };
+        const ringed = el.matches('.chips input') ? el.nextElementSibling : el;
+        const shown = getComputedStyle(ringed), box = ringed.getBoundingClientRect(), reach = parseFloat(shown.outlineOffset) + parseFloat(shown.outlineWidth);
+        let cut = false;
+        for (let around = ringed.parentElement; around; around = around.parentElement) {
+          const edge = around.getBoundingClientRect();
+          if (getComputedStyle(around).overflowX !== 'visible') cut ||= box.left - reach < edge.left || box.right + reach > edge.right;
+        }
+        return { name: (el.textContent || el.name || el.tagName).trim().slice(0, 40), color: shown.outlineColor, style: shown.outlineStyle, paper: !!el.closest('.ticket'), cut };
       });
       if (!ring) break;
       stops++;
       const ratio = contrast(ring.color, ring.paper ? [243, 222, 191] : [16, 13, 11]);   // the ticket's paper, or the night
-      if (ring.style === 'none' || ratio < 3) faint.push(`${ring.name}: ${ratio.toFixed(1)}`);
+      if (ring.style === 'none' || ring.cut || ratio < 3) faint.push(`${ring.name}: ${ring.cut ? 'cut off' : ratio.toFixed(1)}`);
     }
     expect(stops).toBeGreaterThan(3);
     expect(faint).toEqual([]);
@@ -126,6 +150,27 @@ test('store pages agree with the home page', () => {
   }
 });
 
+// A wrong number here would send a customer to the wrong shop, so compare every place that repeats one.
+test('phone numbers, shop names and pickup choices match the home page', () => {
+  const home = read('index.html');
+  const pickups = html => [...html.match(/<select name="pickup">([\s\S]*?)<\/select>/)[1].matchAll(/<option value="([^"]*)">([^<]*)</g)].map(([, value, words]) => [value, words]);
+  const phone = home.match(/href="tel:([^"]+)"/)[1];
+  const printed = home.match(/\(\d{3}\) \d{3}-\d{4}/)[0];
+  expect(phone).toBe(`+1${printed.replace(/\D/g, '')}`);
+  expect(pickups(read('party/index.html'))).toEqual(pickups(home));
+  for (const [slug, value, number] of [['hiller-road', 'hiller', '2065'], ['walton-4289', 'walton-4289', '4289'], ['walton-4290', 'walton-4290', '4290']]) {
+    const html = read(`stores/${slug}/index.html`);
+    expect(html, slug).toContain(`<h1><span class="number">${number}</span>`);
+    expect(html, slug).toContain(`href="/party/?pickup=${value}"`);
+    expect(html.match(/also say which shop: ([^.]+)\./)[1], slug).toBe(value === 'hiller' ? 'Hiller Road' : `${number} W Walton`);
+  }
+  for (const address of added) {
+    const html = read(`${address}index.html`);
+    for (const [, link] of html.matchAll(/href="tel:([^"]*)"/g)) expect(link, address).toBe(phone);
+    for (const [words] of html.matchAll(/\(\d{3}\) \d{3}-\d{4}/g)) expect(words, address).toBe(printed);
+  }
+});
+
 test('a store\'s email request names that store', async ({ page }) => {
   for (const [slug, pickup] of [['hiller-road', '2065 Hiller Rd'], ['walton-4289', '4289 W Walton Blvd'], ['walton-4290', '4290 W Walton Blvd']]) {
     await page.goto(`/stores/${slug}/`);
@@ -138,8 +183,7 @@ test('a store\'s email request names that store', async ({ page }) => {
 test('every page gets the security headers', async ({ request }) => {
   for (const address of [...pages, '/site.js', '/assets/favicon.png']) {
     const headers = (await request.get(address)).headers();
-    expect(headers['content-security-policy'], address).toContain("script-src 'self'");
-    expect(headers['content-security-policy'], address).toContain("frame-ancestors 'none'");
+    expect(headers['content-security-policy'], address).toBe(POLICY);
     expect(headers['x-content-type-options'], address).toBe('nosniff');
     expect(headers['referrer-policy'], address).toBe('strict-origin-when-cross-origin');
     expect(headers['strict-transport-security'], address).toContain('max-age=');
@@ -158,8 +202,11 @@ test.describe('the home page under the security policy', () => {
     await page.getByRole('button', { name: 'Find my pour' }).click();
     await page.getByRole('dialog').getByLabel('Drink').selectOption('Wine');
     await page.getByRole('link', { name: 'Add to pickup request' }).click();
-    await page.locator('#custom-order').scrollIntoViewIfNeeded();
-    if (await page.locator('[data-stage]').count()) await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/);   // the pour scene
+    // The link's smooth scroll may still be moving, so go there until the pour scene starts.
+    await expect(async () => {
+      await page.locator('#custom-order').evaluate(section => section.scrollIntoView({ behavior: 'instant' }));
+      if (await page.locator('[data-stage]').count()) await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
     await page.locator('[data-order-form]').getByRole('button', { name: 'Email request' }).click();
     expect(await opened(page)).toMatch(/^mailto:planetbeverage@yahoo\.com\?/);
     await page.mouse.wheel(0, 100_000);
@@ -194,6 +241,9 @@ test('search engines can find every page', async ({ request }) => {
 test('short links for signs and messages work', async ({ request }) => {
   const expected = {
     '/order': '/#pickup-request',
+    '/order?fbclid=x': '/?fbclid=x#pickup-request',   // as Facebook sends people
+    '/stores': '/#visit',
+    '/stores/': '/#visit',
     '/hiller': '/stores/hiller-road/',
     '/4289': '/stores/walton-4289/',
     '/4290': '/stores/walton-4290/',

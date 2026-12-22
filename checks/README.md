@@ -12,6 +12,10 @@ npm ci
 npx playwright test
 ```
 
+A new page needs only its `index.html` and a line in `sitemap.xml`; the checks find it by themselves.
+Store facts on the new pages are compared with the home page, so change them in both places.
+`health.spec.mjs` tests the live check described below.
+
 The home page is opened once under the security policy. That check looks for `.has-liquid`,
 `[data-stage].has-scene` (skipped if there is no stage), the "Find my pour" button and the "Email request" button; if you rename any of them,
 update `pages.spec.mjs` in the same change.

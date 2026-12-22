@@ -39,12 +39,13 @@
         <!--email_off--><a class="pill pill-ink" href="mailto:planetbeverage@yahoo.com?subject=Party%20order%20%7C%20Planet%20Beverage&amp;body=Hi%20Planet%20Beverage!%20Could%20you%20help%20me%20with%20a%20party%20order%3F%0D%0A">Email the shop</a><!--/email_off-->
         <a class="pill" href="https://m.me/planetbeveragewb">Use Messenger</a>
       </div>
+      <p class="fine">No mail app? Write to <!--email_off-->planetbeverage@yahoo.com<!--/email_off-->.</p>
     </div>
     <div class="party">
       <form data-party-form hidden class="ticket">
         <div class="pair">
           <label class="field">Guests who drink<input type="number" name="guests" min="1" max="1000" step="1" value="30" inputmode="numeric"></label>
-          <label class="field">Hours<input type="number" name="hours" min="1" max="12" step="1" value="4" inputmode="numeric"></label>
+          <label class="field">Hours<input type="number" name="hours" min="1" max="8" step="1" value="4" inputmode="numeric"></label>
         </div>
         <fieldset>
           <legend>How thirsty is the crowd?</legend>
@@ -75,22 +76,31 @@
         <h2 id="list-title" data-heading>Your party list</h2>
         <ul class="list" data-list></ul>
         <p class="also" data-also></p>
+        <p class="sr" aria-live="polite" data-spoken></p>
         <div class="actions" data-actions>
           <!--email_off--><a class="pill pill-ink" data-email href="mailto:planetbeverage@yahoo.com?subject=Party%20order%20%7C%20Planet%20Beverage&amp;body=Hi%20Planet%20Beverage!%20Could%20you%20help%20me%20with%20a%20party%20order%3F%0D%0A">Email this list</a><!--/email_off-->
-          <a class="pill" data-chat href="https://m.me/planetbeveragewb" target="_blank" rel="noopener noreferrer">Send with Messenger</a>
+          <a class="pill" data-chat href="https://m.me/planetbeveragewb" target="_blank" rel="noopener noreferrer">Use Messenger</a>
           <button class="pill" type="button" data-copy>Copy</button>
         </div>
         <p role="status"></p>
         <textarea class="copy-box" rows="8" readonly data-preview aria-label="Your list" hidden></textarea>
-        <p class="fine">With Messenger, your list is copied for you: paste it into the chat. The shop confirms price, stock, and pickup.</p>
+        <p class="fine" data-hint>With Messenger, your list is copied for you: paste it into the chat. No mail app? Copy the list and email it to <!--email_off-->planetbeverage@yahoo.com<!--/email_off-->. The shop confirms price, stock, and pickup.</p>
       </section>
     </div>
     <details class="how">
       <summary>How the amounts are worked out</summary>
       <ul>
-        <li>Drinks per guest: easygoing is 1 in the first hour, then ½ an hour. Steady is 2, then 1 an hour. Lively is 2, then 1½.</li>
+        <li>Drinks per guest: easygoing is 1 in the first hour and ½ in each hour after. Steady is 2, then 1. Lively is 2, then 1½.</li>
         <li>One drink is a 12 oz beer, 5 oz of wine or 1.5 oz of spirits. A 750 ml bottle holds about 5 glasses of wine or 16 mixed drinks.</li>
-        <li>Allow 1 lb of ice per guest and about 5 oz of mixer per mixed drink.</li>
+        <li>Beer is counted in cases of 24, plus six-packs when 12 or fewer are left over. Everything is rounded up.</li>
+        <li>Allow 1 lb of ice per guest who drinks and about 5 oz of mixer per mixed drink.</li>
+      </ul>
+      <p>Out of every 100 drinks:</p>
+      <ul data-split>
+        <li>A bit of everything: 50 beer, 25 wine, 25 spirits</li>
+        <li>Mostly beer: 70 beer, 15 wine, 15 spirits</li>
+        <li>Wine night: 20 beer, 65 wine, 15 spirits</li>
+        <li>Cocktails: 20 beer, 20 wine, 60 spirits</li>
       </ul>
       <p>These are planning estimates. You must be 21 or older to buy or drink alcohol. Offer drinks without alcohol and arrange safe rides home.</p>
     </details>

@@ -2,10 +2,10 @@
 
 python3 .github/health.py [--site URL] [--ref COMMIT] [--wait SECONDS]
 
-Compares every published file with the branch "live", then checks the security headers and the
-"not found" page. Exit code 0: all good. 1: customers see something else. 2: could not check.
+Compares every published file with the branch "live", then checks the security headers, the short
+links and the "not found" page. Exit code 0: all good. 1: customers see something else. 2: could not check.
 """
-import argparse, hashlib, subprocess, sys, time, urllib.error, urllib.request
+import argparse, hashlib, http.client, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 LIVE = 'https://planet-beverage.pages.dev'
 NOT_SERVED = {'_headers', '_redirects'}   # Cloudflare reads these and does not publish them.
@@ -15,10 +15,16 @@ def git(*args):
     return subprocess.run(['git', *args], capture_output=True, check=True).stdout
 
 
-def fetch(url):
+class Stay(urllib.request.HTTPRedirectHandler):
+    """Report where a link leads instead of going there."""
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def fetch(url, *handlers):
     request = urllib.request.Request(url, headers={'User-Agent': 'planet-beverage-health-check', 'Cache-Control': 'no-cache'})
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.build_opener(*handlers).open(request, timeout=30) as response:
             return response.status, response.headers, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.headers, error.read()
@@ -49,15 +55,22 @@ def site_headers(ref):
     return promised
 
 
+def short_links(ref):
+    """(from, to, status) for each line of _redirects."""
+    for line in git('show', f'{ref}:dist/_redirects').decode().splitlines():
+        if line.strip() and not line.lstrip().startswith('#'):
+            source, target, status = (line.split() + ['302'])[:3]
+            yield source, target, int(status)
+
+
 def check(site, ref):
     problems = []
     files = [name for name in git('ls-tree', '-r', '--name-only', ref, 'dist').decode().splitlines()]
     if not files:
         raise RuntimeError(f'{ref} has no dist folder')
-    for name in files:
+    served = [name for name in files if name[len('dist/'):] not in NOT_SERVED]
+    for name in served:
         path = name[len('dist/'):]
-        if path in NOT_SERVED:
-            continue
         status, _, body = fetch(site + address(path))
         wanted = git('show', f'{ref}:{name}')
         expected_status = 404 if path == '404.html' and status == 404 else 200
@@ -76,7 +89,13 @@ def check(site, ref):
         status, _, _ = fetch(site + '/health-check/no-such-page')
         if status != 404:
             problems.append(f'a missing page answers {status} instead of 404')
-    return len(files), problems
+    if 'dist/_redirects' in files:
+        for source, target, wanted in short_links(ref):
+            status, headers, _ = fetch(site + source, Stay)
+            leads = urllib.parse.urljoin(site + source, headers.get('Location', ''))
+            if status != wanted or leads != urllib.parse.urljoin(site + source, target):
+                problems.append(f'the short link {source} does not lead to {target}')
+    return len(served), problems
 
 
 def main(args=None):
@@ -89,7 +108,7 @@ def main(args=None):
     while True:
         try:
             count, problems = check(options.site.rstrip('/'), options.ref)
-        except (OSError, subprocess.CalledProcessError, RuntimeError) as error:
+        except (OSError, http.client.HTTPException, subprocess.CalledProcessError, RuntimeError) as error:
             count, problems = 0, [str(error)]
         if not problems or time.monotonic() >= deadline:
             break
@@ -99,7 +118,7 @@ def main(args=None):
         print(f'❌ {options.site} {title} ({options.ref}):')
         print(*(f'- {problem}' for problem in problems), sep='\n')
         return 1 if count else 2
-    print(f'✅ All {count} files on {options.site} match {options.ref}, with their headers.')
+    print(f'✅ All {count} files on {options.site} match {options.ref}, with their headers and short links.')
     return 0
 
 

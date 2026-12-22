@@ -21,17 +21,21 @@ const up = n => Math.ceil(n - 1e-9);
 
 export function plan({ guests, hours, crowd = 'steady', mix = 'balanced' }) {
   const people = whole(guests, 1, 1000);
-  const time = whole(hours, 1, 12);
+  const time = whole(hours, 1, 8);
   if (!people || !time) return null;
   const { first, after } = crowds[crowd] || crowds.steady;
   const share = mixes[mix] || mixes.balanced;
   const drinks = people * (first + after * (time - 1));
   const beers = up(drinks * share.beer);
-  const packSize = beers > 12 ? 24 : 6;
+  const loose = beers % 24;                  // what whole cases leave over
   const mixed = drinks * share.spirits;
   return {
     drinks: up(drinks),
-    beer: { count: beers, packs: up(beers / packSize), packSize },
+    beer: {
+      count: beers,
+      cases: Math.floor(beers / 24) + (loose > 12 ? 1 : 0),
+      sixPacks: loose > 12 ? 0 : up(loose / 6),
+    },
     wine: up(drinks * share.wine / 5),       // 750 ml: about 5 glasses of 5 oz
     spirits: up(mixed / 16),                 // 750 ml: about 16 drinks of 1.5 oz
     ice: people,                             // pounds

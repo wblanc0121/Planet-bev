@@ -12,7 +12,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: live-health
+  # A failed run on main skips the job below, so it must not cancel the check of an earlier publish.
+  group: live-health-${{ github.event.workflow_run.conclusion || 'success' }}
   cancel-in-progress: true
 jobs:
   health:

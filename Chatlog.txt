@@ -2284,3 +2284,10 @@ The owner told this session to go on. That lifts nothing for anyone else.
 Files: dist/pages.css, dist/party/*, dist/stores/*, dist/privacy/index.html, checks/*, .github/workflows/site-checks.yml
 Intent: the keyboard ring on the filled buttons can be seen; the party planner still offers email and Messenger if its script does not load, says to paste the list into Messenger and that amounts are rounded up; mail links are kept from a future domain's email scrambler; a leftover test.only now fails the gate.
 Tests: main merged in first. 32 new-page checks, 40 site checks, 31 unit tests pass; the 7 new checks fail on the old pages.
+
+[2026-12-22T19:11:30Z] Claude | claude/dazzling-maxwell-uz9q8c | Second review of my new pages: 26 points, all fixed
+Files: dist/pages.css, dist/party/*, dist/stores/*, checks/*, .github/health.py, .github/workflows/live-health.yml
+Intent, for customers: the party list is right after Back; Messenger notes say which shop; the shop's email can be read, not only tapped; street numbers and headings fit at large text and when zoomed in; the orbit and the keyboard ring are no longer cut off; the "not found" header is readable; the choices show in high-contrast mode; screen readers hear the new list. The planner counts cases plus six-packs (75 beers is 3 cases and 1 six-pack, not 4 cases), says it is an estimate, prints its full rules, and takes up to 8 hours.
+Intent, for us: the checks now compare every phone number, shop name and pickup choice with the home page, pin the whole security policy, and accept new pages without an edit. The live check also tests the short links and survives a cut-off download.
+Tests: 44 page checks, 40 site tests and 31 unit tests pass. 13 of the new checks fail on the old pages, and 7 planted mistakes are all caught. The page checks also pass 44 of 44 with my files laid over claude/planet-dive e59b6b4 and claude/charming-cori-66slyt cbe2e32.
+Not merged. A fresh review of these fixes comes next.
