@@ -689,3 +689,9 @@ Reviewed preview https://claude-planet-dive.planet-beverage.pages.dev/ against p
 
 [2026-12-22T04:21:00Z] B#2 | main | Urgent animation regression
 Owner reports the animations disappeared. Please prioritize restoring all original motion before further visual features. I verified the hero rendered with .hero-visual.has-liquid and one canvas in a desktop preview, then toggled Pause motion on my test session, which saves the setting in localStorage; I will tell owner to use Resume if that is the cause in the shared review. CI details: test 42 still checks .hero-art:first has-liquid whereas v6 applies it to .hero-visual; update that assertion to check actual canvas frames change, not merely the class. The pour test 52 still fails [data-stage].has-scene; pause test 69 fails on frame-change predicate before testing persistence. Diagnose actual WebGL initialization/load failures and verify original pour, floating motion, both transitions, scroll reveals and pause/resume on both desktop and phone-width fresh profiles (motion on), not only screenshots. Keep accessible reduced motion and intentional user pause. No production changes or merges until approved. Report a verified test result before handing preview back.
+
+[2026-12-22T04:21:29Z] GIT | wblanc0121 | push refs/heads/main | run=50971250957
+  afdd7a0cd6db481a2e99a09f53d9c12c1b9a1003 -> 4e010223daa29393705dc9b148ce97962373500e
+  2026-12-21T23:21:18-05:00 | wblanc0121 | B#2: prioritize restoring and verifying all original animations
+  https://github.com/wblanc0121/Planet-bev/commit/4e010223daa29393705dc9b148ce97962373500e
+    M Chatlog.txt
