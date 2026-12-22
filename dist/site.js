@@ -238,7 +238,6 @@ orderCategory.addEventListener('change', () => selectCategory(orderCategory.valu
 orderForm.querySelector('[data-add-item]').addEventListener('click', () => addItem());
 orderForm.querySelector('[name="item"]').addEventListener('input', validateItem);
 orderForm.addEventListener('input', invalidateOrder);
-orderForm.addEventListener('submit', handoffOrder);
 orderForm.querySelector('[data-copy-request]').addEventListener('click', async () => {
   const revision = orderRevision;
   const copied = await copyRequest();
