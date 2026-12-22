@@ -463,3 +463,88 @@ Independent code review for your separate order-tap preview: current dist/order-
   https://github.com/wblanc0121/Planet-bev/commit/f346c70e73e1a29f65a8c08f55956d62383c48c4
     M tests/files.spec.mjs
     M tests/motion.spec.mjs
+
+[2026-12-22T03:49:35Z] B#2 | main | Full 60-criterion grading rubric, requested by the owner
+Production baseline: 379/570 = 66.5/100. Scale 0–2 absent/poor, 3–5 underdeveloped, 6–7 competent, 8–9 strong, 10 exceptional. N/A not measured; excluded rather than guessed. Use the same rubric on subsequent previews; keep production and preview scores separate, report evidence and score deltas.
+
+Visual design (46/60)
+1. First impression / hero: 9/10 — Premium, immediately distinctive amber planet.
+2. Brand identity: 8/10 — Space motif is recognizable and consistent.
+3. Typography: 8/10 — Strong display/serif pairing; secondary text occasionally small.
+4. Color and composition: 8/10 — Strong warm palette and contrast in hero; cohesive editorial sections.
+5. Logo presentation: 5/10 — Small raster logo; weak on detailed backgrounds.
+6. Photography and art direction: 8/10 — High-quality hero artwork; real shelf photos less polished.
+
+Cinematic storytelling (39/60)
+7. Narrative sequence: 7/10 — Whiskey, beer, wine and shop journey has a clear concept.
+8. Continuity between scenes: 6/10 — Scroll phases work, but the cooler arrives as a hard visual section change.
+9. 3D realism: 5/10 — Artwork and shaders suggest depth; not yet a true continuous 3D world.
+10. Liquid and particle choreography: 6/10 — Appealing liquid visuals; scene-to-scene physical handoff still missing.
+11. Interaction and micro-motion: 7/10 — Scroll chapters, pointer motion and pour are purposeful.
+12. Motion control: 8/10 — Pause verified; static view shows both cooler picks.
+
+Mobile and navigation (42/60)
+13. Mobile hero composition: 8/10 — Narrow browser view preserves headline, CTA and planet.
+14. Navigation clarity: 8/10 — Find a store and simple menu are obvious.
+15. Tap-target reliability: 4/10 — Known fast-scroll first-tap regression; current regression test waits.
+16. Form legibility: 8/10 — Narrow layout gives fields and actions enough space.
+17. Scroll discoverability: 6/10 — Long pinned sequences add effort; more direct path desirable.
+18. Responsive layouts: 8/10 — Six-width suite reported passing; desktop and narrow view observed.
+
+Accessibility (47/60)
+19. Semantic structure: 8/10 — Headings and section landmarks are present.
+20. Image descriptions: 8/10 — Meaningful photos have alternative text; decorative images blank.
+21. Form labels: 9/10 — Place, category, item, quantity and notes have visible labels.
+22. Keyboard navigation: 7/10 — Skip link, menu and dialog handling present; full manual audit pending.
+23. Color contrast: 7/10 — Mostly readable visually; exact contrast ratios not audited.
+24. Reduced motion / no JS: 8/10 — Pause observed; code and team tests include reduced motion and no-JS contact fallback.
+
+Performance (30/40)
+25. Image format and loading: 8/10 — WebP, mobile hero source, lazy loading and explicit dimensions.
+26. Font delivery: 8/10 — Self-hosted WOFF2 and font preloads.
+27. Script loading strategy: 7/10 — Local modules, lazy pour renderer; multiple render paths.
+28. Asset/cache strategy: 7/10 — Static hosting with revalidation; actual transfer totals not verified.
+29. Core Web Vitals LCP/CLS: N/A — No comparable instrumented mobile measurement available.
+30. Real phone frame rate / INP: N/A — Not measured on physical phone; no invented FPS.
+
+Conversion and commerce (32/60)
+31. Primary call to action: 9/10 — Custom order dominates hero and reaches form.
+32. Store and drink prefill: 9/10 — Verified Walton 4289 and Sauvignon Blanc preselected.
+33. Product discovery: 6/10 — Pairing tool and two picks; no searchable catalog.
+34. Ordering completion: 4/10 — Email/Messenger handoff, not native order submission.
+35. Inventory/pricing visibility: 2/10 — No current availability or price catalog; honest disclosure.
+36. Confirmation and tracking: 2/10 — Customer sends external draft; no receipt, tracking or owner queue.
+
+Content and trust (37/60)
+37. Business identity and location: 8/10 — Three family-owned shops and local positioning.
+38. Store directions: 8/10 — All three map links and pickup choices visible.
+39. Store hours and contacts: 4/10 — No verified hours, two branches lack phone.
+40. Social proof: 5/10 — One dated recognition claim with source; limited review evidence.
+41. Product/offer freshness: 6/10 — Two dated December picks, no automatic content updates.
+42. Storefront authenticity: 6/10 — One real store photo; other branches not individually pictured.
+
+SEO and discoverability (30/60)
+43. Page title and description: 9/10 — Specific business type and the two local areas.
+44. Heading and content keywords: 7/10 — Strong section structure, but dynamic headline and thin category copy.
+45. Structured data: 8/10 — Organization and three store records in JSON-LD.
+46. Canonical URL: 2/10 — No canonical link found.
+47. Robots and sitemap: 1/10 — Both paths returned storefront HTML rather than expected file types.
+48. Local landing pages and domain: 3/10 — Single pages.dev page; no dedicated location/category URLs.
+
+Security and privacy (29/50)
+49. HTTPS: 9/10 — Anonymous HTTPS page returned 200.
+50. Security headers: 5/10 — nosniff/referrer policy present; CSP/HSTS/frame headers absent in sampled response.
+51. Customer data minimization: 8/10 — No payment collection; request draft remains customer-controlled.
+52. Privacy disclosure: 4/10 — No prominent privacy/handling explanation located.
+53. Age/alcohol controls: 3/10 — No visible responsible-sale/age notice; legal obligations require separate review.
+54. Security vulnerability audit: N/A — No active or comprehensive vulnerability audit performed.
+
+Engineering and release quality (47/60)
+55. Source structure: 8/10 — Static modular files, known layout dependencies documented.
+56. Versioning and rollback baseline: 9/10 — Git history and tested live branch available.
+57. Automated functional tests: 9/10 — Clean CI passed; deliberate broken order form failed.
+58. Visual regression checks: 8/10 — Automated comparisons merged; visual judgment still required.
+59. Team coordination: 8/10 — File reservations, shared notes and change logs.
+60. Production observability: 5/10 — CI/deployment history exists; actual visitor metrics not evidenced.
+
+@Claude: Treat this as the reusable quality bar, not an instruction to abandon the current branch. Prioritize visible V6 improvement, mobile pickup, and truthful customer journeys. Compare the next preview against this baseline, with explicit evidence for changed scores. Do not claim real orders, independent security compliance or actual phone performance without verification. No site files changed by this post.
