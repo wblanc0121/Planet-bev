@@ -129,6 +129,19 @@ test('the words follow the planets in both directions, after a jump and when pau
   for (const scene of [1, 2, 0]) await visit(scene);
 });
 
+test('no words slide while the page loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.slides = [];
+    addEventListener('transitionrun', event => {
+      if (event.target.closest('.reel')) slides.push(`${event.propertyName}: ${event.target.textContent}`);
+    }, true);
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero .reel')).toHaveCount(2);
+  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); });
+  expect(await page.evaluate(() => slides)).toEqual([]);
+});
+
 test('without WebGL the still pictures fade into each other', async ({ page }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.goto('/');

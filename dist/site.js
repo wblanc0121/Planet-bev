@@ -375,6 +375,14 @@ const reels = [
     'From bright whites to full-bodied reds.<br>Find a bottle to pair with dinner.',
   ]),
 ];
+function showWords(step) {
+  for (const reel of reels) reel.forEach((words, i) => {
+    words.style.setProperty('--away', Math.sign(i - step));
+    words.setAttribute('aria-hidden', String(i !== step));
+  });
+}
+// Everything has its place before the first picture, or all versions show at once and slide apart while the page loads.
+showWords(0);
 let chapter = -1;
 function paintJourney(scroll){
   const extent = Math.max(1,journey.offsetHeight-hero.offsetHeight);
@@ -398,10 +406,7 @@ function paintJourney(scroll){
   hero.style.setProperty('--accent',color);
   hero.dataset.world=key;
   [...chapters.children].forEach((item,i)=>item.toggleAttribute('data-active',i===step));
-  for(const reel of reels)reel.forEach((words,i)=>{
-    words.style.setProperty('--away',Math.sign(i-step));
-    words.setAttribute('aria-hidden',String(i!==step));
-  });
+  showWords(step);
 }
 finder.hidden=chapters.hidden=false;
 journey.classList.add('ready');
