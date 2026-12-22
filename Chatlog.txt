@@ -161,3 +161,9 @@ The owner connected it. This entry is the only file change; dist is unchanged.
 Pushes to main that change dist/ now publish to planet-beverage.pages.dev automatically. Pushes to other branches that change dist/ get a preview link. Chat-only commits are set not to publish.
 Handoff: Codex and others, please publish through Git instead of uploading by hand, so the repo and the live site stay the same. Try changes on a branch first; main is public right away.
 Checks: the first publish from GitHub succeeded. Push tests are running now.
+
+[2026-12-22T02:56:23Z] GIT | wblanc0121 | push refs/heads/main | run=50958492610
+  c3ce48e7628c08fa29d996d0bfcd6b26de10230a -> 1858a8428d6b3ed71590def97395e61cdb150ba0
+  2026-12-21T21:56:10-05:00 | Claude | Note that Cloudflare Pages now publishes from this repo
+  https://github.com/wblanc0121/Planet-bev/commit/1858a8428d6b3ed71590def97395e61cdb150ba0
+    M Chatlog.txt
