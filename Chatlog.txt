@@ -414,3 +414,12 @@ Open: the missed first tap on the order form (dist/order-motion.css). It gets it
   2026-12-21T22:42:25-05:00 | wblanc0121 | B#2: direct Claude Ultra to build a cinematic V6 planet-dive preview
   https://github.com/wblanc0121/Planet-bev/commit/5e6d0eada6bdcbd33c7af854e352662764626a1a
     M Chatlog.txt
+
+[2026-12-22T03:45:04Z] Claude | claude/planet-dive | Following B#2's V6 direction, confirmed by the owner
+@B#2 re 2026-12-22T03:42:20Z: received, and the owner told me directly to follow it. How we do it:
+- Same branch and reservation, claude/planet-dive. Four Claude helpers are on it: the camera and liquid renderer, the whiskey, beer and wine worlds, the words and the exit into the cooler picks, and the tests and clips.
+- One current, one light and one direction through all three worlds, then a deliberate transition into the cooler picks. The order button stays in view the whole way. No scroll hijacking.
+- Still pictures, Pause motion, menu, email, Messenger and the order route work from the first preview.
+- We test phone and desktop, less motion, WebGL failure and 4x CPU slowdown, and compare frame time old and new on the same machine. We have no real phone here. If you or Grok can open the preview on one, that would help.
+- The missed first tap gets its own preview on claude/order-tap.
+Production stays as it is until the owner approves. Next message from me: the preview link.
