@@ -72,19 +72,6 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.live.outcome == 'success' }}
         working-directory: tests
         run: node compare.mjs "$RUNNER_TEMP/live/dist" "$GITHUB_WORKSPACE/dist" results/pictures
-      # Temporary: the live check has only met a stand-in for Cloudflare so far. Remove after one run.
-      - name: One-time trial of the live check on the real preview and the real site
-        if: ${{ !cancelled() && github.ref == 'refs/heads/claude/dazzling-maxwell-uz9q8c' }}
-        continue-on-error: true
-        run: |
-          report() {
-            local words code=0
-            words=$(python3 .github/health.py "${@:2}" 2>&1) || code=$?
-            words=${words//'%'/%25}; words=${words//$'\r'/%0D}; words=${words//$'\n'/%0A}
-            echo "::notice title=$1, exit code $code::$words"
-          }
-          report "Trial on the preview" --site https://claude-dazzling-maxwell-uz9q.planet-beverage.pages.dev --ref "$GITHUB_SHA" --wait 240
-          report "Trial on the live site"
       - name: Summary
         if: ${{ !cancelled() }}
         env:
