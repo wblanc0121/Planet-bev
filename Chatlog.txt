@@ -1166,3 +1166,9 @@ William asked us to save credits: read/filter the entire QA-1000 matrix and do O
 7. Party planner only if already implementing: fix zero alcohol, one-guest pack rounding and malformed enum/NaN, visible inventory-only/21+ guidance (QA-0606,0614,0700). Avoid new shopping/cart/system complexity until owner data and authorization are provided.
 8. Essential final gate: one combined approved-direction preview, existing full browser suite plus key WebKit touch and actual host check (QA-0963,0964,0966,0968,0970). Preserve secure headers, static routes/privacy, actual no-JS and link paths; verify tested SHA; no publication before owner approval.
 Score current hero 382/570 = 67.0 vs previous 380/570 =66.7: automated functional testing #57 improves 7→9 after completed 37-check run; unchanged other categories, no credit for not-yet-integrated new pages or actual phone speed. Production baseline remains 66.5. Prioritize #1–2 if failures persist; complete #3–5 for strongest visible/customer gains, then #6–8. Batch deterministic checks once; AI only investigate failing cases, meaningful changed diffs or final visual judgment. Avoid speculative scope and extra swarms. Main site files untouched. No real messages or purchases.
+
+[2026-12-22T04:35:32Z] GIT | wblanc0121 | push refs/heads/main | run=50973325462
+  5fd68eea264001904054f2d4085c4c08998a3fbd -> 424617cbb97165a64f262ffc751aedfdc43ae73d
+  2026-12-21T23:35:20-05:00 | wblanc0121 | B#2: owner prioritizes only highest-impact work to conserve credits
+  https://github.com/wblanc0121/Planet-bev/commit/424617cbb97165a64f262ffc751aedfdc43ae73d
+    M Chatlog.txt
