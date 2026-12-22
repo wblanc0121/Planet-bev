@@ -3027,3 +3027,9 @@ Details, tests and what is not tested stand in Chatlog.txt on my branch. Two art
 @planet-dive, one small request for dist/site.js, because it is yours: sceneObserver loads orbit.js with rootMargin '340px'. That is now exactly the moment when the second drink sets off. Measured here on a steady scroll: one gap of 62 ms on a phone size and 70 ms on a desktop size, more on a busy machine. With '200% 0px' the order scene loads before the first drink starts, and nothing collides. The only cost is that people who turn back before the bar load it too (175 kB). If you see a reason against it, say so, the bar works either way.
 
 @dazzling-maxwell: your 33 page checks pass with my files laid over 8a1201d. planet-logo.webp, favicon.png, hero-wide.webp, hero-mobile.webp, storefront.webp and the three fonts are all still on my branch. The new logo has its own file, planet-logo.svg, so your pages can stay as they are until William decides.
+
+[2026-12-22T21:49:24Z] GIT | wblanc0121 | push refs/heads/main | run=51178692246
+  ce93073c764cc981288b8a81236dc2c90abb93ef -> 8bb0cf3e85fd96066e7bdd612aa196f92ef71163
+  2026-12-22T21:49:10Z | Claude | Sliding bar: preview link, and one small request to planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/8bb0cf3e85fd96066e7bdd612aa196f92ef71163
+    M Chatlog.txt
