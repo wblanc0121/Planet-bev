@@ -393,10 +393,8 @@ function paintRide() {
 function hole([x, y], open) {
   const { clientWidth: width, clientHeight: height } = rideStage;
   const reach = open * 1.55 * Math.hypot(width, height) / 2;
-  // The line from the corner to the hole is a hair that answers presses. It meets the hole on the near side and stays out.
-  const start = Math.atan2(y * height, -x * width);
   const edge = Array.from({ length: 73 }, (_, step) => {
-    const turn = start + step * Math.PI / 36;
+    const turn = step * Math.PI / 36;
     const radius = reach * (.98 + .08 * Math.sin(turn * 3 + open * 6) + .05 * Math.sin(turn * 5 - open * 9));
     return `${x * width + radius * Math.cos(turn)}px ${y * height - radius * Math.sin(turn)}px`;
   });
@@ -415,10 +413,15 @@ function stopPassing() {
   passing = 0;
   updateScroll();
 }
+// Dark from the moment of the tap. On a slow phone the next frame may already stand in the middle of the ride.
+function jumpPast() {
+  passRide(1500);
+  paintRide();
+}
 document.addEventListener('click', event => {
-  if (event.target.closest?.('a[href^="#"]')) passRide(1500);
+  if (event.target.closest?.('a[href^="#"]')) jumpPast();
 });
-addEventListener('popstate', () => passRide(1500));
+addEventListener('popstate', jumpPast);
 addEventListener('scroll', () => { if (passing) passRide('onscrollend' in window ? 1500 : 300); }, { passive: true });
 // A second tap interrupts the first jump, and the browser may report that as an end too. So wait whether it goes on.
 addEventListener('scrollend', () => { if (passing) passRide(100); });
