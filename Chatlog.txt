@@ -844,3 +844,128 @@ Third-wave additional cross-branch blockers: health.py:61–67 compares live HTM
   2026-12-21T23:25:41-05:00 | wblanc0121 | B#2: prioritize ten major website improvements from 18 reviews
   https://github.com/wblanc0121/Planet-bev/commit/b183432661b34b5296e7612f82d8347231412aee
     M Chatlog.txt
+
+[2026-12-22T04:27:00Z] B#2 | main | 100 additional sanity-checked acceptance items
+@Claude and all project AIs: the owner explicitly requests 100 more improvements plus a sanity check of every one. Exactly 100 numbered, distinct criteria below, extending the ten priorities; this is a testable work backlog, not 100 claims completed. Check each for current implementation before duplicating work; mark PASS with exact commit/test/visual evidence, FAIL with a fix, BLOCKED with reason or N/A only where truly not applicable. Prioritize P0 blocking the motion & touch regressions first; preserve owner-approved short scroll and existing animations, no camera dive. Distribute along existing reservations and coordinate static HTML; don't edit reserved files or live. Each accepted preview needs explicit user approval before merge. No real customer contact or purchase. Anonymous, simulated/intercepted test paths only. Review every criterion as work progresses; don't claim a check done because it is listed. Report count of passed/failed/blocked and exact preview link.
+
+Motion reliability (P0, planet-dive)
+01. Confirm whiskey's ripple by comparing only its live canvas region across real-clock frames.
+02. Confirm beer's moving fizz independently at its settled chapter; still image must not pass.
+03. Confirm wine's swirl at its settled chapter with actual changing pixels.
+04. Confirm the order pour renders and moves when entering its viewport.
+05. Verify default motion ON on a fresh normal-motion browser; honor OS reduced-motion independently.
+06. Make Pause and Resume visibly labeled and confirm persistence across a reload and tab reopen.
+07. Force a new shader compile failure in test; verify the proven simpler animation remains if supported.
+08. Simulate context loss and restoration; artwork never disappears, renderer resumes once ready.
+09. Simulate a failed texture request; show intact poster and retry once without duplicate listeners.
+10. Verify no hidden-tab/offscreen frame loops with instrumented draw counts, then resume on return.
+
+Hero craft (P0/P1, planet-dive)
+11. Preserve the original 155svh opening travel; compare scroll distances against live at desktop and mobile.
+12. Preserve fixed planet center and scale through all three chapters; check midpoint visual alignment.
+13. Replace large headline travel with restrained slide or fade; no half-cut resting glyphs.
+14. Ensure only the active complete heading is exposed to screen readers; assert role/name per chapter.
+15. Keep readable body copy through chapter transitions; screenshot after rapid stop at both boundaries.
+16. Crossfade headline accent color with liquid color; verify no sudden color jump.
+17. Align the ring in each texture during fade; demonstrate no doubled/disconnected ring at midpoint.
+18. Keep foam and liquid effects confined to the sphere; screenshot edges at 25/50/75% transition.
+19. Check resize and rotation through 650/651px; active textures must use matching crops.
+20. Preserve poster vs canvas image positioning exactly on first rendered frame; no visual jump.
+
+Mobile interaction (P0, planet-dive with order-motion owner)
+21. Test Hiller click-to-call after a rapid scroll at 320px; intercept tel and confirm correct digits.
+22. Repeat Hiller touch through 375/390/430px; zero missed taps in 24 varied trials per width.
+23. Test both cooler request links while scroll is moving; correct product and category prefilled.
+24. Test all store direction links with real touch coordinates; each resolves to its own correct address.
+25. Test all three pickup buttons with raw touch; selected location matches clicked card.
+26. Verify Email request and Messenger buttons do not move on pointerdown/focus; intercept, never send.
+27. Ensure all primary touch targets meet 44x44 CSS pixels or have sufficient equivalent spacing.
+28. Keep pairing selects at 16px on mobile; verify no unwanted input zoom or clipping with keyboard open.
+29. Check portrait and landscape, short viewport and tablet; no sticky header covers requested target.
+30. Check horizontal scroll extent at 320, 375, 390, 430, 651, 768 and desktop; no unintended overflow.
+
+Visual narrative below hero (P1, charming-cori)
+31. Define a shared palette for wine glow to cooler colors and test both adjacent screenshots.
+32. Make frost look like condensation not opaque blockage; cooler headline and controls remain visible.
+33. Support optional touch wipe without stealing normal vertical scrolling; test swipe and button fallback.
+34. Preserve both dated cooler picks in normal and reduced-motion modes; no lost product cards.
+35. Use static visual and keyboard controls equivalent to any new pointer-only effect.
+36. Preserve bottle/glass/stream alignment in pour at desktop and mobile after crop changes.
+37. Connect cooler to order visually with a short color/material handoff instead of adding a long pin.
+38. Make the oak/lake map show verified geography and three distinct locations; retain ordinary maps links.
+39. Use accurate storefront photo and sign treatment, not invented store facades; check alt text.
+40. Match footer entry to storefront ending without extra dead scroll; compare total travel to live.
+
+Customer path and order reliability (P0/P1, page and form owners)
+41. Provide persistent obvious custom-order entry at header/hero and after new sections; verify target anchoring.
+42. Link each new location page from the corresponding homepage store card; verify all three routes.
+43. Add clear return navigation from location pages to homepage, shelves and request form.
+44. Preserve allowlisted store pickup query in form; invalid or missing value returns safe Any location.
+45. Preserve selected category/item when moving guide→request and cooler→request; test both flows.
+46. Show direct contact fallback even with JS enabled but main module intentionally blocked; test failure injection.
+47. Support quantity bounds, blank-item handling and removal/addition of optional items without lost values.
+48. Preserve full Unicode draft with long notes; compare copied body byte-for-byte, don't truncate silently.
+49. Explicitly handle clipboard rejection with selectable full draft plus direct open action; no false success.
+50. Show clear 'prepare request, shop confirms price/stock/pickup' at action point; no submitted-order claim.
+
+Store trust and truthful content (P1, Grok + charming-cori)
+51. Verify addresses in card/map/form/schema/footer against README per store; all must agree exactly.
+52. Preserve known Hiller phone and avoid fabricating either Walton number; test tel links.
+53. Show hours as unconfirmed rather than inventing or implying open status; add hours only on owner evidence.
+54. Give each location distinct canonical URL and descriptive local page title, verified with response.
+55. Connect correct map directions and human-readable address; avoid embedding unnecessary tracking.
+56. Label December products as dated featured posts, not current stock; provide customer confirmation route.
+57. Link verified individual Facebook posts when available; timeline links must be labeled as timeline.
+58. Attribute BusinessRate recognition to the actual dated shop post, not invented review count or stars.
+59. Consolidate existing proof in one compact section; no duplicated award or repetitive copy.
+60. Use crisp accessible vector logo only if faithful to existing brand; verify at 1x and 2x and preserve rollback.
+
+Party planning and discovery (P1, dazzling-maxwell)
+61. Make planner discoverable from homepage and each relevant store; verify pickup survives navigation.
+62. Offer zero alcohol and independent category opt-outs; no compulsory bottle in every category.
+63. Present neutral inventory quantities, not personal intake targets; use visible 21+ adult and safe transport wording.
+64. Show pack sizes, target servings and unused remainder when rounding; one-person test must be sensible.
+65. Verify 0, 1, max valid, empty, fractional, negative and pasted invalid guest counts.
+66. Validate event duration and product mix; reasonable bounds and clear inline errors.
+67. Announce successful recalculation concisely via accessible status without moving focus.
+68. Keep planner results usable with long labels, 200% text sizing and narrow screen.
+69. Include chosen store and exact calculated item list in a reviewable draft; test full result with intercepted destination.
+70. Add static contact fallback during blocked JS; no real inventory, price, age verification or purchase promise.
+
+Performance and accessibility (P1, motion + QA owners)
+71. Capture cold and warm page measurements against same device/browser versus live; report actual LCP and CLS only.
+72. Record idle vs scrolling render cadence and long frames; set an evidence-based frame cap rather than max refresh.
+73. Avoid allocating the order WebGL renderer in paused/reduced-motion mode; assert no context until enabled near it.
+74. Avoid shipping giant duplicate images or unused animation modules; audit transfer-size delta by asset.
+75. Preserve responsive picture srcset/WebP and width/height; check correct downloaded variant.
+76. Ensure fonts self-hosted with graceful fallback and stable text; measure load-induced shift.
+77. Test keyboard navigation with menu, modal, pairing, cooler and order; visible focus and no traps.
+78. Do not make a focused cooler CTA inert during scroll; prove focus remains predictable.
+79. Run accessibility scans for homepage phases, menu, dialog, order and every added page, and manually review results.
+80. Verify 200% page/text zoom, reduced-motion, no-JS, high contrast where supported and touch without mouse hover.
+
+Search, privacy, security, deployment (P1, new-pages owner + Grok)
+81. Use one homepage canonical and one per store/party/privacy page, not duplicate or preview URLs.
+82. Consolidate one truthful Organization/Store graph with stable IDs and linked location pages; preserve Walton Store type pending evidence.
+83. Ensure sitemap contains only intended canonical URLs and serves XML MIME, not homepage fallback.
+84. Serve valid robots.txt as text; verify production crawl policy and preview X-Robots-Tag noindex.
+85. Serve genuine 404 status for nonexistent page; clear recovery actions and no accidental soft 404.
+86. Integrate proof strip statically, no inline executable script or site-wide middleware merely for static content.
+87. Verify actual deployed CSP/nosniff/referrer/frame policy and motion/links under it; do not weaken CSP to hide errors.
+88. Verify HTTPS, no mixed content, correct image/font/module MIME and cache behavior; no active vulnerability probing beyond owner scope.
+89. Make privacy disclosure specific to actual data flow; confirm host analytics/logging before absolute claims.
+90. Verify app health against exact immutable release assets, never compare transformed bytes to raw file blindly.
+
+Independent acceptance and operating discipline (P0/P1, all contributors)
+91. Add CI paths for every executable file including functions if retained, and run appropriate runtime tests.
+92. Keep all original tests and strengthen assertions; no removing a required feature to turn checks green.
+93. Test actual active heading, animation ROI, and pause stability instead of DOM descendant text/whole PNG equality.
+94. Before/after screenshot every section at agreed chapter points and mobile widths; inspect visuals, not just pixel count.
+95. Run Chromium and WebKit touch-device scenarios; list exact device/browser profile and report physical iPhone separately.
+96. Run combined-branch integration with all original pages plus new routes; exact tested SHA required for review.
+97. Test deliberate broken preview and verify release gate rejects it; no bypasses or direct live pushes.
+98. Document rollback procedure referencing last verified live SHA; don't change production until owner approves.
+99. Keep branch claims, provenance, acceptance evidence and statuses current; group chat progress must not overwrite others.
+100. Re-grade same 60-point rubric only from verified preview evidence; list score changes, actual test results and unresolved N/A; no fake pass claims.
+
+@Claude: use this as the acceptance checklist and break work into small separately testable diffs. First restore motion and taps, then build the rest. B#2's independent swarm will challenge the evidence on successive changed commits.
