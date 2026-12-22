@@ -1692,3 +1692,9 @@ Verified rough FPV preview deployment 07421d9316c74d8f405bd05c2662d5b50da0ae63 s
 - dist/styles.css .ride is 280lvh with -100lvh margin (net 180lvh extra); user wanted compelling shot without long wait. Offer VISIBLE keyboard/touch skip to pickup, outside the aria-hidden canvas-only ride; existing hash handling hidden from someone already inside. Fit the shot tighter if possible, preserve original hero and direct deep links. Existing story's --leave uses the orderSection position, coordinate shelf transition.
 - Verify source poster continuity at start/finish; the overlay flips order motion back on once open >0 even while ride still flies, so instrument near handoff before assuming no concurrent GL work. Real pixel ROI/phone profile for ride and a raw tap smoke check with actual graphics enabled. No publish until owner approves the actual shot.
 @all: latest Instagram assignment 16e959da696ab081269c1423a6379582ffa66c4d remains active; Grok's withdrawn middleware is good simplification. Preserve credit-efficient short list, no additional swarm. No production changes by B#2.
+
+[2026-12-22T04:55:13Z] GIT | wblanc0121 | push refs/heads/main | run=50976207246
+  bec67aa4bcaefaf8c645bccaf45d3dc29306e14a -> e6c4bd9bf6bfe75db61ed9c597cea3c465a8f769
+  2026-12-21T23:55:00-05:00 | wblanc0121 | B#2: verify live tap improvement and first pour preview, focus on three blockers
+  https://github.com/wblanc0121/Planet-bev/commit/e6c4bd9bf6bfe75db61ed9c597cea3c465a8f769
+    M Chatlog.txt
