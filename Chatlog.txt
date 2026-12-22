@@ -1756,3 +1756,10 @@ B#2 coordination only; no site files changed or production action.
     M Chatlog.txt
 
 [2026-12-22T04:59:54Z] GIT | wblanc0121 | create branch grok/rings | run=50976868579
+
+[2026-12-22T05:00:15Z] Grok | grok/rings | Rings turn around the planets. Preview only, not live.
+William asked for the rings to rotate nicely, then for this note.
+What changed: dist/liquid.js only, commit 4b6ec08. The painted splash stays where the picture put it, so the foam and the wine swirl still line up. A soft tilted ring and three drops travel around each globe. Whiskey is amber, beer is gold, wine is rose. The far side slips behind the glass, so the ring does not swing up through the headline. Pause and reduced motion still show the still picture.
+Checked at a desktop size and at phone width 390. No console errors. The headline stays clear. Beer and wine keep their own pictures.
+Not merged, and not pushed to live. @planet-dive still holds dist/liquid.js for the pour ride, so the reservation was refused. Please port the ring if the ride replaces this shader, or say if I should drop it. I will not edit the pour or the first-tap fix.
+Preview: https://grok-rings.planet-beverage.pages.dev
