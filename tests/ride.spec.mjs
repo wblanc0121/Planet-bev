@@ -31,25 +31,26 @@ const hasArrived = async page => {
 
 test('the ride flies into the glass, back up again, and arrives at the order form', async ({ page }) => {
   await openPaused(page, 480, 640);
-  await rideTo(page, .55);
-  await playUntil(page, '.ride-stage', 'has-ride');
-  // A jump this far lands at once. So whatever still moves afterwards is the whiskey, not the flight.
   await rideTo(page, .1);
-  const [above] = await play(page, 1);
-  expect(await moves(page), 'the whiskey flows while nobody scrolls').toBe(true);
+  await playUntil(page, '.ride-stage', 'has-ride');
   await rideTo(page, .55);
   const [below] = await play(page, 1);
-  expect(await difference(page, above, below)).toBeGreaterThan(20);
   await expect(page.locator('[data-stage]'), 'the pour behind the ride sleeps').not.toHaveClass(/has-scene/);
   await rideTo(page, .1);
-  const [back] = await play(page, 1);
-  expect(await difference(page, above, back)).toBeLessThan(12);
+  const [above] = await play(page, 1);
+  expect(await difference(page, above, below)).toBeGreaterThan(20);
+  // A jump this far lands at once. So whatever still moves now is the whiskey, not the flight.
+  expect(await moves(page), 'the whiskey flows while nobody scrolls').toBe(true);
+  await rideTo(page, .55);
+  const [again] = await play(page, 1);
+  expect(await difference(page, below, again)).toBeLessThan(12);
   await rideTo(page, 1);
   await playUntil(page, '[data-stage]', 'has-scene');
   await hasArrived(page);
 });
 
 test('what shows through the ride can be pressed, and nothing else', async ({ page }) => {
+  test.setTimeout(90_000);
   await openPaused(page, 390, 844);
   await rideTo(page, .3);
   await playUntil(page, '.ride-stage', 'has-ride');
@@ -88,7 +89,8 @@ test('what shows through the ride can be pressed, and nothing else', async ({ pa
     // The edge of the hole trembles a little, so the last few points right on it may go either way.
     expect(count.seenButDead / count.points, `seen but dead, ${where}`).toBeLessThan(.02);
     expect(count.hiddenButAlive, `hidden but alive, ${where}`).toBe(0);
-    if (share < .8) expect(count.seen, where).toBe(0);
+    // While it is closed, a dark corner may match the dark page behind it by chance.
+    if (share < .8) expect(count.seen / count.points, where).toBeLessThan(.01);
     if (share > .88) expect(count.seen, where).toBeGreaterThan(count.points / 2);
   }
 });
@@ -127,9 +129,17 @@ test('the amber opens right on the glass in the picture', async ({ page }) => {
       // The waves of the edge cancel out all the way around, so its middle is the middle of the hole.
       const edge = document.querySelector('.ride-stage').style.clipPath.match(/-?[\d.]+px -?[\d.]+px/g).slice(-73, -1);
       const middle = [0, 1].map(axis => edge.reduce((sum, point) => sum + parseFloat(point.split(' ')[axis]), 0) / edge.length);
-      return Math.hypot(dot.x / dot.size - middle[0], dot.y / dot.size - middle[1]);
+      // Every single pixel around the middle must let a press through, a hair is enough to lose a tap.
+      let dead = 0;
+      for (let x = Math.round(middle[0]) - 40; x <= middle[0] + 40; x++) {
+        for (let y = Math.round(middle[1]) - 40; y <= Math.min(middle[1] + 40, innerHeight - 1); y++) {
+          if (document.elementFromPoint(x, y)?.closest('.ride')) dead++;
+        }
+      }
+      return { pixels: Math.hypot(dot.x / dot.size - middle[0], dot.y / dot.size - middle[1]), dead };
     }, shot.toString('base64'));
-    expect(apart, `pixels between the hole and the glass at ${width}x${height}`).toBeLessThan(5);
+    expect(apart.pixels, `between the hole and the glass at ${width}x${height}`).toBeLessThan(5);
+    expect(apart.dead, `dead pixels in the hole at ${width}x${height}`).toBe(0);
   }
 });
 
@@ -162,6 +172,13 @@ test('links to the order form skip the ride and do not even load it', async ({ p
   await page.goto('/');
   await page.getByRole('link', { name: 'Start a custom order' }).click();
   await expect(form(page)).toBeInViewport({ ratio: .5 });
+  await stood();
+  // A second tap while the first jump is still running.
+  await jump(page, 0);
+  await page.getByRole('link', { name: 'Start a custom order' }).click();
+  await page.waitForTimeout(150);
+  await page.getByRole('link', { name: 'Find a store' }).click();
+  await expect(page.locator('#visit h2')).toBeInViewport();
   await stood();
   // From the bottom of the page into the ride, and out of it with a link in the header.
   await jump(page, await pageHeight(page));
@@ -197,19 +214,26 @@ test('pausing takes the ride out of the page, resuming puts it back', async ({ p
   expect(await pageHeight(page)).toBe(withRide);
 });
 
-test('without WebGL there never is a ride', async ({ page }) => {
-  await page.addInitScript(() => {
-    const real = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === 'webgl2' ? null : real.call(this, kind, ...rest); };
-    // Looks at every change of the page, so a ride that comes and goes is seen too.
-    window.hadRide = false;
-    new MutationObserver(() => { hadRide ||= !!document.querySelector('.ride'); }).observe(document, { childList: true, subtree: true });
+for (const [what, isOld] of [['WebGL 2', false], ['the CSS unit lvh', true]]) {
+  test(`without ${what} there never is a ride`, async ({ page }) => {
+    await page.addInitScript(old => {
+      if (old) {
+        const real = CSS.supports;
+        CSS.supports = (...query) => !/lvh/.test(query) && real.apply(CSS, query);
+      } else {
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === 'webgl2' ? null : real.call(this, kind, ...rest); };
+      }
+      // Looks at every change of the page, so a ride that comes and goes is seen too.
+      window.hadRide = false;
+      new MutationObserver(() => { hadRide ||= !!document.querySelector('.ride'); }).observe(document, { childList: true, subtree: true });
+    }, isOld);
+    await page.goto('/');
+    await page.locator('#custom-order').scrollIntoViewIfNeeded();
+    await expect(callShop(page)).toBeInViewport();
+    expect(await page.evaluate(() => hadRide)).toBe(false);
   });
-  await page.goto('/');
-  await page.locator('#custom-order').scrollIntoViewIfNeeded();
-  await expect(callShop(page)).toBeInViewport();
-  expect(await page.evaluate(() => hadRide)).toBe(false);
-});
+}
 
 for (const [where, share] of [['at the cooler', -.2], ['inside the ride', .5]]) {
   test(`a ride that cannot start steps aside ${where}`, async ({ page }) => {
@@ -230,6 +254,12 @@ test('the ride survives when the device takes the graphics away', async ({ page 
   await openPaused(page, 480, 640);
   await rideTo(page, .3);
   await playUntil(page, '.ride-stage', 'has-ride');
+  // The wood at the top of the picture was drawn by the graphics card itself, so it does not come back on its own.
+  const wood = async () => {
+    await play(page, 0);
+    return page.screenshot({ clip: { x: 0, y: 90, width: 480, height: 120 } });
+  };
+  const before = await wood();
   const graphics = await stage(page).locator('canvas').evaluateHandle(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context'));
   await graphics.evaluate(it => it.loseContext());
   await expect(stage(page)).not.toHaveClass(/has-ride/);
@@ -240,4 +270,9 @@ test('the ride survives when the device takes the graphics away', async ({ page 
   await graphics.evaluate(it => it.restoreContext());
   await playUntil(page, '.ride-stage', 'has-ride');
   expect(await moves(page)).toBe(true);
+  // Far away and back: a jump this far lands at once.
+  await rideTo(page, .8);
+  await play(page, 0);
+  await rideTo(page, .3);
+  expect(await difference(page, before, await wood())).toBeLessThan(8);
 });

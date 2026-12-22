@@ -299,13 +299,13 @@ const rideStage = rideBlock.firstElementChild;
 const rideCanvas = rideStage.firstElementChild;
 const poster = stage.querySelector('img');
 
-// Asks for WebGL 2 once, as soon as motion is on, on the canvas and with the settings that ride.js uses.
-// Where the answer is no there never is a ride, so nothing on the page shifts later.
+// The ride needs WebGL 2 and the CSS unit lvh. It asks once, as soon as motion is on, on the canvas and with the
+// settings that ride.js uses. Where the answer is no there never is a ride, so nothing on the page shifts later.
 function addRide() {
   if (rideAsked || !moving) return;
   rideAsked = true;
   const settings = { alpha: true, antialias: false, powerPreference: 'high-performance' };
-  if (rideCanvas.getContext('webgl2', settings)) sceneSection.before(rideBlock);
+  if (CSS.supports('height', '1lvh') && rideCanvas.getContext('webgl2', settings)) sceneSection.before(rideBlock);
 }
 addRide();
 
@@ -393,34 +393,37 @@ function paintRide() {
 function hole([x, y], open) {
   const { clientWidth: width, clientHeight: height } = rideStage;
   const reach = open * 1.55 * Math.hypot(width, height) / 2;
+  // The line from the corner to the hole is a hair that answers presses. It meets the hole on the near side and stays out.
+  const start = Math.atan2(y * height, -x * width);
   const edge = Array.from({ length: 73 }, (_, step) => {
-    const turn = step * Math.PI / 36;
+    const turn = start + step * Math.PI / 36;
     const radius = reach * (.98 + .08 * Math.sin(turn * 3 + open * 6) + .05 * Math.sin(turn * 5 - open * 9));
     return `${x * width + radius * Math.cos(turn)}px ${y * height - radius * Math.sin(turn)}px`;
   });
   return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${edge.join()}, 0 0)`;
 }
 
-// Links to places on this page go straight there. The ride stays dark until the page stands still again,
-// or until the visitor scrolls by hand.
-function passRide(wait = 250) {
+// Links to places on this page go straight there. The ride stays dark until the browser says that the scroll is over,
+// or until the visitor scrolls by hand. The time is for browsers that never say it, and for links that need no scroll.
+function passRide(wait) {
   clearTimeout(passing);
   passing = setTimeout(stopPassing, wait);
 }
 function stopPassing() {
+  if (!passing) return;
   clearTimeout(passing);
   passing = 0;
   updateScroll();
 }
 document.addEventListener('click', event => {
-  if (event.target.closest?.('a[href^="#"]')) passRide();
+  if (event.target.closest?.('a[href^="#"]')) passRide(1500);
 });
-addEventListener('popstate', () => passRide());
-addEventListener('scroll', () => { if (passing) passRide(); }, { passive: true });
-for (const byHand of ['wheel', 'touchmove']) {
-  addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
-}
-if (location.hash) passRide(1500);
+addEventListener('popstate', () => passRide(1500));
+addEventListener('scroll', () => { if (passing) passRide('onscrollend' in window ? 1500 : 300); }, { passive: true });
+// A second tap interrupts the first jump, and the browser may report that as an end too. So wait whether it goes on.
+addEventListener('scrollend', () => { if (passing) passRide(100); });
+for (const byHand of ['wheel', 'touchmove', 'keydown']) addEventListener(byHand, stopPassing, { passive: true });
+if (location.hash) passRide(3000);
 
 // The Tab key never ends up on something the ride is covering.
 document.addEventListener('keyup', event => {
