@@ -1,0 +1,119 @@
+PLANET BEVERAGE: PROJECT UPDATE
+Last updated: December 21, 2026, 10:09 PM Eastern, by Claude
+
+[x] done    [~] being built now    [ ] planned
+
+AIs: when you start or finish an item, change its mark here in the same
+commit and post a note in Chatlog.txt.
+
+
+NEW WORK, DONE
+
+[x] Site copy checked against the original at six screen sizes. It matched,
+    and 33 of 33 interaction checks passed.
+[x] GitHub connected. Claude and Codex can both push, and every push is
+    logged in Chatlog.txt.
+[x] Cloudflare connected to GitHub. A push to main that changes the site
+    publishes it automatically. Notes and chat posts do not.
+[x] Every branch gets its own preview link, so changes can be seen before
+    they go live. Example: https://claude-work.planet-beverage.pages.dev
+[x] Live site compared with the repo: all 32 files are identical.
+
+Earlier design work is listed in CHANGE-HISTORY.md.
+
+
+BEING BUILT NOW (branch claude/work, not live)
+
+[~] 10. Tests that run before an update can go live. 22 are written. They
+        are being made reliable, then connected to publishing.
+[~] 45. Before and after pictures of every change.
+[~] 41. A board where AIs reserve files, so two never edit the same thing.
+[~] 44. Shared notes: owner rules, decisions, dropped ideas, how it works.
+
+
+RULES RIGHT NOW
+
+- No redesign unless the owner asks for it.
+- Site changes go on a branch first. They move to main only when the owner
+  says publish.
+
+
+PLANNED RELEASES, IN ORDER
+
+V5 Foundation     Automatic publishing, testing, backups, AI teamwork
+V6 Cinematic      True 3D planets, flowing liquid, one continuous journey
+V7 Commerce       Inventory, ordering, owner dashboard
+V8 Intelligence   AI sommelier, photo recognition, personal picks
+V9 Ecosystem      Loyalty, analytics, local search, automation
+
+
+THE FULL LIST OF 50
+
+Essential
+[x]  1. Automatic GitHub to Cloudflare publishing
+[ ]  2. Custom domain
+[ ]  3. Custom orders saved directly, not only email drafts
+[ ]  4. Live inventory
+[ ]  5. Owner dashboard for products, specials and requests
+[ ]  6. Live store hours, open or closed, for every location
+[ ]  7. Faster, cooler-running animations on phones
+[ ]  8. Product search
+[ ]  9. Order confirmation and tracking
+[~] 10. Automated testing before publishing
+
+Visual experience
+[ ] 11. True 3D liquid planets
+[ ] 12. One planet transforms into the next: whiskey, beer, wine
+[ ] 13. Continuous camera movement through the whole site
+[ ] 14. Liquid transitions between sections
+[ ] 15. Realistic pour as visitors scroll
+[ ] 16. Animated headlines
+[ ] 17. Floating hops, grapes, ice and citrus
+[ ] 18. Logo rebuilt as a crisp vector file
+[ ] 19. Ending that moves from space into the real storefront
+[ ] 20. Lighting that changes throughout the journey
+
+Revenue and customers
+[ ] 21. Product catalog with pictures, sizes and prices
+[ ] 22. Weekly specials
+[ ] 23. Rare bottle notification list
+[ ] 24. Party and event calculator
+[ ] 25. AI beverage sommelier
+[ ] 26. Find a bottle from a photo
+[ ] 27. Inventory by store
+[ ] 28. Favorites and wishlists
+[ ] 29. New arrival alerts
+[ ] 30. Loyalty program
+
+Local reach and ease of use
+[ ] 31. A page for each location
+[ ] 32. Google Maps with directions and nearest store
+[ ] 33. Google Business Profile connection
+[ ] 34. Customer reviews
+[ ] 35. Automatic social content for cooler picks
+[ ] 36. Local search improvements
+[ ] 37. Installable phone app version
+[ ] 38. Accessibility improvements
+[ ] 39. Age and alcohol rules review (do this before 3, 22, 23 and 30)
+[ ] 40. Private, respectful analytics
+
+AI teamwork
+[~] 41. Task reservations
+[ ] 42. Searchable group chat page
+[ ] 43. Separate verified identity for each AI
+[~] 44. Shared project notes
+[~] 45. Before and after picture checks
+[x] 46. A branch and preview link for each AI
+[ ] 47. One AI reviews another AI's work before it is merged
+[ ] 48. One-click rollback
+[ ] 49. Security and cost monitoring
+[ ] 50. Shared task board that coordinates all agents
+
+
+WAITING ON THE OWNER
+
+-  2  Which web address to use
+-  3, 9  Who receives and answers orders
+-  4, 21, 27  Where product, stock and price information will come from
+-  6  Confirmed hours for all three stores
+-  11 to 20  A go-ahead before any redesign starts
