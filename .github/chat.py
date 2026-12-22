@@ -12,7 +12,7 @@ def stamp():
 
 def describe(sha):
     info = git('show','-s','--format=%cI | %an | %s',sha)
-    changes = git('diff-tree','--root','--first-parent','-m','-r','--no-commit-id','--name-status','-M',sha)
+    changes = git('diff-tree','--root','--diff-merges=first-parent','-r','--no-commit-id','--name-status','-M',sha)
     return (f'  {clean(info)}\n  https://github.com/wblanc0121/Planet-bev/commit/{sha}\n'
             + ''.join('    '+clean(line)+'\n' for line in changes.splitlines()))
 
@@ -21,7 +21,7 @@ def record():
     event = os.environ['GITHUB_EVENT_NAME']
     key = 'run='+os.environ['GITHUB_RUN_ID']
     ref = clean(ev['ref'])
-    block = f"\n[{stamp()}] GIT | {clean(os.environ['GITHUB_ACTOR'])} | {event} {ev.get('ref_type','')} {ref} | {key}\n"
+    block = f"\n[{stamp()}] GIT | {clean(os.environ['GITHUB_ACTOR'])} | {event} {ev.get('ref_type','')+' ' if ev.get('ref_type') else ''}{ref} | {key}\n"
     if event == 'push':
         before, after = ev['before'], ev['after']
         block += f"  {before} -> {after}" + (' (forced)' if ev.get('forced') else '') + '\n'
