@@ -302,3 +302,59 @@ const sceneObserver = new IntersectionObserver(async entries => {
   }
 }, { rootMargin: '340px' });
 sceneObserver.observe(stage);
+
+// Style suggestions only. Inventory and prices are confirmed by the shop.
+const guide = {
+  spirits: ['Spirits', '#ffc28c', 'hero-wide', [
+    ['London dry gin','Juniper and citrus cut through the richness of smoked salmon. Try it with tonic and a twist of lemon.'],
+    ['Aged rum','Look for banana and vanilla notes. Grilled pineapple brings out the caramel in the rum.'],
+    ['Bourbon','Toasted oak and brown sugar play well with smoky ribs. Try a splash of water to soften the finish.']
+  ]],
+  beer: ['Craft beer','#ffdc75','beer-world',[
+    ['German pilsner','A snappy hop finish and lively bubbles refresh your palate between bites of fried perch.'],
+    ['Hazy IPA','Mango and peach aromas echo the sweetness of barbecue chicken. Look for a softer, low-bitterness IPA.'],
+    ['Oatmeal stout','A silky texture and roasted malt make a good match for a warm brownie or a slice of chocolate cake.']
+  ]],
+  wine: ['Wine','#ff9cae','wine-world',[
+    ['Sauvignon Blanc','Lime and fresh herb notes brighten a goat cheese salad. Serve chilled alongside a lemon vinaigrette.'],
+    ['Gamay','Look for a juicy, cherry-forward Beaujolais. Serve slightly cool with a Detroit-style pepperoni pizza.'],
+    ['Malbec','Dark plum and firm tannins balance the richness of grilled steak. Add chimichurri for a fresh herbal contrast.']
+  ]]
+};
+const pair = document.querySelector('#pair');
+const drink = pair.querySelector('#drink');
+const flavor = pair.querySelector('#flavor');
+const request = pair.querySelector('#request');
+const finder = hero.querySelector('.finder');
+const worldButtons = hero.querySelectorAll('[data-world]');
+const photo = hero.querySelector('picture img');
+const mobileSource = hero.querySelector('source');
+function recommend(){
+  const [name,color,,styles] = guide[drink.value];
+  const [style,notes] = styles[flavor.selectedIndex];
+  pair.querySelector('.result h3').textContent = style;
+  pair.querySelector('.result p').textContent = notes;
+  pair.style.setProperty('--accent',color);
+  pair.querySelector('.pair-photo').style.backgroundImage = 'url("./assets/'+(drink.value==='beer'?'craft-beer':drink.value)+'.webp")';
+  request.dataset.category = drink.value;
+  request.dataset.product = style;
+}
+function changeWorld(key){
+  const [name,color,file] = guide[key];
+  drink.value = key;
+  hero.style.setProperty('--accent',color);
+  hero.dataset.world = key;
+  worldButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.world===key));
+  mobileSource.srcset = './assets/'+(key==='spirits'?'hero-mobile':file+'-mobile')+'.webp';
+  photo.src = './assets/'+file+'.webp';
+  hero.querySelector('h1').firstChild.textContent = name.toUpperCase()+'.';
+  finder.firstChild.textContent = 'Find my '+(key==='spirits'?'spirit':key)+' ';
+  if(moving) hero.querySelector('.hero-visual').animate([{opacity:.4},{opacity:1}],{duration:550});
+}
+finder.hidden = hero.querySelector('.worlds').hidden = false;
+worldButtons.forEach(b=>b.onclick=()=>changeWorld(b.dataset.world));
+finder.onclick=()=>{recommend();pair.showModal()};
+drink.onchange=flavor.onchange=recommend;
+pair.querySelector('#dismiss').onclick=()=>pair.close();
+request.onclick=()=>pair.close();
+pair.onclick=e=>{if(e.target===pair)pair.close()};

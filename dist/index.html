@@ -101,10 +101,14 @@
           <p class="eyebrow hero-place"><span></span> West Bloomfield &amp; Waterford, MI</p>
           <h1 id="hero-title">GOOD TASTE.<br><em>In orbit.</em></h1>
           <p class="hero-intro">Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.</p>
-          <a class="pill pill-amber" href="#custom-order">Start a custom order</a>
+          <div class="launch"><button class="pill pill-amber finder" hidden>Find my pour <span>↗</span></button><a href="#custom-order">Custom order →</a></div>
         </div>
         <div class="hero-bottom">
-          <a class="scroll-link" href="#shelves"><span class="scroll-wheel" aria-hidden="true"></span> Scroll to explore</a>
+          <div class="worlds" role="group" aria-label="Explore by drink" hidden>
+            <button data-world="spirits" aria-pressed="true"><img src="./assets/hero-wide.webp" alt="">Spirits</button>
+            <button data-world="beer" aria-pressed="false"><img src="./assets/beer-world.webp" alt="">Craft beer</button>
+            <button data-world="wine" aria-pressed="false"><img src="./assets/wine-world.webp" alt="">Wine</button>
+          </div>
           <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" hidden><span class="motion-icon" aria-hidden="true"></span><span>Pause motion</span></button>
         </div>
       </div>
@@ -279,6 +283,20 @@
       </div>
     </section>
   </main>
+  <dialog id="pair" aria-labelledby="pair-title">
+    <button id="dismiss" aria-label="Close pairing guide">×</button>
+    <div class="pair-photo"></div>
+    <div class="pair-body">
+      <h2 id="pair-title">FIND <em>my pour.</em></h2>
+      <div class="pair-fields">
+        <label>Drink<select id="drink"><option value="spirits">Spirits</option><option value="beer">Craft beer</option><option value="wine">Wine</option></select></label>
+        <label>Flavor<select id="flavor"><option>Bright &amp; crisp</option><option>Soft &amp; fruity</option><option>Bold &amp; rich</option></select></label>
+      </div>
+      <div class="result" aria-live="polite"><h3></h3><p></p></div>
+      <a class="pill pill-amber" id="request" href="#custom-order" data-category="spirits">Add to pickup request →</a>
+      <small>The shop will confirm price and availability.</small>
+    </div>
+  </dialog>
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
