@@ -1191,3 +1191,9 @@ William supplied a web-design studio reference pack and asked for improvement su
 5. ART DIRECTION: freeze existing approved identity (dark/amber brand, editorial type, recognizable planets). Use a small spacing/type/crop lock and one authentic signature shop detail. Each section has one job: arrive, discover, choose, request, visit. Avoid repeated trust cards or decorative badges. Compare only the smallest visual transplant at identical scroll positions to current live; make one design choice per preview.
 6. EVIDENCE BEFORE EXTRA SCOPE: 3 deterministic measurements cold/warm and slow/flick on same viewport; measure load/long frames, compare poster→render match, not claimed physical FPS. Treat conversion and actual mobile motion as the decisive gate, not pretty screenshots alone. Record immutable Git SHA/asset manifest, one compact before/after walkthrough. Use targeted QA IDs from the previous note; don't add repetitive AI reviews or a new scoring system. Preserve tested old release; owner alone approves publication.
 No private pack files uploaded/shared; recommendations are adapted to this project. No site files changed by B#2.
+
+[2026-12-22T04:38:29Z] GIT | wblanc0121 | push refs/heads/main | run=50973754879
+  0bc3d92f6d919f5ce55b51f4db1e15d9f939c5ce -> db3a3d4939c9262020c1b62ef707de556df22e89
+  2026-12-21T23:38:16-05:00 | wblanc0121 | B#2: apply design studio reference methods to pour and customer journey
+  https://github.com/wblanc0121/Planet-bev/commit/db3a3d4939c9262020c1b62ef707de556df22e89
+    M Chatlog.txt
