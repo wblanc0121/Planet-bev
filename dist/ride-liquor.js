@@ -17,12 +17,15 @@ function makeRipples() {
       height[y * n + x] += strength * ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b);
     }
   }
-  const data = new Uint8Array(n * n * 4);
+  const data = new Uint8ClampedArray(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const slope = (ax, ay, bx, by) => height[((ay + n) % n) * n + (ax + n) % n] - height[((by + n) % n) * n + (bx + n) % n];
-    data.set([128 + 900 * slope(x + 1, y, x - 1, y), 128 + 900 * slope(x, y + 1, x, y - 1), 128, 255].map(value => Math.max(0, Math.min(255, value))), (y * n + x) * 4);
+    const spot = (y * n + x) * 4;
+    data[spot] = 128 + 900 * slope(x + 1, y, x - 1, y);
+    data[spot + 1] = 128 + 900 * slope(x, y + 1, x, y - 1);
+    data[spot + 3] = 255;
   }
-  const texture = new THREE.DataTexture(data, n, n);
+  const texture = new THREE.DataTexture(new Uint8Array(data.buffer), n, n);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -61,7 +64,8 @@ const liquor = /* glsl */ `
     through += vec3(1.25, .27, .012) * smoothstep(1., 5., reach) * (.35 + .65 * facing);
     vec3 mirrored = reflect(look, normal);
     float skin = .025 + .975 * pow(1. - facing, 5.);
-    return mix(through, bar(mirrored, .6) * 1.3, skin) + pow(bar(mirrored, 0.), vec3(2.)) * .05;
+    vec3 lights = bar(mirrored, .4);
+    return mix(through, lights * 1.3, skin) + lights * lights * .055;
   }
 `;
 
@@ -167,13 +171,19 @@ function makeSurface(world, uniforms, hitAt, radius) {
   const shape = new THREE.RingGeometry(0, world.size.inner, 96, 64).rotateX(-Math.PI / 2).translate(0, world.size.surface, 0);
   const waves = /* glsl */ `
     uniform float uTime;
-    float wave(vec2 at) {
-      float d = distance(at, ${hitAt}.xz);
+    // Everything that runs in circles around the stream. It presses a hollow into the drink, with a raised collar around it.
+    float ring(float d) {
       float rings = .085 * sin(d * 7.5 - uTime * 5.) * exp(-d * .5) + .035 * sin(d * 16. - uTime * 9.) * exp(-d * .8);
-      float slosh = .06 * sin(at.x * 1.1 + uTime * .9) + .045 * sin(at.y * 1.5 - uTime * .7);
-      // The stream presses a hollow into the drink, with a raised collar around it.
-      float hollow = -.45 * exp(-d * d * ${(1.4 / radius / radius).toFixed(2)}) + .30 * exp(-pow((d - ${(radius * 1.7).toFixed(3)}) * 4.5, 2.));
-      return rings * smoothstep(0., .8, d) + slosh + hollow;
+      float collar = (d - ${(radius * 1.7).toFixed(3)}) * 4.5;
+      return rings * smoothstep(0., .8, d) - .45 * exp(-d * d * ${(1.4 / radius / radius).toFixed(2)}) + .30 * exp(-collar * collar);
+    }
+    float wave(vec2 at) {
+      return ring(distance(at, ${hitAt}.xz)) + .06 * sin(at.x * 1.1 + uTime * .9) + .045 * sin(at.y * 1.5 - uTime * .7);
+    }
+    vec2 lean(vec2 at) {
+      vec2 out1 = at - ${hitAt}.xz;
+      float d = max(length(out1), .001);
+      return out1 / d * (ring(d + .012) - ring(d - .012)) / .024 + vec2(.066 * cos(at.x * 1.1 + uTime * .9), .0675 * cos(at.y * 1.5 - uTime * .7));
     }`;
   const mesh = new THREE.Mesh(shape, new THREE.ShaderMaterial({
     uniforms,
@@ -187,8 +197,7 @@ function makeSurface(world, uniforms, hitAt, radius) {
     fragmentShader: world.glsl + liquor + waves.replace('uniform float uTime;', '') + /* glsl */ `
       varying vec3 vPlace;
       void main() {
-        vec2 at = vPlace.xz, e = vec2(.012, 0.);
-        vec2 slope = vec2(wave(at + e.xy) - wave(at - e.xy), wave(at + e.yx) - wave(at - e.yx)) / (2. * e.x);
+        vec2 at = vPlace.xz, slope = lean(at);
         slope += .13 * ripples(at * .06 + uTime * vec2(.008, .012)) + .03 * ripples(at * .19 - uTime * vec2(.021, .013));
         slope *= mix(1., .5, smoothstep(1.2, ${world.size.inner.toFixed(1)}, length(at)));
         vec3 normal = normalize(vec3(-slope.x, 1., -slope.y));
@@ -197,9 +206,13 @@ function makeSurface(world, uniforms, hitAt, radius) {
           float skin = .04 + .96 * pow(1. - clamp(-dot(look, normal), 0., 1.), 5.);
           vec3 inside = refract(look, normal, 1. / 1.36);
           // Light falls in from the upper right, so waves glow on the side that leans toward it.
-          float lit = .16 - 1.1 * dot(slope, vec2(.8, -.6)) + .10 * dot(ripples(at * .07 + inside.xz * .2 - uTime * .01), vec2(.7));
-          color = mix(vec3(.085, .010, .0008), vec3(.82, .17, .008), clamp(lit, 0., 1.));
-          color = mix(color, bar(reflect(look, normal), .6) * 1.5, skin) + pow(bar(reflect(look, normal), 0.), vec3(2.)) * .09;
+          float bright = .11 + .28 * exp(-distance(vPlace, cameraPosition) * 1.2) - 1.15 * dot(slope, vec2(.8, -.6)) + .10 * dot(ripples(at * .07 + inside.xz * .2 - uTime * .01), vec2(.7));
+          float lit = max(0., bright) / (.55 + max(0., bright));
+          color = mix(vec3(.10, .012, .0009), vec3(1.05, .24, .012), lit);
+          // Hardly any light reaches the hollow under the stream.
+          color *= mix(.16, 1., smoothstep(${(radius * .7).toFixed(3)}, ${(radius * 2.1).toFixed(3)}, distance(at, ${hitAt}.xz)));
+          vec3 lights = bar(reflect(look, normal), .4);
+          color = mix(color, lights * 1.5, skin) + lights * lights * .10;
         } else {
           vec3 leaving = refract(look, -normal, 1.36);
           // Straight up we see the bar through the surface. Further out it turns into a mirror of the drink.
@@ -292,13 +305,13 @@ export function makeLiquor(world) {
     stretch = .16 * sin(uTime * (7. + 5. * seed.y) + 40. * seed.w) + .22 * s;`, drop);
 
   // A crown of drops thrown up where the stream hits, over and over.
-  const splash = makeBalls(uniforms, 110, /* glsl */ `
+  const splash = makeBalls(uniforms, 190, /* glsl */ `
     float life = fract(seed.x + uTime * (.45 + .2 * seed.y)), t = life * 1.5, angle = 6.28319 * seed.z;
     vec2 out1 = vec2(cos(angle), sin(angle));
     float rise = 2.2 + 3.4 * seed.w;
-    center = ${hitAt} + vec3(out1.x, 0., out1.y) * (.5 + (.35 + 1.1 * seed.y) * t) + vec3(0., rise * t - 3.9 * t * t, 0.);
+    center = ${hitAt} + vec3(out1.x, 0., out1.y) * (.5 + (.35 + 2.1 * seed.y * seed.y) * t) + vec3(0., rise * t - 3.9 * t * t, 0.);
     axis = normalize(vec3(out1.x, 0., out1.y) * .7 + vec3(0., rise - 7.8 * t, 0.));
-    size = mix(.02, .11, seed.y * seed.w) * smoothstep(0., .08, life);
+    size = mix(.018, .15, pow(seed.w, 5.)) * smoothstep(0., .08, life);
     stretch = .5 * exp(-t * 3.) + .12 * sin(uTime * 11. + 30. * seed.w);`, drop);
 
   // Air pulled under by the stream dives, spreads and climbs again. The rest just climbs.
@@ -323,7 +336,7 @@ export function makeLiquor(world) {
       vec3 color = amber(seen) * (1.1 + 2.2 * smoothstep(-.3, .9, seen.y));
       vec2 toLight = vAt - vec2(.34, .42);
       float glint = 1. - smoothstep(.10, .16, length(toLight));
-      float echo = smoothstep(.25, .0, length(vAt + vec2(.40, .46))) * .5;
+      float echo = .5 - .5 * smoothstep(0., .25, length(vAt + vec2(.40, .46)));
       color = mix(color, vec3(3.2, 2.1, .9), glint) + vec3(1., .5, .1) * echo;
       float away = distance(vCenter, cameraPosition);
       gl_FragColor = vec4(color, max(max(mirror * .8, echo * .5) + .05, glint) * edge * exp(-away * .22) * smoothstep(.02, .10, away));${ending}

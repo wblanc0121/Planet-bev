@@ -35,30 +35,34 @@ function makeTumbler(world) {
   for (let i = 1; i < 10; i++) wall.push([middle + round * Math.cos(i * Math.PI / 10), rim - round + round * Math.sin(i * Math.PI / 10)]);
   wall.push([inner, rim - round], [inner, surface], [inner, floor + .5], [inner - .15, floor + .15], [inner - .5, floor], [0, floor]);
   const mesh = new THREE.Mesh(new THREE.LatheGeometry(wall.map(([x, y]) => new THREE.Vector2(x, y)), 120), new THREE.ShaderMaterial({
-    uniforms: world.uniforms, side: THREE.DoubleSide, vertexShader, transparent: true,
+    uniforms: world.uniforms, side: THREE.FrontSide, vertexShader, transparent: true,
     fragmentShader: world.glsl + lamp + /* glsl */ `
       varying vec3 vPlace, vNormal, vSpot;
-      float line(float off, float wide) { float soft = fwidth(off); return 1. - smoothstep(wide, wide + soft * 1.5 + .004, abs(off)); }
+      float line(float off, float wide, float pixel) { return 1. - smoothstep(wide, wide + pixel * 1.5 + .004, abs(off)); }
       // The cuts on the outside: how the glass leans there, sideways and up, and how close the nearest edge is.
       vec3 cuts(vec3 at) {
         float n = atan(at.z, at.x) * ${CUTS / 2}. / 3.14159;
+        // How much n changes from one pixel to the next. Its own slope would jump where the circle closes.
+        vec2 right = dFdx(at.xz), up = dFdy(at.xz);
+        float pixel = (abs(at.x * right.y - at.z * right.x) + abs(at.x * up.y - at.z * up.x)) / (dot(at.xz, at.xz) + .001) * ${CUTS / 2}. / 3.14159;
         float off = fract(n) - .5, u = abs(off) * 2.;
         if (at.y > 1.75) {
           // Tall blades, pointed at the top.
-          float wide = .60 * smoothstep(7.6, 2.7, at.y) * smoothstep(1.7, 2.3, at.y);
-          float inside = smoothstep(wide + .02, wide - .02, u);
-          return vec3(sign(off) * .85 * inside, .10 * inside, max(line(u - wide, .004), line(u, .003) * inside) * smoothstep(0., .12, wide));
+          float wide = .60 * (1. - smoothstep(2.7, 7.6, at.y)) * smoothstep(1.7, 2.3, at.y);
+          float inside = 1. - smoothstep(wide - .02, wide + .02, u);
+          return vec3(sign(off) * .85 * inside, .10 * inside, max(line(u - wide, .004, 2. * pixel), line(u, .003, 2. * pixel) * inside) * smoothstep(0., .12, wide));
         }
         // A band of crossed cuts at the foot.
+        pixel += fwidth(at.y) / 1.75;
         float a = fract(n + at.y / 1.75) - .5, b = fract(n - at.y / 1.75) - .5;
         return vec3((a > 0. ? .5 : -.5) + (b > 0. ? .3 : -.3), (a > 0. ? .45 : -.45) - (b > 0. ? .45 : -.45),
-          max(max(line(a, .006), line(b, .006)), line(at.y - 1.72, .01)));
+          max(max(line(a, .006, pixel), line(b, .006, pixel)), line(at.y - 1.72, .01, fwidth(at.y))));
       }
       void main() {
         vec3 look = normalize(vPlace - cameraPosition), normal = normalize(vNormal);
         if (dot(look, normal) > 0.) normal = -normal;
-        vec3 outward = normalize(vec3(vPlace.x, 0., vPlace.z));
-        float facing = -dot(look, normal), side = dot(normal, outward);
+        vec3 outward = normalize(vec3(vPlace.x, 0., vPlace.z) + .0001);
+        float facing = clamp(-dot(look, normal), 0., 1.), side = dot(normal, outward);
         float skin = mix(.04, .006, uUnder) + .96 * pow(1. - facing, 5.);
         vec3 color, facet = normal;
         vec3 edge = vec3(0.);
@@ -69,12 +73,12 @@ function makeTumbler(world) {
           vec3 inside = refract(look, facet, 1. / 1.5);
           color = bar(inside, 1.5) * .7;
           float lit = .5 + .5 * dot(facet, normalize(vec3(.5, .3, -.6)));
-          color = mix(color, mix(vec3(.12, .016, .001), vec3(.95, .27, .02), lit * lit), smoothstep(${surface.toFixed(2)}, ${(surface - .3).toFixed(2)}, vPlace.y) * smoothstep(.5, 1.2, vPlace.y));
+          color = mix(color, mix(vec3(.12, .016, .001), vec3(.95, .27, .02), lit * lit), (1. - smoothstep(${(surface - .3).toFixed(2)}, ${surface.toFixed(2)}, vPlace.y)) * smoothstep(.5, 1.2, vPlace.y));
         } else {
           // From inside, or down through the rim: the light comes in through the cuts on the far side of the wall.
           vec3 inside = refract(look, normal, mix(1., 1.36, uUnder) / 1.5);
           vec3 spot = vPlace + inside * min(2.5, .6 / max(.1, abs(dot(inside, outward))));
-          vec3 out2 = normalize(vec3(spot.x, 0., spot.z));
+          vec3 out2 = normalize(vec3(spot.x, 0., spot.z) + .0001);
           edge = cuts(spot);
           facet = normalize(out2 + vec3(-out2.z, 0., out2.x) * edge.x + vec3(0., 1., 0.) * edge.y);
           vec3 leaving = refract(inside, -facet, 1.5);
@@ -90,7 +94,7 @@ function makeTumbler(world) {
         // The drink climbs a little up the wall.
         color += vec3(1.1, .46, .07) * exp(-pow((vPlace.y - ${(surface + .06).toFixed(2)}) * 9., 2.)) * step(side, -.5);
         // From above, the counter shows through the plain parts of the wall. Whatever is bright covers it.
-        float clear = max(uUnder, step(.5, side) * smoothstep(${(surface + .2).toFixed(2)}, ${surface.toFixed(2)}, vPlace.y));
+        float clear = max(uUnder, step(.5, side) * (1. - smoothstep(${surface.toFixed(2)}, ${(surface + .2).toFixed(2)}, vPlace.y)));
         clear = max(clear, clamp(.24 + .7 * abs(edge.x) + skin + edge.z * .5 + dot(color, vec3(.45)), 0., 1.));
         gl_FragColor = vec4(drown(color, vPlace), clear);${ending}
       }`,
@@ -164,7 +168,7 @@ function makeIce(world, { place, edge, turn }, uFrost) {
         if (t < 0. || t > end) return 0.;
         vec3 spot = from + way * t, side = normalize(cross(face, vec3(.31, .17, .93)));
         vec2 uv = vec2(dot(spot, side), dot(spot, cross(face, side)));
-        return texture2D(uFrost, uv * .85 + shift).r * smoothstep(.62, .2, length(uv)) * (.3 + .7 * abs(along));
+        return texture2D(uFrost, uv * .85 + shift).r * (1. - smoothstep(.2, .62, length(uv))) * (.3 + .7 * abs(along));
       }
       // How close a point on the block is to one of its twelve edges: 0 on a side, 1 on the edge.
       float corner(vec3 at) { at = abs(at); return at.x + at.y + at.z - max(at.x, max(at.y, at.z)) - min(at.x, min(at.y, at.z)); }
@@ -200,7 +204,7 @@ function makeIce(world, { place, edge, turn }, uFrost) {
           clear = clamp(.16 + .42 * edge + .7 * cracks + .5 * pits + .22 * back + .45 * front, 0., .96);
         } else {
           vec3 warm = mix(vec3(.05, .007, .0005), vec3(.80, .235, .018), lit * lit * lit);
-          color = mix(bar(leaving, .6) * 1.4, warm, smoothstep(${(world.size.surface + .5).toFixed(2)}, ${(world.size.surface - .8).toFixed(2)}, exit.y));
+          color = mix(bar(leaving, .6) * 1.4, warm, 1. - smoothstep(${(world.size.surface - .8).toFixed(2)}, ${(world.size.surface + .5).toFixed(2)}, exit.y));
           color = color * (1. - .55 * back) + vec3(1., .46, .10) * smoothstep(.43, .49, corner(far)) * .5 * lit;
           color += vec3(1., .84, .62) * cracks * .38;
           color = mix(color, bar(mirrored, .5) * 1.6, .03 + .97 * pow(1. - facing, 5.)) + glint(mirrored, 70.) + pow(bar(mirrored, 0.), vec3(1.6)) * .12;
@@ -225,13 +229,13 @@ function makeBottle(world) {
   for (let d = .72; d < 2.9; d += .06) side.push([1.19 + .13 * Math.max(0, Math.sin((d - .72) * 8.6)) ** .7, d]);
   side.push([1.2, 2.95], [1.46, 3.02], [1.5, 3.16], [1.46, 3.3], [1.2, 3.4], [1.17, 5.2], [1.3, 6.3], [1.9, 7.6], [2.9, 9], [3.5, 10.6], [3.6, 13], [3.6, 26], [0, 27]);
   const mesh = new THREE.Mesh(new THREE.LatheGeometry(side.map(([x, y]) => new THREE.Vector2(x, y)), 72).rotateZ(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms: world.uniforms, side: THREE.DoubleSide, vertexShader,
+    uniforms: world.uniforms, side: THREE.FrontSide, vertexShader,
     fragmentShader: world.glsl + lamp + /* glsl */ `
       varying vec3 vPlace, vNormal, vSpot;
       void main() {
         vec3 look = normalize(vPlace - cameraPosition), normal = normalize(vNormal), axis = vec3(1., 0., 0.);
         if (dot(look, normal) > 0.) normal = -normal;
-        float facing = -dot(look, normal), radius = length(vSpot.yz);
+        float facing = clamp(-dot(look, normal), 0., 1.), radius = length(vSpot.yz);
         vec3 inside = refract(look, normal, 1. / 1.45);
         vec3 across = inside - axis * dot(inside, axis);
         float reach = 2. * radius * max(0., -dot(across, normal)) / max(.08, dot(across, across));
