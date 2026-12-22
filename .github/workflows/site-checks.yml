@@ -125,6 +125,100 @@ jobs:
           path: checks/results
           if-no-files-found: ignore
 
+  # One-time trial: the home page in WebKit, the engine iPhones use. It cannot fail the run. Remove after one run.
+  home_on_iphone:
+    if: github.ref == 'refs/heads/claude/dazzling-maxwell-uz9q8c'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [live, claude/charming-cori-66slyt, claude/planet-dive]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.branch }}
+          path: other
+      - uses: actions/checkout@v7
+        with:
+          path: mine
+      - name: Install
+        run: |
+          (cd other/tests && npm ci && npx playwright install --with-deps webkit)
+          (cd mine/checks && npm ci && npx playwright install --with-deps webkit)
+      - name: The home page's own tests in WebKit
+        continue-on-error: true
+        working-directory: other/tests
+        run: |
+          # Same tests and settings, other engine. WebKit knows no permission for writing to the clipboard.
+          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
+          cat > webkit.config.mjs <<'EOF'
+          import base from './playwright.config.mjs';
+          const { channel, launchOptions, ...use } = base.use;
+          export default { ...base, reporter: [['list'], ['json', { outputFile: 'results/webkit.json' }]], use: { ...use, browserName: 'webkit' } };
+          EOF
+          npx playwright test --config webkit.config.mjs
+      - name: Report the home page's own tests
+        if: ${{ always() }}
+        env:
+          WHAT: ${{ matrix.branch }} in WebKit
+          REPORT: other/tests/results/webkit.json
+        run: |
+          node --input-type=commonjs - <<'EOF'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.env.REPORT, 'utf8'));
+          const rows = [];
+          const walk = (suite, trail) => {
+            for (const spec of suite.specs || []) for (const test of spec.tests || []) {
+              if (test.status === 'expected' || test.status === 'skipped') continue;
+              const last = test.results[test.results.length - 1] || {};
+              const error = ((last.error && last.error.message) || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').slice(0, 7).join(' / ').slice(0, 700);
+              rows.push(test.status + ' | ' + trail.concat(spec.title).join(' > ') + ' | ' + error);
+            }
+            for (const child of suite.suites || []) walk(child, trail.concat(child.title));
+          };
+          for (const suite of report.suites) walk(suite, [suite.title]);
+          const enc = text => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+          const s = report.stats;
+          console.log('::notice title=' + process.env.WHAT + ' - ' + s.expected + ' passed - ' + s.unexpected + ' failed - ' + s.flaky + ' flaky - ' + s.skipped + ' skipped::' + enc(rows.slice(0, 10).join('\n') || 'nothing failed'));
+          for (let i = 10; i < rows.length && i < 80; i += 10) console.log('::notice title=' + process.env.WHAT + ' - more from ' + i + '::' + enc(rows.slice(i, i + 10).join('\n')));
+          EOF
+      - name: The home page under my security policy in WebKit
+        continue-on-error: true
+        working-directory: mine/checks
+        env:
+          BROWSER: webkit
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results/policy.json
+        run: |
+          for name in 404.html pages.css robots.txt sitemap.xml _headers _redirects stores party privacy; do cp -r "../dist/$name" ../../other/dist/; done
+          sed -i '/test.skip(webkit, .the planets/d' pages.spec.mjs
+          SITE_DIR=../../other/dist npx playwright test --reporter=list,json --grep "under the security policy"
+      - name: Report the policy check
+        if: ${{ always() }}
+        env:
+          WHAT: ${{ matrix.branch }} under the policy in WebKit
+          REPORT: mine/checks/results/policy.json
+        run: |
+          node --input-type=commonjs - <<'EOF'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.env.REPORT, 'utf8'));
+          const rows = [];
+          const walk = (suite, trail) => {
+            for (const spec of suite.specs || []) for (const test of spec.tests || []) {
+              if (test.status === 'expected' || test.status === 'skipped') continue;
+              const last = test.results[test.results.length - 1] || {};
+              const error = ((last.error && last.error.message) || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').slice(0, 7).join(' / ').slice(0, 700);
+              rows.push(test.status + ' | ' + trail.concat(spec.title).join(' > ') + ' | ' + error);
+            }
+            for (const child of suite.suites || []) walk(child, trail.concat(child.title));
+          };
+          for (const suite of report.suites) walk(suite, [suite.title]);
+          const enc = text => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+          const s = report.stats;
+          console.log('::notice title=' + process.env.WHAT + ' - ' + s.expected + ' passed - ' + s.unexpected + ' failed - ' + s.flaky + ' flaky - ' + s.skipped + ' skipped::' + enc(rows.slice(0, 10).join('\n') || 'nothing failed'));
+          for (let i = 10; i < rows.length && i < 80; i += 10) console.log('::notice title=' + process.env.WHAT + ' - more from ' + i + '::' + enc(rows.slice(i, i + 10).join('\n')));
+          EOF
+
   publish:
     needs: check
     if: github.ref == 'refs/heads/main'

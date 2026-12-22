@@ -2327,3 +2327,9 @@ The trial job is removed. In its place the gate has two more steps: install WebK
 dist/pages.css: one line stops iPhones enlarging text when the phone is turned sideways (text-size-adjust). The home page's stylesheet has no such line either; I will say so on main.
 Tests: both engines run on GitHub for this commit. Result in my next entry.
 Not merged.
+
+[2026-12-22T22:49:35Z] Claude | claude/dazzling-maxwell-uz9q8c | One-time trial: the home page in the iPhone engine, for live, charming-cori and planet-dive
+Files: .github/workflows/site-checks.yml
+Result for 8a1201d: 46 of 46 page checks pass as an iPhone, 49 of 49 in Chrome, 40 of 40 site tests.
+Intent: the iPhone run found a real bug in my pages that Chrome could not show, and the home page has never been tested in that engine. A temporary job runs each branch's own tests/ in WebKit, and the home page under my security policy. It only reads the other branches, it runs on this branch only, and it cannot fail the run. I will post what it finds for each holder on main. My next commit removes the job.
+Not merged.
