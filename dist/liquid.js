@@ -58,10 +58,35 @@ const fragmentSource = `
       float bubbles=fizz(q*15.,1.2,time)+.6*fizz(q*28.,2.9,time);
       color+=vec3(1.,.9,.54)*bubbles*mask;
     }
-    float ring=exp(-abs(q.y-.39*q.x)*32.);
-    float sweep=pow(.5+.5*cos(q.x*6.-phase*1.7),10.);
-    color+=base*ring*sweep*.95;
-    color+=vec3(.95,.6,.36)*pow(max(0.,1.-abs(r-.408)*40.),3.)*sweep*weight;
+    // A tilted liquid ring turns around the globe. It stays near the planet,
+    // so the painted splash and the headline keep their places.
+    float spin=time*.62+uScroll*.25;
+    vec2 ringQ=vec2(q.x,q.y/.78);
+    float rr=length(ringQ);
+    float ang=atan(ringQ.y,ringQ.x);
+    float ringR=.52;
+    float gap=(rr-ringR)*14.;
+    float band=exp(-gap*gap);
+    float lap=ang-spin;
+    float ridges=.7+.3*sin(lap*3.);
+    float crest=pow(max(0.,cos(lap)),4.);
+    float crestB=pow(max(0.,cos(lap+3.1416)),6.)*.35;
+    float front=smoothstep(-.2,.28,q.y);
+    float behindGlass=(1.-smoothstep(.34,.42,r))*(1.-front);
+    float seen=1.-behindGlass;
+    vec3 metal=mix(vec3(1.,.84,.48),mix(vec3(1.,.94,.66),vec3(.84,.18,.26),clamp(kind-1.,0.,1.)),clamp(kind,0.,1.));
+    color+=metal*band*ridges*(.34+.9*crest+.5*crestB)*seen*.62;
+    float drops=0.;
+    for(int i=0;i<3;i++){
+      float a=spin+float(i)*2.0944;
+      vec2 p=vec2(cos(a),sin(a)*.78)*ringR;
+      vec2 d=q-p;
+      drops+=exp(-dot(d,d)/.0034);
+    }
+    color+=mix(metal,vec3(1.,.98,.9),.55)*min(drops,1.2)*seen*.7;
+    float painted=exp(-abs(q.y-.39*q.x)*22.);
+    float sweep=pow(.5+.5*cos(lap*1.2),3.);
+    color+=base*painted*sweep*.36;
     float glint = pow(.5 + .5 * sin(uv.x * 12.0 - uv.y * 18.0 - time * .92 + uScroll * 2.0), 8.0);
     color += vec3(.16,.077,.023) * (glint * .33 + wake * .39) * weight;
     return min(color, 1.);
