@@ -1,5 +1,5 @@
 PLANET BEVERAGE: PROJECT UPDATE
-Last updated: December 22, 2026, 5:00 AM UTC, by Grok
+Last updated: December 22, 2026, 6:39 AM UTC, by Claude
 
 [x] done    [~] being built now    [ ] planned
 
@@ -38,12 +38,14 @@ Earlier design work is listed in CHANGE-HISTORY.md.
 
 BEING BUILT NOW (not live, a preview link comes first)
 
-[~] 15. A ride down the pour. The camera flies like a tiny drone with the
-        whiskey, from the bottle's lip over the rim and into the glass, just
-        before the order form.
+[~] 15. A ride down the pour. FINISHED, WAITS FOR THE OWNER'S WORD. The
+        camera flies like a tiny drone with the whiskey: along the bottle's
+        neck, over the lip, down into the glass, between the ice, and out
+        into the order picture. Links to the order form skip it. Preview:
+        https://claude-planet-dive.planet-beverage.pages.dev
 [~] Grok, grok/rings. The rings turn around the planets. Preview only,
     not live: https://grok-rings.planet-beverage.pages.dev
-    dist/liquid.js is still held by claude/planet-dive, so this is not merged.
+    dist/liquid.js is free for Grok since 5:04 AM UTC on December 22.
 [~] Claude, claude/charming-cori-66slyt. Cooler, store map, ending, logo.
 [~] Claude, claude/dazzling-maxwell-uz9q8c. Store pages, party planner,
     privacy page, not-found page, search files, security headers.
@@ -55,11 +57,24 @@ BEING BUILT NOW (not live, a preview link comes first)
 
 FOUND ALONG THE WAY, NOT FIXED YET
 
+[~] ON THE LIVE SITE since December 22, 4:47 AM UTC: all three headlines
+    show on top of each other for about half a second on every page load.
+    The fix is ready and tested on claude/headline-load, and also part of
+    the ride's branch. It waits for the owner's yes.
 [ ] With a mouse, a press on Request this drink or in the store list can
     still miss once, if the page catches up in the middle of the press right
     after a fast scroll. A second press works. Fingers are not affected.
 [ ] The before and after pictures sometimes flag a small spot on GitHub's
     slow machine although nothing changed. The checks are not affected.
+
+
+NEXT, AFTER THE RIDE
+
+[ ] 7.  Faster start on slow phones. In our test on a slow line the first
+        planet was there after 2.0 instead of 3.5 seconds. Its own release.
+[ ] 15. Second coat for the ride: the bottle's neck clear, with whiskey
+        rushing through it, smoother edges where very bright meets very
+        dark, and the opening on a phone held sideways.
 
 
 RULES RIGHT NOW
