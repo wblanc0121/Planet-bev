@@ -14,8 +14,9 @@ const BESIDE = .18;
 const SURFACE = .67;
 const STEPS = 700;
 
-// The whole flight, worked out once: place and direction for every step.
-function planFlight({ size, stream }) {
+// The whole flight, worked out in advance: place and direction for every step.
+// tall: on an upright phone the whiskey has to stay below or above, because there is no room beside it.
+function planFlight({ size, stream }, tall) {
   const drop = size.lip - size.surface;
   const places = [], ahead = new THREE.Vector3(), axis = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3();
   const curve = points => new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
@@ -60,20 +61,24 @@ function planFlight({ size, stream }) {
   });
   const path = soften(places, 14);
 
-  const noses = soften(path.map((_, i) => {
+  const toStream = new THREE.Vector3();
+  const noses = soften(path.map((place, i) => {
     const nose = new THREE.Vector3().subVectors(path[Math.min(STEPS, i + 6)], path[Math.max(0, i - 2)]).normalize();
+    // It looks where it is going, with half an eye on the whiskey.
+    stream(clamp(place.y, size.surface, size.lip), toStream).sub(place).normalize();
+    nose.addScaledVector(toStream, (tall ? .2 : .16) * smooth(.1, .24, i / STEPS) * (1 - smooth(.5, .62, i / STEPS)));
     // At first it looks up at the lip, where the whiskey shoots out above it.
     ahead.set(2.5, 32.9, -.1).sub(path[i]).normalize();
     return nose.lerp(ahead, 1 - smooth(.03, .21, i / STEPS)).normalize();
   }), 30).map(nose => nose.normalize());
 
-  const up = new THREE.Vector3(), toStream = new THREE.Vector3(), basis = new THREE.Matrix4(), right = new THREE.Vector3(), back = new THREE.Vector3();
+  const up = new THREE.Vector3(), basis = new THREE.Matrix4(), right = new THREE.Vector3(), back = new THREE.Vector3();
   const tops = soften(path.map((place, i) => {
     const trip = i / STEPS, nose = noses[i];
-    // The whiskey is on the right of the picture at first and ends up below, like a river the drone flies over.
+    // The whiskey passes along the right of the picture and ends up below, like a river the drone flies over.
     stream(clamp(place.y, size.surface, size.lip), toStream).sub(place);
     toStream.addScaledVector(nose, -toStream.dot(nose)).normalize();
-    toStream.applyAxisAngle(nose, -Math.PI * mix(.5, 1, smooth(.2, .55, trip)));
+    toStream.applyAxisAngle(nose, -Math.PI * mix(tall ? .9 : .5, 1, smooth(.2, .55, trip)));
     up.set(0, 1, 0).addScaledVector(nose, -nose.y).normalize();
     return toStream.clone().lerp(up, 1 - smooth(.06, .24, trip) + smooth(SURFACE - .01, SURFACE + .08, trip)).normalize();
   }), 26);
@@ -108,7 +113,7 @@ function makeRoom(world) {
     fragmentShader: `${world.glsl} varying vec3 vPlace;
       void main() { gl_FragColor = vec4(drown(bar(vPlace - cameraPosition, 2.5), vPlace), 1.); ${ending} }`,
   }));
-  far.renderOrder = -2;
+  far.renderOrder = 2;   // after everything that hides it
   const counter = new THREE.Mesh(new THREE.CircleGeometry(120, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     uniforms: world.uniforms, vertexShader,
     fragmentShader: `${world.glsl} varying vec3 vPlace;
@@ -144,7 +149,7 @@ function makeRoom(world) {
         gl_FragColor = vec4(drown(mix(color, bar(look, 2.5), smoothstep(45., 115., sqrt(middle))), vPlace), 1.); ${ending}
       }`,
   }));
-  counter.renderOrder = -1;
+  counter.renderOrder = 1;
   object.add(far, counter);
   return { object, update() {} };
 }
@@ -215,7 +220,7 @@ export async function startRide({ canvas, stage }) {
   const world = await makeWorld();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(90, 1, .02, 500);
-  const fly = planFlight(world);
+  let fly, tall;
   const parts = [makeRoom(world), makeGlass(world), makeLiquor(world)];
   scene.add(...parts.map(part => part.object));
   const picture = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -230,7 +235,7 @@ export async function startRide({ canvas, stage }) {
   await renderer.compileAsync(screen, camera);
 
   let trip = 0, target = 0, speed = 0, open = 0;
-  let visible = false, moving = true, frame = 0, last = 0;
+  let visible = false, moving = true, lost = false, frame = 0, last = 0;
   let quality = 1, gaps = [];
 
   function resize() {
@@ -241,6 +246,7 @@ export async function startRide({ canvas, stage }) {
     renderer.setSize(width, height, false);
     picture.setSize(Math.round(width * scale), Math.round(height * scale));
     camera.aspect = width / height;
+    if (tall !== height > width) fly = planFlight(world, tall = height > width);
     lens.uniforms.uShape.value.set(width, height).divideScalar(Math.hypot(width, height));
     request();
   }
@@ -298,13 +304,14 @@ export async function startRide({ canvas, stage }) {
   }
 
   function request() {
-    if (visible && moving && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+    if (visible && moving && !lost && !document.hidden && !frame) frame = requestAnimationFrame(draw);
   }
   function stop() {
     cancelAnimationFrame(frame);
     frame = last = 0;
   }
 
+  resize();
   new ResizeObserver(resize).observe(stage);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -314,8 +321,13 @@ export async function startRide({ canvas, stage }) {
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : request());
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
+    lost = true;
     stop();
     stage.classList.remove('has-ride');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    request();
   });
 
   return {

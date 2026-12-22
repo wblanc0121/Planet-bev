@@ -49,7 +49,7 @@ const liquor = /* glsl */ `
     vec3 through = bar(leaving, 1.) * 1.25;
     // The glowing drink fills this much of the view straight down, more the closer we are to it.
     float height = max(place.y - 4.6, .3), rimmed = height / sqrt(height * height + 22.);
-    through += vec3(1.5, .52, .06) * smoothstep(rimmed - .16, rimmed + .05, -leaving.y);
+    through += vec3(1.5, .52, .06) * smoothstep(rimmed - .16, rimmed + .05, -leaving.y) * (.10 + .90 * dot(axis, axis));
     through *= whiskey(reach * depth);
     // Lamps behind the whiskey set it alight, most where it is thin.
     vec3 lamp = normalize(vec3(.62, .30, -.72));
@@ -57,6 +57,8 @@ const liquor = /* glsl */ `
     // A little light wanders around inside, so thick whiskey glows instead of going black.
     float sun = .5 + .5 * dot(normal, normalize(vec3(.55, .35, -.6)));
     through += vec3(.86, .31, .028) * (.24 + .50 * sun * sun) * smoothstep(0., 1.1, reach);
+    // Looking down a stream, it carries light like a glass fiber.
+    through += vec3(1.25, .27, .012) * smoothstep(1., 5., reach) * (.35 + .65 * facing);
     vec3 mirrored = reflect(look, normal);
     float skin = .025 + .975 * pow(1. - facing, 5.);
     return mix(through, bar(mirrored, .6) * 1.3, skin) + pow(bar(mirrored, 0.), vec3(2.)) * .05;
@@ -138,16 +140,20 @@ function makeStream(world, uniforms) {
         // Long soft waves first, then a little fine texture that grows on the way down.
         float s = vAt.y;
         vec2 slope = .34 * ripples(vec2(vAt.x + .5 * s, s * 1.5 - uTime * .41)) + mix(.02, .07, s) * ripples(vec2(vAt.x * 3. - s, s * 4.6 - uTime * 1.24));
+        slope /= 1. + .30 * distance(vPlace, cameraPosition);
         vec3 normal = normalize(vNormal + vAround * slope.x + vAxis * slope.y * .6);
         vec3 color = liquor(vPlace, normal, vAxis, vAt.z, 1.7);
         // Light runs down the ropes in long bright streaks.
         vec3 look = normalize(vPlace - cameraPosition);
         float thread = ripples(vec2(vAt.x * 2. + 1.3 * s, s * .55 - uTime * .149)).x + .6 * ripples(vec2(vAt.x * 5. + 2.1 * s, s * 1.1 - uTime * .30)).x;
+        // Seen along the stream, the threads are all there is: bright lines that race toward the glass.
+        float grazing = pow(1. - abs(dot(look, vNormal)), 2.), lines = smoothstep(-.05, .65, thread);
+        color = mix(color, color * (.30 + .9 * lines) + vec3(1.9, .58, .05) * lines * lines * lines, .9 * grazing);
         for (int i = 0; i < 2; i++) {
           vec3 light = i == 0 ? normalize(vec3(.62, .30, -.72)) : normalize(vec3(-.35, .85, .4));
           float along = dot(vAxis, normalize(light - look));
           float shine = pow(max(0., 1. - along * along), 24.) * smoothstep(-.35, .5, dot(normal, light));
-          color += (i == 0 ? vec3(2.6, 1.35, .42) : vec3(1.1, .48, .12)) * shine * smoothstep(.10, .75, thread);
+          color += (i == 0 ? vec3(3.0, 1.5, .42) : vec3(1.7, .70, .15)) * shine * smoothstep(.05, .60, thread);
         }
         gl_FragColor = vec4(drown(color, vPlace), 1.);${ending}
       }`,

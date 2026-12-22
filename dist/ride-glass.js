@@ -1,5 +1,5 @@
 // The cut glass, the ice and the neck of the bottle, made to match the order picture.
-// Everything here is drawn solid. What is seen through it is the blurred bar, bent the way glass bends it.
+// What shines through is mostly the blurred bar, bent the way glass and ice bend it.
 import * as THREE from './assets/vendor/three.module.min.js';
 
 // Middle and edge length of each ice cube, in cm, and how far it is turned. The flight passes between the first and the last.
@@ -34,8 +34,8 @@ function makeTumbler(world) {
   const wall = [[0, .02], [outer - .35, 0], [outer - .08, .1], [outer, .35], [outer, 1.75], [outer, rim - round]];
   for (let i = 1; i < 10; i++) wall.push([middle + round * Math.cos(i * Math.PI / 10), rim - round + round * Math.sin(i * Math.PI / 10)]);
   wall.push([inner, rim - round], [inner, surface], [inner, floor + .5], [inner - .15, floor + .15], [inner - .5, floor], [0, floor]);
-  return new THREE.Mesh(new THREE.LatheGeometry(wall.map(([x, y]) => new THREE.Vector2(x, y)), 120), new THREE.ShaderMaterial({
-    uniforms: world.uniforms, side: THREE.DoubleSide, vertexShader,
+  const mesh = new THREE.Mesh(new THREE.LatheGeometry(wall.map(([x, y]) => new THREE.Vector2(x, y)), 120), new THREE.ShaderMaterial({
+    uniforms: world.uniforms, side: THREE.DoubleSide, vertexShader, transparent: true,
     fragmentShader: world.glsl + lamp + /* glsl */ `
       varying vec3 vPlace, vNormal, vSpot;
       float line(float off, float wide) { float soft = fwidth(off); return 1. - smoothstep(wide, wide + soft * 1.5 + .004, abs(off)); }
@@ -89,9 +89,14 @@ function makeTumbler(world) {
         color = mix(color, bar(mirrored, .7) * 1.4, skin) + glint(mirrored, 60.) * step(.5, 1. - uUnder);
         // The drink climbs a little up the wall.
         color += vec3(1.1, .46, .07) * exp(-pow((vPlace.y - ${(surface + .06).toFixed(2)}) * 9., 2.)) * step(side, -.5);
-        gl_FragColor = vec4(drown(color, vPlace), 1.);${ending}
+        // From above, the counter shows through the plain parts of the wall. Whatever is bright covers it.
+        float clear = max(uUnder, step(.5, side) * smoothstep(${(surface + .2).toFixed(2)}, ${surface.toFixed(2)}, vPlace.y));
+        clear = max(clear, clamp(.24 + .7 * abs(edge.x) + skin + edge.z * .5 + dot(color, vec3(.45)), 0., 1.));
+        gl_FragColor = vec4(drown(color, vPlace), clear);${ending}
       }`,
   }));
+  mesh.renderOrder = -2;
+  return mesh;
 }
 
 // Cracks and tiny frozen bubbles, drawn once.
@@ -161,10 +166,13 @@ function makeIce(world, { place, edge, turn }, uFrost) {
         vec2 uv = vec2(dot(spot, side), dot(spot, cross(face, side)));
         return texture2D(uFrost, uv * .85 + shift).r * smoothstep(.62, .2, length(uv)) * (.3 + .7 * abs(along));
       }
+      // How close a point on the block is to one of its twelve edges: 0 on a side, 1 on the edge.
+      float corner(vec3 at) { at = abs(at); return at.x + at.y + at.z - max(at.x, max(at.y, at.z)) - min(at.x, min(at.y, at.z)); }
       void main() {
-        vec3 look = normalize(vPlace - cameraPosition);
-        vec2 wear = texture2D(uFrost, vSpot.xy * .5 + vSpot.z * .4).rg - .1;
-        vec3 normal = normalize(vNormal + .06 * vec3(wear.x, wear.y, -wear.x));
+        vec3 look = normalize(vPlace - cameraPosition), sides = abs(vSpot);
+        vec2 flat1 = sides.x > sides.y && sides.x > sides.z ? vSpot.yz : sides.y > sides.z ? vSpot.xz : vSpot.xy;
+        // Melting leaves soft waves on the sides.
+        vec3 normal = normalize(vNormal + uTurn * (.07 * sin(vSpot.yzx * 11. + uEdge * 4.) + .05 * sin(vSpot.zxy * 23. + 1.)));
         float facing = clamp(-dot(look, normal), 0., 1.);
         // Everything inside the block is worked out in its own space, where it is a cube from -.5 to .5.
         vec3 bent = refract(look, normal, mix(1. / 1.31, 1.03, uUnder));
@@ -173,26 +181,30 @@ function makeIce(world, { place, edge, turn }, uFrost) {
         vec3 ends = (sign(way) * .5 - vSpot) / (sign(way) * max(abs(way), .001));
         float end = max(0., min(ends.x, min(ends.y, ends.z)));
         vec3 far = vSpot + way * end;
-        vec3 wall = normalize(sign(far) * pow(abs(far) * 2., vec3(14.)) + .0001);
+        vec3 wall = normalize(sign(far) * pow(abs(far) * 2., vec3(14.)) + .06 * sin(far.yzx * 13. + 2.) + .0001);
         vec3 leaving = refract(way, -wall, mix(1.31, .97, uUnder));
         if (dot(leaving, leaving) < .01) leaving = reflect(way, -wall);
         leaving = uTurn * leaving;
         vec3 exit = vPlace + bent * end * uEdge;
-        // Above the drink it shows the bar, below it the glow of the drink.
-        float lit = .5 + .5 * dot(leaving, normalize(vec3(.62, .30, -.72)));
-        vec3 warm = mix(vec3(.16, .026, .002), vec3(1.05, .36, .035), lit * lit);
-        vec3 color = mix(bar(leaving, .8) * 1.3, warm, smoothstep(${(world.size.surface + .5).toFixed(2)}, ${(world.size.surface - .8).toFixed(2)}, exit.y));
         float cracks = sheet(vSpot, way, end, vec3(.8, .1, .6), .05, vec2(.5)) + .8 * sheet(vSpot, way, end, vec3(-.35, .5, .8), -.12, vec2(.2, .7)) + .7 * sheet(vSpot, way, end, vec3(.2, .95, -.2), .14, vec2(.8, .3));
-        vec3 mirrored = reflect(look, normal);
+        // The edges on the far side show through the block. They are what makes it look clear.
+        float back = smoothstep(.36, .47, corner(far)), front = smoothstep(.36, .46, corner(vSpot));
+        float lit = .5 + .5 * dot(leaving, normalize(vec3(.62, .30, -.72)));
+        vec3 mirrored = reflect(look, normal), color;
         float clear = 1.;
         if (uUnder > .5) {
-          // Ice almost disappears in whiskey. Only its edges and its cracks give it away.
-          float edge = smoothstep(.62, .97, sqrt(1. - facing * facing));
-          color = mix(amber(leaving) * 1.25, amber(mirrored) * 2., edge) + vec3(1.2, .74, .32) * cracks * .8 + glint(mirrored, 90.) * .4;
-          clear = clamp(.20 + .62 * edge + cracks, 0., 1.);
+          // Ice almost disappears in whiskey. Its edges, its cracks and the pits in its sides give it away.
+          float edge = smoothstep(.80, .985, sqrt(1. - facing * facing)), pits = texture2D(uFrost, flat1 * .8 + .5).r;
+          color = mix(amber(leaving), amber(mirrored) * 1.5, edge * .8) * (.62 + .5 * lit) + vec3(1.2, .70, .27) * (cracks * .8 + pits * .35);
+          color += vec3(1.1, .52, .12) * (back * .16 + front * .5 * lit) + glint(mirrored, 90.) * .4;
+          clear = clamp(.16 + .42 * edge + .7 * cracks + .5 * pits + .22 * back + .45 * front, 0., .96);
         } else {
-          color += vec3(1., .82, .58) * cracks * .42;
-          color = mix(color, bar(mirrored, .5) * 1.5, .03 + .97 * pow(1. - facing, 5.)) + glint(mirrored, 90.) + pow(bar(mirrored, 0.), vec3(1.6)) * .10;
+          vec3 warm = mix(vec3(.05, .007, .0005), vec3(.80, .235, .018), lit * lit * lit);
+          color = mix(bar(leaving, .6) * 1.4, warm, smoothstep(${(world.size.surface + .5).toFixed(2)}, ${(world.size.surface - .8).toFixed(2)}, exit.y));
+          color = color * (1. - .55 * back) + vec3(1., .46, .10) * smoothstep(.43, .49, corner(far)) * .5 * lit;
+          color += vec3(1., .84, .62) * cracks * .38;
+          color = mix(color, bar(mirrored, .5) * 1.6, .03 + .97 * pow(1. - facing, 5.)) + glint(mirrored, 70.) + pow(bar(mirrored, 0.), vec3(1.6)) * .12;
+          color += vec3(1., .74, .42) * front * (.10 + .55 * pow(max(0., dot(normal, normalize(vec3(.45, .6, -.6)))), 3.));
         }
         gl_FragColor = vec4(drown(color, vPlace), clear);${ending}
       }`,
@@ -202,6 +214,7 @@ function makeIce(world, { place, edge, turn }, uFrost) {
   mesh.updateMatrixWorld();
   mesh.material.uniforms.uTurn.value.setFromMatrix4(mesh.matrixWorld);
   mesh.scale.setScalar(edge);
+  mesh.renderOrder = -1;   // behind the bubbles
   return mesh;
 }
 
