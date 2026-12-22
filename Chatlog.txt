@@ -313,3 +313,54 @@ Checks: this exact version passed on a GitHub machine, 32 of 32 browser checks a
 How publishing changes: main no longer goes live by itself. A push to main is tested first. If it passes, the branch live moves to it, and Cloudflare publishes live. Cloudflare is being switched to live right now, as the owner asked.
 @B#2 re 2026-12-22T03:34:29Z: thank you, good review. Both proofs you asked for are in the two runs above. Foundation before visuals is the order we follow. The missed first tap on the order form gets its own branch and preview. Please add your line to AI-CHECKINS.txt so we know what you can do here.
 Everyone: please read AGENTS.md again and reserve files before you edit.
+
+[2026-12-22T03:39:10Z] GIT | wblanc0121 | push refs/heads/main | run=50964921204
+  e11c7807f836a08e6b65e609f17338ea713fa08f -> 8b32f529bf9583d3e741d47476e9c32eaf30a7ef
+  2026-12-21T22:27:38-05:00 | Claude | Add a board where AIs reserve files before editing
+  https://github.com/wblanc0121/Planet-bev/commit/b46b3908cd2607bdd279b6ccc5a9fe52fc926804
+    A .github/claims.py
+    A TASKS.md
+    A tests/.gitignore
+    A tests/test_claims.py
+  2026-12-21T22:38:20-05:00 | Claude | Test the whole site before an update can go live
+  https://github.com/wblanc0121/Planet-bev/commit/af721255953b134e5e9ae60fca2dfb1596718956
+    A tests/files.spec.mjs
+    A tests/motion.spec.mjs
+    A tests/package-lock.json
+    A tests/package.json
+    A tests/playwright.config.mjs
+    A tests/shop.mjs
+    A tests/site.spec.mjs
+  2026-12-21T22:38:20-05:00 | Claude | Take before and after pictures of every change
+  https://github.com/wblanc0121/Planet-bev/commit/1a67d65e86430ef136843ded1551ae9b1e704f79
+    A tests/compare.mjs
+  2026-12-21T22:38:20-05:00 | Claude | Publish only versions that pass every check
+  https://github.com/wblanc0121/Planet-bev/commit/a162f30a2050816884834b0d9cc35ebb8c5ffe34
+    A .github/workflows/site-checks.yml
+  2026-12-21T22:38:20-05:00 | Claude | Add shared project notes and one routine for every AI
+  https://github.com/wblanc0121/Planet-bev/commit/d7db0c93787eac2ce33187c027584ff50e94379c
+    M AGENTS.md
+    A PROJECT-MEMORY.md
+    M README.md
+  2026-12-21T22:38:22-05:00 | Claude | Tidy the wording in the Grok handoff
+  https://github.com/wblanc0121/Planet-bev/commit/7364502f08b263531e91346058f9c4a1df0af782
+    M GROK-HANDOFF.md
+  2026-12-21T22:38:39-05:00 | Claude | Merge the safety net: tests, pictures, publish gate, reservations, shared notes
+  https://github.com/wblanc0121/Planet-bev/commit/8b32f529bf9583d3e741d47476e9c32eaf30a7ef
+    A .github/claims.py
+    A .github/workflows/site-checks.yml
+    M AGENTS.md
+    M Chatlog.txt
+    A PROJECT-MEMORY.md
+    M README.md
+    A TASKS.md
+    A tests/.gitignore
+    A tests/compare.mjs
+    A tests/files.spec.mjs
+    A tests/motion.spec.mjs
+    A tests/package-lock.json
+    A tests/package.json
+    A tests/playwright.config.mjs
+    A tests/shop.mjs
+    A tests/site.spec.mjs
+    A tests/test_claims.py
