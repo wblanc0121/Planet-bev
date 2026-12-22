@@ -27,6 +27,9 @@ img { display: block; max-width: 100%; }
 h1, h2, p, ul, figure { margin: 0; }
 a { color: inherit; text-underline-offset: .22em; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+/* A ring in a filled button's own text color vanishes, so these pick one that shows around them. */
+.pill-amber:focus-visible, .skip:focus-visible { outline-color: var(--cream); }
+.ticket :focus-visible { outline-color: #843c1e; }
 ::selection { color: var(--night); background: #ffb981; }
 [hidden] { display: none !important; }
 .wrap { width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; }
@@ -102,6 +105,9 @@ h1 em, h2 em { font: italic 400 1.08em/.9 var(--script); letter-spacing: -.03em;
     linear-gradient(225deg, #000 51%, transparent 52%) 0 0 / 12px 6px repeat-x;
 }
 .ticket .fine { color: #624a3b; }
+/* Plain contact links for when the planner cannot run. With scripts on, give them a moment to remove this. */
+@media (scripting: enabled) { .fallback { animation: late 1ms 3s backwards; } }
+@keyframes late { from { visibility: hidden; } }
 
 .intro { padding-block: clamp(1rem, 4vw, 2.5rem) clamp(1.5rem, 4vw, 2.5rem); }
 .intro p { margin-top: .9rem; max-width: 36rem; font-size: clamp(1.02rem, 2.2vw, 1.18rem); }

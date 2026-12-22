@@ -33,15 +33,13 @@
       <h1>Party <em>planner.</em></h1>
       <p>Tell us about the party and we’ll work out how much to get. Then send the list to the shop.</p>
     </div>
-    <noscript>
-      <div class="ticket">
-        <p>Tell the shop how many guests are coming, for how long, and what they like to drink.</p>
-        <div class="actions">
-          <a class="pill pill-ink" href="mailto:planetbeverage@yahoo.com?subject=Party%20order%20%7C%20Planet%20Beverage&amp;body=Hi%20Planet%20Beverage!%20Could%20you%20help%20me%20with%20a%20party%20order%3F%0D%0A">Email the shop</a>
-          <a class="pill" href="https://m.me/planetbeveragewb">Use Messenger</a>
-        </div>
+    <div class="ticket fallback" data-fallback>
+      <p>Tell the shop how many guests are coming, for how long, and what they like to drink.</p>
+      <div class="actions">
+        <!--email_off--><a class="pill pill-ink" href="mailto:planetbeverage@yahoo.com?subject=Party%20order%20%7C%20Planet%20Beverage&amp;body=Hi%20Planet%20Beverage!%20Could%20you%20help%20me%20with%20a%20party%20order%3F%0D%0A">Email the shop</a><!--/email_off-->
+        <a class="pill" href="https://m.me/planetbeveragewb">Use Messenger</a>
       </div>
-    </noscript>
+    </div>
     <div class="party">
       <form data-party-form hidden class="ticket">
         <div class="pair">
@@ -78,13 +76,13 @@
         <ul class="list" data-list></ul>
         <p class="also" data-also></p>
         <div class="actions" data-actions>
-          <a class="pill pill-ink" data-email href="mailto:planetbeverage@yahoo.com?subject=Party%20order%20%7C%20Planet%20Beverage&amp;body=Hi%20Planet%20Beverage!%20Could%20you%20help%20me%20with%20a%20party%20order%3F%0D%0A">Email this list</a>
+          <!--email_off--><a class="pill pill-ink" data-email href="mailto:planetbeverage@yahoo.com?subject=Party%20order%20%7C%20Planet%20Beverage&amp;body=Hi%20Planet%20Beverage!%20Could%20you%20help%20me%20with%20a%20party%20order%3F%0D%0A">Email this list</a><!--/email_off-->
           <a class="pill" data-chat href="https://m.me/planetbeveragewb" target="_blank" rel="noopener noreferrer">Send with Messenger</a>
           <button class="pill" type="button" data-copy>Copy</button>
         </div>
         <p role="status"></p>
         <textarea class="copy-box" rows="8" readonly data-preview aria-label="Your list" hidden></textarea>
-        <p class="fine">The shop confirms price, stock, and pickup.</p>
+        <p class="fine">With Messenger, your list is copied for you: paste it into the chat. The shop confirms price, stock, and pickup.</p>
       </section>
     </div>
     <details class="how">

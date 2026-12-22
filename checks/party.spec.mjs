@@ -1,4 +1,5 @@
 // The party planner: the sums, the list on screen, and what gets sent to the shop.
+import { test as plain } from '@playwright/test';
 import { test, expect, opened } from './shared.mjs';
 
 const plan = (page, input) => page.evaluate(async values => (await import('/party/plan.js')).plan(values), input);
@@ -21,6 +22,7 @@ test('the list updates as the party changes', async ({ page }) => {
   await page.goto('/party/');
   const list = page.locator('[data-list]');
   await expect(list).toContainText('cases of beer');
+  await expect(page.locator('[data-fallback]')).toHaveCount(0);
   await page.getByLabel('Guests who drink').fill('40');
   await page.getByRole('spinbutton', { name: 'Hours' }).fill('4');
   await expect(list).toContainText('5 cases of beer (24 cans or bottles each)');
@@ -59,6 +61,12 @@ test('a very long note is still sent in full', async ({ page }) => {
   await page.getByLabel('Brands, styles or date').fill('Please '.repeat(80));
   const mail = await page.getByRole('link', { name: 'Email this list' }).getAttribute('href');
   expect(mail.length).toBeLessThan(2000);
+});
+
+plain('if the planner script does not arrive, the shop can still be reached', async ({ page }) => {
+  await page.route('**/party/party.js', route => route.abort());
+  await page.goto('/party/');
+  await expect(page.getByRole('link', { name: 'Email the shop' })).toBeVisible({ timeout: 8000 });
 });
 
 test.describe('without JavaScript', () => {

@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { test as plain } from '@playwright/test';
 import { test, expect, opened, pages, read, site, structuredData } from './shared.mjs';
 
 const require = createRequire(import.meta.url);
@@ -9,6 +10,13 @@ const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const added = pages.filter(page => page !== '/');
 const LIVE = 'https://planet-beverage.pages.dev';
 const widths = [[360, 640], [390, 844], [820, 1180], [1440, 900]];
+
+const channel = v => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+const light = rgb => rgb.reduce((sum, v, i) => sum + channel(v) * [.2126, .7152, .0722][i], 0);
+const contrast = (color, behind) => {
+  const [a, b] = [light(color.match(/[\d.]+/g).slice(0, 3).map(Number)), light(behind)].sort((x, y) => y - x);
+  return (a + .05) / (b + .05);
+};
 
 test('the expected pages are there', () => {
   expect(added).toEqual(['/party/', '/privacy/', '/stores/hiller-road/', '/stores/walton-4289/', '/stores/walton-4290/']);
@@ -46,6 +54,31 @@ for (const address of added) {
         }
       });
     });
+  });
+}
+
+// A ring can pass the rules engine and still be dark on dark, so look at every keyboard stop.
+for (const address of [...added, '/nowhere']) {
+  plain(`${address} shows where the keyboard is`, async ({ page }) => {
+    await page.goto(address);
+    const faint = [];
+    let stops = 0;
+    while (stops < 60) {
+      await page.keyboard.press('Tab');
+      const ring = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body || el.dataset.seen) return null;
+        el.dataset.seen = '1';
+        const shown = getComputedStyle(el.matches('.chips input') ? el.nextElementSibling : el);
+        return { name: (el.textContent || el.name || el.tagName).trim().slice(0, 40), color: shown.outlineColor, style: shown.outlineStyle, paper: !!el.closest('.ticket') };
+      });
+      if (!ring) break;
+      stops++;
+      const ratio = contrast(ring.color, ring.paper ? [243, 222, 191] : [16, 13, 11]);   // the ticket's paper, or the night
+      if (ring.style === 'none' || ratio < 3) faint.push(`${ring.name}: ${ratio.toFixed(1)}`);
+    }
+    expect(stops).toBeGreaterThan(3);
+    expect(faint).toEqual([]);
   });
 }
 

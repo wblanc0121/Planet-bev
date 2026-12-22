@@ -54,7 +54,7 @@ function render() {
     item.append(number, ' ', text);
     return item;
   }));
-  also.textContent = `Also plan for ${result.ice} lb of ice, ${many(result.mixers, 'liter')} of mixers and plenty of water.`;
+  also.textContent = `Rounded up to whole packs and bottles. Also plan for ${result.ice} lb of ice, ${many(result.mixers, 'liter')} of mixers, and plenty of water and soft drinks.`;
 
   const notes = data.get('notes').trim();
   message = [
@@ -100,4 +100,5 @@ const wanted = new URLSearchParams(location.search).get('pickup');
 if ([...form.elements.pickup.options].some(option => option.value === wanted)) form.elements.pickup.value = wanted;
 
 form.hidden = ticket.hidden = false;
+document.querySelector('[data-fallback]')?.remove();
 render();

@@ -56,7 +56,7 @@ jobs:
         id: browser
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: tests
-        run: npx playwright test
+        run: npx playwright test --forbid-only
       - name: Install the page checks
         id: install_pages
         if: ${{ !cancelled() }}
@@ -66,7 +66,7 @@ jobs:
         id: pages
         if: ${{ !cancelled() && steps.install_pages.outcome == 'success' }}
         working-directory: checks
-        run: npx playwright test
+        run: npx playwright test --forbid-only
       - name: Before and after pictures
         id: pictures
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.live.outcome == 'success' }}
