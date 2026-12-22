@@ -47,6 +47,7 @@ What every AI should know before changing this site. The routine to follow is in
 - **Three planets change as you scroll** (4fa5abb). This replaced round planet buttons after the owner's feedback.
 - **Custom order is the main button, Find my pour comes second** (4fa5abb).
 - **Request links go straight to the form, and the ticket moves only a little** (c2ac8e3). On phones the form used to move away while people tried to tap it.
+- **Links and buttons never move because they are touched.** Parts of the page used to snap into place when a link in them took focus, and taps on the shop's phone number were lost. The order heading and the ticket now slide in with the scroll itself, and stand still in browsers that cannot do that (`order-motion.css`). `tests/tap.spec.mjs` guards it.
 - **Pictures stay visible if an animation fails.** WebGL problems fall back to the still picture.
 - **Long orders are copied, not put in the email link**, because some mail apps cut long links off (`site.js`).
 - **Published from GitHub through Cloudflare Pages** (1858a84). The first ChatGPT Sites address still asked visitors to log in. Never upload by hand: the site and this repo would no longer match.
@@ -63,5 +64,5 @@ What every AI should know before changing this site. The routine to follow is in
 
 ## Open questions
 
-- A tap on Email request can be lost if it lands right after a fast scroll, before a slow phone has redrawn the page. The form shifts up to 3rem as it gets focus (`order-motion.css`). The outer edge of Request this drink can do the same while the two cooler picks change over. A second tap works. Fixing it is the owner's call.
+- With a mouse, a press on Request this drink or on a link in the store list can still be lost if the page catches up in the middle of the press, right after a fast scroll. Taps with a finger were never lost in our tests. A second press works.
 - Questions waiting for the owner, such as store hours, web address and product data, are at the end of update.txt.

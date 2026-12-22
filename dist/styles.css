@@ -571,7 +571,7 @@ body:has(#pair[open]){overflow:hidden}
 .sequence .feature-card[inert]{pointer-events:none}
 .sequence .feature-card[inert] .feature-copy{visibility:hidden}
 .sequence .feature-card[data-current] .feature-copy{opacity:calc(.72 + .28 * max(var(--out,0),1 - var(--in,0)))}
-.sequence .feature-copy:focus-within{translate:none!important;opacity:1!important}
+.sequence .feature-copy:has(:focus-visible){translate:none!important;opacity:1!important}
 [data-motion=on] .shelves:not(.sequence) .feature-card{translate:calc(-24% * (1 - var(--slide,1))) 0}
 [data-motion=on] .shelves:not(.sequence) .feature-card:last-of-type{translate:calc(24% * (1 - var(--slide,1))) 0}
 [data-motion=on] .shelves:not(.sequence) .feature-photo img{scale:calc(1.2 - var(--slide,1)*.2)}
@@ -656,7 +656,7 @@ body:has(#pair[open]){overflow:hidden}
   opacity:calc(.35 + var(--row,1)*.65)
 }
 [data-motion=on] .location-list .branch-actions{transform:translateX(calc((1 - var(--row,1))*1.5rem))}
-[data-motion=on] .location-list li:focus-within>div{transform:none;opacity:1}
+[data-motion=on] .location-list li:has(:focus-visible)>div{transform:none;opacity:1}
 [data-motion=on] .store-note{translate:0 calc((1 - var(--route,0))*14px)}
 @media(max-width:720px){
   [data-motion=on] .visit-stage{padding:1.3rem 0 1.8rem}

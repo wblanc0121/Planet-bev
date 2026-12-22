@@ -4,17 +4,27 @@
   translate: 0 calc((var(--travel, .5) - .5) * 12%);
   scale: calc(1.13 + .14 * (1 - var(--enter, 1)));
 }
-[data-motion=on] .custom-order .order-heading:not(:focus-within) {
-  translate: 0 calc((1 - var(--enter, 1)) * 5rem);
-}
 [data-motion=on] .custom-order .order-heading em {
   translate: calc((1 - var(--enter, 1)) * 32%) 0;
 }
-[data-motion=on] .custom-order .order-form:not(:focus-within) {
-  transform-origin: 50% 0;
-  translate: 0 calc((1 - var(--ticket, 1)) * min(7svh, 3rem));
-  rotate: calc((1 - var(--ticket, 1)) * 1.4deg);
+/* The heading and the ticket hold links and buttons. Their place follows the scroll alone, never script or
+   focus, or they slip away under a finger. Browsers without scroll-driven animations show them at rest. */
+@supports (animation-timeline: view()) {
+  .custom-order { view-timeline: --order; }
+  [data-motion=on] .custom-order .order-heading {
+    animation: heading-arrives cubic-bezier(.3333, 0, .6667, 1) both;
+    animation-timeline: --order;
+    animation-range: cover 0% cover 78vh;
+  }
+  [data-motion=on] .custom-order .order-form {
+    transform-origin: 50% 0;
+    animation: ticket-arrives cubic-bezier(.3333, 0, .6667, 1) both;
+    animation-timeline: view();
+    animation-range: cover 0% cover min(20vh, 90px);
+  }
 }
+@keyframes heading-arrives { from { translate: 0 5rem; } }
+@keyframes ticket-arrives { from { translate: 0 min(7svh, 3rem); rotate: 1.4deg; } }
 
 @media (max-width: 720px) {
   /* Frame the pour above the ticket even as extra fields expand below it. */

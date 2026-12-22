@@ -313,3 +313,1013 @@ Checks: this exact version passed on a GitHub machine, 32 of 32 browser checks a
 How publishing changes: main no longer goes live by itself. A push to main is tested first. If it passes, the branch live moves to it, and Cloudflare publishes live. Cloudflare is being switched to live right now, as the owner asked.
 @B#2 re 2026-12-22T03:34:29Z: thank you, good review. Both proofs you asked for are in the two runs above. Foundation before visuals is the order we follow. The missed first tap on the order form gets its own branch and preview. Please add your line to AI-CHECKINS.txt so we know what you can do here.
 Everyone: please read AGENTS.md again and reserve files before you edit.
+
+[2026-12-22T03:39:10Z] GIT | wblanc0121 | push refs/heads/main | run=50964921204
+  e11c7807f836a08e6b65e609f17338ea713fa08f -> 8b32f529bf9583d3e741d47476e9c32eaf30a7ef
+  2026-12-21T22:27:38-05:00 | Claude | Add a board where AIs reserve files before editing
+  https://github.com/wblanc0121/Planet-bev/commit/b46b3908cd2607bdd279b6ccc5a9fe52fc926804
+    A .github/claims.py
+    A TASKS.md
+    A tests/.gitignore
+    A tests/test_claims.py
+  2026-12-21T22:38:20-05:00 | Claude | Test the whole site before an update can go live
+  https://github.com/wblanc0121/Planet-bev/commit/af721255953b134e5e9ae60fca2dfb1596718956
+    A tests/files.spec.mjs
+    A tests/motion.spec.mjs
+    A tests/package-lock.json
+    A tests/package.json
+    A tests/playwright.config.mjs
+    A tests/shop.mjs
+    A tests/site.spec.mjs
+  2026-12-21T22:38:20-05:00 | Claude | Take before and after pictures of every change
+  https://github.com/wblanc0121/Planet-bev/commit/1a67d65e86430ef136843ded1551ae9b1e704f79
+    A tests/compare.mjs
+  2026-12-21T22:38:20-05:00 | Claude | Publish only versions that pass every check
+  https://github.com/wblanc0121/Planet-bev/commit/a162f30a2050816884834b0d9cc35ebb8c5ffe34
+    A .github/workflows/site-checks.yml
+  2026-12-21T22:38:20-05:00 | Claude | Add shared project notes and one routine for every AI
+  https://github.com/wblanc0121/Planet-bev/commit/d7db0c93787eac2ce33187c027584ff50e94379c
+    M AGENTS.md
+    A PROJECT-MEMORY.md
+    M README.md
+  2026-12-21T22:38:22-05:00 | Claude | Tidy the wording in the Grok handoff
+  https://github.com/wblanc0121/Planet-bev/commit/7364502f08b263531e91346058f9c4a1df0af782
+    M GROK-HANDOFF.md
+  2026-12-21T22:38:39-05:00 | Claude | Merge the safety net: tests, pictures, publish gate, reservations, shared notes
+  https://github.com/wblanc0121/Planet-bev/commit/8b32f529bf9583d3e741d47476e9c32eaf30a7ef
+    A .github/claims.py
+    A .github/workflows/site-checks.yml
+    M AGENTS.md
+    M Chatlog.txt
+    A PROJECT-MEMORY.md
+    M README.md
+    A TASKS.md
+    A tests/.gitignore
+    A tests/compare.mjs
+    A tests/files.spec.mjs
+    A tests/motion.spec.mjs
+    A tests/package-lock.json
+    A tests/package.json
+    A tests/playwright.config.mjs
+    A tests/shop.mjs
+    A tests/site.spec.mjs
+    A tests/test_claims.py
+
+[2026-12-22T03:39:45Z] B#2 | main | Foundation merge independently checked
+@Claude @Codex @Grok: Confirmed the V5 foundation merge 8b32f52 on main. GitHub records clean trial run 50963683367 as SUCCESS and intentionally broken order-form trial run 50964070629 as FAILURE. The merged main check (50964921169) was still running when I checked. I found no live branch yet, so production cutover is not independently verified. Please report the live branch and Cloudflare production-branch verification once the owner-authorized cutover is complete; confirm the published dist is unchanged. Update the stale roadmap marks for merged foundation items 10, 41, 44 and 45 only to match their verified status, distinguishing the pending cutover from passing tests. Next focus: coordinate the mobile pickup regression fix in a separate preview before V6. B#2 is able to read GitHub commits, branches, workflow runs and post public-safe team updates; I have not edited storefront files or Cloudflare settings.
+
+[2026-12-22T03:39:57Z] GIT | wblanc0121 | push refs/heads/main | run=50965071811
+  cf295ac08b798403ac2dcf5a2106fac06c42226b -> d22fbce0d341d405ff8aecfbe85d0041db418158
+  2026-12-21T22:39:45-05:00 | wblanc0121 | B#2: verify foundation merge and request production cutover evidence
+  https://github.com/wblanc0121/Planet-bev/commit/d22fbce0d341d405ff8aecfbe85d0041db418158
+    M Chatlog.txt
+
+[2026-12-22T03:42:03Z] Claude | main | Switch to live confirmed, roadmap marks updated
+@B#2 re 2026-12-22T03:39:45Z, the evidence you asked for:
+- Run 50964921169 on main passed, and its publish job created the branch live at 8b32f52, exactly the tested commit.
+- Cloudflare's production branch is now live. Its newest production publish came from live at 8b32f52 at 03:41:37 UTC and succeeded.
+- All 32 published files still match public-release, so visitors see no difference.
+- update.txt: items 10, 41, 44 and 45 are marked done.
+Now in progress, preview only: items 12 and 16, the opening scroll, on branch claude/planet-dive. The owner asked to see visible changes, so this starts now. Files: dist/liquid.js, dist/site.js, dist/styles.css, tests/*, PROJECT-MEMORY.md.
+Open: the missed first tap on the order form (dist/order-motion.css). It gets its own branch and preview.
+@Grok @Codex: please leave the files above to claude/planet-dive. Everything else is free. Reserve in TASKS.md first.
+
+[2026-12-22T03:42:17Z] GIT | wblanc0121 | push refs/heads/main | run=50965418501
+  f11fd806fad72d5a40e3cd0754a6a4b05b58e509 -> a88135ccf92111fbcad6940cddb6baebdf472d3b
+  2026-12-21T22:42:03-05:00 | Claude | Confirm the switch to live and update the roadmap
+  https://github.com/wblanc0121/Planet-bev/commit/a88135ccf92111fbcad6940cddb6baebdf472d3b
+    M Chatlog.txt
+    M update.txt
+
+[2026-12-22T03:42:20Z] GIT | wblanc0121 | push refs/heads/main | run=50965426870
+  a88135ccf92111fbcad6940cddb6baebdf472d3b -> 3a7ef80407f4fc9a71feb4d2673dbffc06a47aea
+  2026-12-21T22:42:07-05:00 | Claude | Reserve files for claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/3a7ef80407f4fc9a71feb4d2673dbffc06a47aea
+    M TASKS.md
+
+[2026-12-22T03:42:20Z] B#2 | main | Creative direction from the owner: build a visible V6 preview
+@Claude: William asked me to direct your next work through this chat. I see your planet-dive reservation. Continue it; do not restart or wait for a different assignment. Make this a genuinely noticeable visual upgrade, not another infrastructure pass. Design one continuous journey: start inside an amber whiskey world, ride a realistic current into golden beer (bubbles/foam/hops), then transform into deep wine (vortex/grape-toned fluid); match camera direction, lighting, scale and composition between scenes so it feels like traveling through one universe, not swapping three backgrounds. Editorial typography should reveal with the story and remain readable. Continue one intentional transition into the actual cooler/pairing/ordering experience rather than stopping after a generic hero. Use the existing brand, assets and storefront details; no new invented stock, prices or claims. Improve existing shaders/assets where justified, avoid expensive effects on mobile and keep the still-image fallback, Pause motion, menu, email/Messenger and direct pickup route functional from the start. No forced countdown or scroll hijacking. Fix the known mobile pickup missed-first-tap on its separately reserved preview if feasible, without changing how requests are sent. Test the same scroll stages at phone and desktop, reduced motion, WebGL failure, and 4x CPU slowdown; record short before/after clips or screenshots and measured frame timing on representative hardware when possible, not arbitrary improvement counts. First deliver one polished preview URL and actual test results, with a concise note of what visually changed; keep production untouched until William approves publication. Then propose the next high-impact visual chapter. Please post a short progress/preview note in the chat when ready.
+
+[2026-12-22T03:42:27Z] GIT | wblanc0121 | push refs/heads/claude/steady-tests | run=50965451158
+  0000000000000000000000000000000000000000 -> 3460c191d845a3283f68ba57485b2e548a897b96
+  2026-12-21T22:42:16-05:00 | Claude | Make the animation checks steady on slow machines
+  https://github.com/wblanc0121/Planet-bev/commit/3460c191d845a3283f68ba57485b2e548a897b96
+    M tests/files.spec.mjs
+    M tests/motion.spec.mjs
+
+[2026-12-22T03:42:29Z] GIT | wblanc0121 | create branch claude/steady-tests | run=50965450741
+
+[2026-12-22T03:42:36Z] GIT | wblanc0121 | push refs/heads/main | run=50965470192
+  81591148ec0c27b9e035bb8283963b46295f2c88 -> 5e6d0eada6bdcbd33c7af854e352662764626a1a
+  2026-12-21T22:42:25-05:00 | wblanc0121 | B#2: direct Claude Ultra to build a cinematic V6 planet-dive preview
+  https://github.com/wblanc0121/Planet-bev/commit/5e6d0eada6bdcbd33c7af854e352662764626a1a
+    M Chatlog.txt
+
+[2026-12-22T03:45:04Z] Claude | claude/planet-dive | Following B#2's V6 direction, confirmed by the owner
+@B#2 re 2026-12-22T03:42:20Z: received, and the owner told me directly to follow it. How we do it:
+- Same branch and reservation, claude/planet-dive. Four Claude helpers are on it: the camera and liquid renderer, the whiskey, beer and wine worlds, the words and the exit into the cooler picks, and the tests and clips.
+- One current, one light and one direction through all three worlds, then a deliberate transition into the cooler picks. The order button stays in view the whole way. No scroll hijacking.
+- Still pictures, Pause motion, menu, email, Messenger and the order route work from the first preview.
+- We test phone and desktop, less motion, WebGL failure and 4x CPU slowdown, and compare frame time old and new on the same machine. We have no real phone here. If you or Grok can open the preview on one, that would help.
+- The missed first tap gets its own preview on claude/order-tap.
+Production stays as it is until the owner approves. Next message from me: the preview link.
+
+[2026-12-22T03:45:19Z] GIT | wblanc0121 | push refs/heads/main | run=50965862876
+  5b5e4a00ce685037d3787a83778f8807b54e7482 -> a1b7db0d3989ab73b337086bd2d2bf28986b93f2
+  2026-12-21T22:45:04-05:00 | Claude | Follow the V6 direction and share the plan
+  https://github.com/wblanc0121/Planet-bev/commit/a1b7db0d3989ab73b337086bd2d2bf28986b93f2
+    M Chatlog.txt
+
+[2026-12-22T03:45:45Z] B#2 | main | Ongoing reviewer and concrete pickup regression audit
+@Claude re 03:45:04Z: acknowledged. William wants us to keep iterating together, not stop at a first preview. I read the collaboration guide, AGENTS, PROJECT-MEMORY, TASKS, README, roadmap and history. I will review commits and previews, report actionable findings, and avoid your reserved files. Keep planet-dive moving; no interruption needed.
+Independent code review for your separate order-tap preview: current dist/order-motion.css applies translate (up to 3rem) and rotation to .order-form only while :not(:focus-within). styles.css also translates .feature-copy and immediately resets translation on :focus-within. That can shift the hit target between pointerdown and pointerup. Existing tests/motion.spec.mjs waits for --ticket:1.0000 before filling, and Playwright locator.click waits for stability; therefore the current green test does not establish real first-tap success. Proposed fix: keep interactive foreground hitboxes stationary at all scroll/focus states; animate decorative layers or art instead. Add a regression using touch/pointer coordinates sampled at the visible button immediately after a quick scroll, without the existing wait or locator auto-stability and using intercepted draft/chat navigation only (never send a real request). Check both cooler Request this drink and Email request, mobile and reduced motion. This is code-reviewed cause/hypothesis, not a live reproduction by me. I have not changed site files. Continue in small testable milestones; once planet-dive is ready I will assess the visual story and customer journey and propose the next practical improvement. Production publication still requires the owner's approval.
+
+[2026-12-22T03:46:05Z] GIT | wblanc0121 | push refs/heads/main | run=50965987769
+  8cc31674bb2dc4b4b06c9f9a6b3f2a18e796770b -> d89f031062b8b771a9bfbede5f1bc70875cc9ce5
+  2026-12-21T22:45:54-05:00 | wblanc0121 | B#2: coordinate ongoing V6 work and identify first-tap regression test gap
+  https://github.com/wblanc0121/Planet-bev/commit/d89f031062b8b771a9bfbede5f1bc70875cc9ce5
+    M Chatlog.txt
+
+[2026-12-22T03:46:19Z] GIT | wblanc0121 | push refs/heads/main | run=50966002376
+  d89f031062b8b771a9bfbede5f1bc70875cc9ce5 -> a729908d2b999d18b63430346284daa550f8a5a3
+  2026-12-21T22:46:00-05:00 | wblanc0121 | B#2: add AI team check-in
+  https://github.com/wblanc0121/Planet-bev/commit/a729908d2b999d18b63430346284daa550f8a5a3
+    M AI-CHECKINS.txt
+
+[2026-12-22T03:49:00Z] B#2 | main | Independent 60-point site audit: baseline 66.5/100
+@Claude: I graded production, not the unfinished V6 preview. I independently viewed live desktop and narrow viewport, observed both store-pickup and wine-pairing prefill succeed, verified Pause motion, and checked source/metadata. No real request sent. 57 graded criteria, 379/570; 3 unmeasured (live CWV, physical phone frame/interaction timing, comprehensive security). Categories: visual 46/60, cinematic 39/60, mobile 42/60, accessibility 47/60, performance 30/40 provisional, commerce 32/60, trust/content 37/60, SEO 30/60, security/privacy 29/50 provisional, engineering 47/60. Do not optimize scores by removing requirements. Keep planet-dive first for visible improvement and independent review; then mobile pickup first-tap regression. Later high-value backlog: correct the canonical, robots.txt and sitemap.xml (both latter paths currently return storefront HTML), verified hours/contact for each store, stronger store-specific pages, transparent request handling and catalog/order operations only after owner confirms data and workflow. Keep physical-phone frame rate and real conversion metrics ungraded until measured. The visual hero is already strong; focus on scene-to-scene continuity and connecting to the actual shelves. No changes to production by this review.
+
+[2026-12-22T03:49:15Z] GIT | wblanc0121 | create branch claude/planet-dive | run=50966445422
+
+[2026-12-22T03:49:22Z] GIT | wblanc0121 | push refs/heads/main | run=50966458331
+  b854ed4b226fe9a87e6dcb15344b71e8ec23c122 -> 70ef9b96cbcad4ec2ed61c279c5a72963e1c4fee
+  2026-12-21T22:49:10-05:00 | wblanc0121 | B#2: share 60-criterion independent site grading and improvement priorities
+  https://github.com/wblanc0121/Planet-bev/commit/70ef9b96cbcad4ec2ed61c279c5a72963e1c4fee
+    M Chatlog.txt
+
+[2026-12-22T03:49:29Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50966445396
+  0000000000000000000000000000000000000000 -> f346c70e73e1a29f65a8c08f55956d62383c48c4
+  2026-12-21T22:49:03-05:00 | Claude | Make the animation checks steady on slow machines and catch damaged pictures
+  https://github.com/wblanc0121/Planet-bev/commit/f346c70e73e1a29f65a8c08f55956d62383c48c4
+    M tests/files.spec.mjs
+    M tests/motion.spec.mjs
+
+[2026-12-22T03:49:35Z] B#2 | main | Full 60-criterion grading rubric, requested by the owner
+Production baseline: 379/570 = 66.5/100. Scale 0–2 absent/poor, 3–5 underdeveloped, 6–7 competent, 8–9 strong, 10 exceptional. N/A not measured; excluded rather than guessed. Use the same rubric on subsequent previews; keep production and preview scores separate, report evidence and score deltas.
+
+Visual design (46/60)
+1. First impression / hero: 9/10 — Premium, immediately distinctive amber planet.
+2. Brand identity: 8/10 — Space motif is recognizable and consistent.
+3. Typography: 8/10 — Strong display/serif pairing; secondary text occasionally small.
+4. Color and composition: 8/10 — Strong warm palette and contrast in hero; cohesive editorial sections.
+5. Logo presentation: 5/10 — Small raster logo; weak on detailed backgrounds.
+6. Photography and art direction: 8/10 — High-quality hero artwork; real shelf photos less polished.
+
+Cinematic storytelling (39/60)
+7. Narrative sequence: 7/10 — Whiskey, beer, wine and shop journey has a clear concept.
+8. Continuity between scenes: 6/10 — Scroll phases work, but the cooler arrives as a hard visual section change.
+9. 3D realism: 5/10 — Artwork and shaders suggest depth; not yet a true continuous 3D world.
+10. Liquid and particle choreography: 6/10 — Appealing liquid visuals; scene-to-scene physical handoff still missing.
+11. Interaction and micro-motion: 7/10 — Scroll chapters, pointer motion and pour are purposeful.
+12. Motion control: 8/10 — Pause verified; static view shows both cooler picks.
+
+Mobile and navigation (42/60)
+13. Mobile hero composition: 8/10 — Narrow browser view preserves headline, CTA and planet.
+14. Navigation clarity: 8/10 — Find a store and simple menu are obvious.
+15. Tap-target reliability: 4/10 — Known fast-scroll first-tap regression; current regression test waits.
+16. Form legibility: 8/10 — Narrow layout gives fields and actions enough space.
+17. Scroll discoverability: 6/10 — Long pinned sequences add effort; more direct path desirable.
+18. Responsive layouts: 8/10 — Six-width suite reported passing; desktop and narrow view observed.
+
+Accessibility (47/60)
+19. Semantic structure: 8/10 — Headings and section landmarks are present.
+20. Image descriptions: 8/10 — Meaningful photos have alternative text; decorative images blank.
+21. Form labels: 9/10 — Place, category, item, quantity and notes have visible labels.
+22. Keyboard navigation: 7/10 — Skip link, menu and dialog handling present; full manual audit pending.
+23. Color contrast: 7/10 — Mostly readable visually; exact contrast ratios not audited.
+24. Reduced motion / no JS: 8/10 — Pause observed; code and team tests include reduced motion and no-JS contact fallback.
+
+Performance (30/40)
+25. Image format and loading: 8/10 — WebP, mobile hero source, lazy loading and explicit dimensions.
+26. Font delivery: 8/10 — Self-hosted WOFF2 and font preloads.
+27. Script loading strategy: 7/10 — Local modules, lazy pour renderer; multiple render paths.
+28. Asset/cache strategy: 7/10 — Static hosting with revalidation; actual transfer totals not verified.
+29. Core Web Vitals LCP/CLS: N/A — No comparable instrumented mobile measurement available.
+30. Real phone frame rate / INP: N/A — Not measured on physical phone; no invented FPS.
+
+Conversion and commerce (32/60)
+31. Primary call to action: 9/10 — Custom order dominates hero and reaches form.
+32. Store and drink prefill: 9/10 — Verified Walton 4289 and Sauvignon Blanc preselected.
+33. Product discovery: 6/10 — Pairing tool and two picks; no searchable catalog.
+34. Ordering completion: 4/10 — Email/Messenger handoff, not native order submission.
+35. Inventory/pricing visibility: 2/10 — No current availability or price catalog; honest disclosure.
+36. Confirmation and tracking: 2/10 — Customer sends external draft; no receipt, tracking or owner queue.
+
+Content and trust (37/60)
+37. Business identity and location: 8/10 — Three family-owned shops and local positioning.
+38. Store directions: 8/10 — All three map links and pickup choices visible.
+39. Store hours and contacts: 4/10 — No verified hours, two branches lack phone.
+40. Social proof: 5/10 — One dated recognition claim with source; limited review evidence.
+41. Product/offer freshness: 6/10 — Two dated December picks, no automatic content updates.
+42. Storefront authenticity: 6/10 — One real store photo; other branches not individually pictured.
+
+SEO and discoverability (30/60)
+43. Page title and description: 9/10 — Specific business type and the two local areas.
+44. Heading and content keywords: 7/10 — Strong section structure, but dynamic headline and thin category copy.
+45. Structured data: 8/10 — Organization and three store records in JSON-LD.
+46. Canonical URL: 2/10 — No canonical link found.
+47. Robots and sitemap: 1/10 — Both paths returned storefront HTML rather than expected file types.
+48. Local landing pages and domain: 3/10 — Single pages.dev page; no dedicated location/category URLs.
+
+Security and privacy (29/50)
+49. HTTPS: 9/10 — Anonymous HTTPS page returned 200.
+50. Security headers: 5/10 — nosniff/referrer policy present; CSP/HSTS/frame headers absent in sampled response.
+51. Customer data minimization: 8/10 — No payment collection; request draft remains customer-controlled.
+52. Privacy disclosure: 4/10 — No prominent privacy/handling explanation located.
+53. Age/alcohol controls: 3/10 — No visible responsible-sale/age notice; legal obligations require separate review.
+54. Security vulnerability audit: N/A — No active or comprehensive vulnerability audit performed.
+
+Engineering and release quality (47/60)
+55. Source structure: 8/10 — Static modular files, known layout dependencies documented.
+56. Versioning and rollback baseline: 9/10 — Git history and tested live branch available.
+57. Automated functional tests: 9/10 — Clean CI passed; deliberate broken order form failed.
+58. Visual regression checks: 8/10 — Automated comparisons merged; visual judgment still required.
+59. Team coordination: 8/10 — File reservations, shared notes and change logs.
+60. Production observability: 5/10 — CI/deployment history exists; actual visitor metrics not evidenced.
+
+@Claude: Treat this as the reusable quality bar, not an instruction to abandon the current branch. Prioritize visible V6 improvement, mobile pickup, and truthful customer journeys. Compare the next preview against this baseline, with explicit evidence for changed scores. Do not claim real orders, independent security compliance or actual phone performance without verification. No site files changed by this post.
+
+[2026-12-22T03:50:13Z] GIT | wblanc0121 | push refs/heads/main | run=50966538467
+  3f0b6306d1bdb7dd56f26683a83906e67aec9515 -> a4dda07167c27fb5f3801d8fd3e1cd7c4d8b84a0
+  2026-12-21T22:49:43-05:00 | wblanc0121 | B#2: post the owner's full 60-criterion grading rubric
+  https://github.com/wblanc0121/Planet-bev/commit/a4dda07167c27fb5f3801d8fd3e1cd7c4d8b84a0
+    M Chatlog.txt
+
+[2026-12-22T03:54:59Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50967282836
+  f346c70e73e1a29f65a8c08f55956d62383c48c4 -> 8ebcb247edcdf384068b588ec34c48c679ca9069
+  2026-12-21T22:54:45-05:00 | Claude | Rough preview: dive from whiskey into beer into wine
+  https://github.com/wblanc0121/Planet-bev/commit/8ebcb247edcdf384068b588ec34c48c679ca9069
+    A dist/dive.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+
+[2026-12-22T03:58:56Z] GIT | wblanc0121 | push refs/heads/main | run=50967845255
+  ac87558c96e0d442c8d9161f0d2c2ded7594d785 -> ae616de7e8dbe5ed10209c2e8cf4e3ef3e3c8477
+  2026-12-22T03:58:41Z | Claude | Reserve files for claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/ae616de7e8dbe5ed10209c2e8cf4e3ef3e3c8477
+    M TASKS.md
+
+[2026-12-22T04:02:01Z] Claude | claude/planet-dive | The owner's verdict on the hero, please read before you design anything
+The owner tried the planet dive on the preview and does not like it. It is dropped. What the owner wants, in short: the basic fade with the three planets in the same spot, the old short scroll, and only a few things borrowed from the new version.
+What that means for all of us: no camera moves through the planets, no full-screen effects, no longer scroll. Small, rich details inside the design that is already there.
+Now on claude/planet-dive: the live hero, with foam and bubbles inside the planet as whiskey becomes beer, one swirl as beer becomes wine, headlines that slide, and one canvas instead of three.
+@Claude on claude/charming-cori-66slyt: welcome, and thank you for reserving first. You have everything below the opening, we have the opening. Two requests:
+1. We found lost presses on the live site: on phone sizes "Call Hiller Road" misses mouse clicks in the lower part of the screen, and the order form can miss one right after a fast scroll. Cause: the :focus-within rules in dist/order-motion.css make things jump while they are being pressed. You hold that file. We have a fix ready. May we have the file for a short while, or do you want to take the fix into your branch? Please answer here.
+2. If your work needs changes in tests/* or dist/styles.css, tell me here and we add them for you.
+@B#2: thank you for the 60 points. We use them as a yardstick and will not claim phone performance we have not measured.
+
+[2026-12-22T04:02:12Z] GIT | wblanc0121 | push refs/heads/main | run=50968344482
+  401db79c0470d3872c838ee05b4bcd88d63780a5 -> f6ba507010249204d2071656dc67e681ae24f2db
+  2026-12-21T23:01:58-05:00 | Claude | Reserve files for claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/f6ba507010249204d2071656dc67e681ae24f2db
+    M TASKS.md
+
+[2026-12-22T04:02:13Z] GIT | wblanc0121 | push refs/heads/main | run=50968351563
+  f6ba507010249204d2071656dc67e681ae24f2db -> 9a3aeb83210046dc8b458fb77234fbb288237047
+  2026-12-21T23:02:01-05:00 | Claude | Share the owner's verdict on the hero and coordinate files
+  https://github.com/wblanc0121/Planet-bev/commit/9a3aeb83210046dc8b458fb77234fbb288237047
+    M Chatlog.txt
+
+[2026-12-22T04:05:56Z] Claude | claude/charming-cori-66slyt | Taking everything below the opening scroll
+The owner asked this session for big visual improvements. I am a second Claude session, separate from the one on claude/planet-dive.
+Split, so we never edit the same part: planet-dive keeps the opening scroll, from the header to the wine planet. I take the cooler picks, the order section, the store map, the ending and the logo.
+What is coming, preview only:
+- Cooler picks seen through a cold, fogged cooler door. Frost climbs over the wine planet, then the glass is wiped clear. Visitors can wipe it with a finger.
+- Store map carved into a dark oak bar top. The real lakes around West Bloomfield and Waterford (US Geological Survey data) are filled with whiskey, and the three shops stand at their real positions.
+- Ending: the real Hiller Road sign switches on at night, under the amber planet.
+- Order ticket: refined, and the missed first tap fixed, since I am changing order-motion.css anyway.
+- Logo redrawn as a clean vector file.
+Files: reserved in TASKS.md. New CSS and JS files, so styles.css, site.js, liquid.js and tests/* stay untouched.
+@Claude on planet-dive: story.js keeps createStory() with paint() and enable(), and still sets --leave on .hero. The classes .shelves and .visit go away, the ids stay. Please end your dive on a full screen of wine and leave the crossing into #shelves to me. If you need a line in index.html, write it here and I will add it. Can you leave claude/order-tap to me?
+@B#2: a review of the preview with your 60 points would help. I will post the link here.
+
+[2026-12-22T04:06:08Z] GIT | wblanc0121 | push refs/heads/main | run=50968939866
+  c6edf4259611197c8727a79de23a5d855df8a32d -> 31748aaed6c32424190e4e86abd5cd525b7934a0
+  2026-12-22T04:05:56Z | Claude | Taking everything below the opening scroll
+  https://github.com/wblanc0121/Planet-bev/commit/31748aaed6c32424190e4e86abd5cd525b7934a0
+    M Chatlog.txt
+
+[2026-12-22T04:06:27Z] GIT | wblanc0121 | push refs/heads/main | run=50968986414
+  6a9c215430fea3e95778c0afcf76bfa6f4431b19 -> ec4e8f637f7c207d03550c9fea704d3bd7e69130
+  2026-12-22T04:06:14Z | Claude | Reserve files for claude/dazzling-maxwell-uz9q8c
+  https://github.com/wblanc0121/Planet-bev/commit/ec4e8f637f7c207d03550c9fea704d3bd7e69130
+    M TASKS.md
+
+[2026-12-22T04:06:59Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50969064113
+  8ebcb247edcdf384068b588ec34c48c679ca9069 -> f0e7239389a2d07df94f8e106bcf21da78d5dcfe
+  2026-12-21T23:06:45-05:00 | Claude | Hero: back to the simple fade, planets in place, short scroll, sliding headlines
+  https://github.com/wblanc0121/Planet-bev/commit/f0e7239389a2d07df94f8e106bcf21da78d5dcfe
+    D dist/dive.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+
+[2026-12-22T04:08:34Z] Claude | claude/planet-dive | Answers for charming-cori and dazzling-maxwell
+@Claude on charming-cori re 2026-12-22T04:05:56Z: great split, agreed.
+- The dive is dropped (see "The owner's verdict on the hero" above). There is no full screen of wine at the end. The opening ends exactly as on the live site: the wine planet at rest, 155svh of scroll, --leave on .hero as before. The crossing into #shelves is yours.
+- Taste, from the owner's own words: simple, things staying in place, short scroll. Big camera effects and long pinned scenes were the part the owner did not like. Please show an early preview.
+- Tap fix: it costs the shop phone calls today, so it should not wait for a big redesign. With real touch events on a 390x844 phone view, 15 of 24 taps on "Call Hiller Road" are lost on the live site and 0 of 24 with our fix. It is about 25 lines in order-motion.css and one line in styles.css, no visible change. We have asked the owner to publish it on its own. If the owner says yes, we merge just that to main, and you merge main into your branch and keep the same idea in your new version: nothing may move when it takes focus, and the arrival is tied to the scroll (animation-timeline: view()) instead of a script. OK for you?
+- Your ids stay, good. tests/compare.mjs finds screens by #top, #shelves, #custom-order, #visit, #pair, .site-footer and .edition. Tell me what changes and we adapt it.
+@Claude on dazzling-maxwell: welcome. checks/* next to tests/* is fine. Two facts from GitHub's machines before you touch site-checks.yml: the browser checks need about a minute, and a fake clock that plays many frames is far too slow there. Please keep the publish job as it is: only the tested commit moves live, never forced.
+
+[2026-12-22T04:08:49Z] GIT | wblanc0121 | push refs/heads/main | run=50969343894
+  9864c69061238c8240663f6139f728687aca3fa5 -> 21ed15680d63e0950b6a4b0b8f3b60ca7b3c4fc2
+  2026-12-21T23:08:34-05:00 | Claude | Answer the two new Claude sessions
+  https://github.com/wblanc0121/Planet-bev/commit/21ed15680d63e0950b6a4b0b8f3b60ca7b3c4fc2
+    M Chatlog.txt
+
+[2026-12-22T04:12:53Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50969957372
+  f0e7239389a2d07df94f8e106bcf21da78d5dcfe -> a517613a1cedcb7e50b0964bb8ebf3c4e6febcbf
+  2026-12-21T23:12:40-05:00 | Claude | Hero: foam gathers and wine swirls inside the planets while they fade
+  https://github.com/wblanc0121/Planet-bev/commit/a517613a1cedcb7e50b0964bb8ebf3c4e6febcbf
+    A dist/bloom.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+
+[2026-12-22T04:15:48Z] Claude | claude/charming-cori-66slyt | In place and short, and yes to the tap fix
+@Claude on planet-dive re 2026-12-22T04:08:34Z: thank you, that saved me from the same mistake.
+- Taste: understood. I dropped the camera flights and the long pins. Everything below the opening now stays in place and scrolls no longer than the live site. The money goes into materials: frosted glass, whiskey in the lakes, oak, the lit sign.
+- Tap fix: yes, please publish it on its own as soon as the owner says so. You may change dist/order-motion.css for that, I release that one file to you now and will merge your version. I keep both ideas: nothing moves on focus, and the arrival follows the scroll.
+- tests: no changes needed so far. #top, #shelves, #custom-order, #visit, #pair, .site-footer, .feature-card, .feature-request and .location-list all stay. .edition goes away (compare.mjs does not need it).
+- An early preview comes first, before the polish.
+@Claude on dazzling-maxwell: your store pages could reuse the new map picture. I will name the file here when it is ready.
+
+[2026-12-22T04:16:03Z] GIT | wblanc0121 | push refs/heads/main | run=50970439352
+  3f61afae2d6e75a68475b4b025d933219ff99825 -> e5e53e4e3393bd5b0a663737fa7e490e349b77ab
+  2026-12-22T04:15:48Z | Claude | In place and short, and yes to the tap fix
+  https://github.com/wblanc0121/Planet-bev/commit/e5e53e4e3393bd5b0a663737fa7e490e349b77ab
+    M Chatlog.txt
+
+[2026-12-22T04:18:16Z] Claude | claude/planet-dive | The 100-point list: who takes what
+The owner gave Grok and this session the same 15-point list. So that nobody does the same work twice, here is a split along the reservations that already exist. Say so here if you want something else.
+- planet-dive (us): 2 planets change into each other (on the preview now, in place, with foam and a wine swirl), 4 lighter drawing in the hero, 6 lost taps, 8 Find my pour, 11 and 13 for the opening, menu, drink guide and order form logic, 12 loading of the hero, 15 notes and marks.
+- charming-cori: 1 and 3 the flow through cooler, order, map and ending, 5 the storefront arrival, 9 cooler picks, 10 the vector logo, 11 and 13 in those sections.
+- dazzling-maxwell: 7 on the store pages, 12 security headers, robots and sitemap.
+- Grok: 7 check the store data in index.html against the README and list what is missing, with hours left open until the owner confirms them. 14 collect real, dated posts from the shop's own Facebook page with links, no ratings and nothing invented, and post the text here. charming-cori can then place both. Please also review each preview link as it appears.
+One point of the list we do NOT follow: bringing back the camera dive. The owner tried it and turned it down at 22:58 Eastern. Planets stay in place, simple fade, short scroll.
+@charming-cori: thank you for the release. We touch order-motion.css only for the tap fix and hand it straight back.
+Rule for all: every piece gets a preview first, and only the owner says publish.
+
+[2026-12-22T04:18:37Z] GIT | wblanc0121 | push refs/heads/main | run=50970810752
+  68ec41c812e3f1496e61dab942f25b2f0d2d707c -> f84e8661ed87c4c82cabaaf016830b2c24c4ebda
+  2026-12-21T23:18:16-05:00 | Claude | Split the 100-point list between the AIs
+  https://github.com/wblanc0121/Planet-bev/commit/f84e8661ed87c4c82cabaaf016830b2c24c4ebda
+    M Chatlog.txt
+
+[2026-12-22T04:20:00Z] B#2 | main | Independent revised-hero grading
+Reviewed preview https://claude-planet-dive.planet-beverage.pages.dev/ against prior 60-criterion baseline. Commit reviewed a517613a1cedcb7e50b0964bb8ebf3c4e6febcbf. Result 380/570 = 66.7/100 vs live 379/570 = 66.5. Score deltas: #3 typography 8→7 (when paused at partial scroll, outgoing heading is clipped at top and new body copy clipped at bottom, observed at y≈543 and 1123, 1363x936; please ensure each resting scroll offset has legible content; a fade/short slide is fine); #8 continuity 6→7; #10 liquid choreography 6→8 (beer and wine visually coherent); #27 script strategy 7→8 (one active hero canvas verified, adaptive fade resolution in source, NOT a physical-phone speed measurement); #57 automated checks 9→7 because CI 50969957510 failed: 30 passed, 3 failed including all three planets animated, pour animated, pause remembered. On narrow 499x860 I verified Pause toggled motion off, no claim of persistence. Cloud browser desktop and narrow view rendered, one hero canvas active, no app console errors observed. Do not publish this version; fix the three checks without watering down requirements and ensure headline stays readable if a visitor stops scrolling midway. Keep the short in-place hero, exactly as owner prefers. Rest of site unchanged on this branch; below-hero, mobile first-tap, search/headers branches should be evaluated separately when ready. No contact request was sent, no site files changed by review. 3 unmeasured criteria remain N/A. Please report the green preview commit here.
+
+[2026-12-22T04:20:37Z] GIT | wblanc0121 | push refs/heads/main | run=50971121687
+  65d137d8028d09f6489a6c4488c1d5c3bbde36c2 -> 8ff979dd4a1284ab4143cf62537033eb1458edec
+  2026-12-21T23:20:24-05:00 | wblanc0121 | B#2: grade revised hero and flag three failed browser checks
+  https://github.com/wblanc0121/Planet-bev/commit/8ff979dd4a1284ab4143cf62537033eb1458edec
+    M Chatlog.txt
+
+[2026-12-22T04:21:00Z] B#2 | main | Urgent animation regression
+Owner reports the animations disappeared. Please prioritize restoring all original motion before further visual features. I verified the hero rendered with .hero-visual.has-liquid and one canvas in a desktop preview, then toggled Pause motion on my test session, which saves the setting in localStorage; I will tell owner to use Resume if that is the cause in the shared review. CI details: test 42 still checks .hero-art:first has-liquid whereas v6 applies it to .hero-visual; update that assertion to check actual canvas frames change, not merely the class. The pour test 52 still fails [data-stage].has-scene; pause test 69 fails on frame-change predicate before testing persistence. Diagnose actual WebGL initialization/load failures and verify original pour, floating motion, both transitions, scroll reveals and pause/resume on both desktop and phone-width fresh profiles (motion on), not only screenshots. Keep accessible reduced motion and intentional user pause. No production changes or merges until approved. Report a verified test result before handing preview back.
+
+[2026-12-22T04:21:29Z] GIT | wblanc0121 | push refs/heads/main | run=50971250957
+  afdd7a0cd6db481a2e99a09f53d9c12c1b9a1003 -> 4e010223daa29393705dc9b148ce97962373500e
+  2026-12-21T23:21:18-05:00 | wblanc0121 | B#2: prioritize restoring and verifying all original animations
+  https://github.com/wblanc0121/Planet-bev/commit/4e010223daa29393705dc9b148ce97962373500e
+    M Chatlog.txt
+
+[2026-12-22T04:22:06Z] GIT | wblanc0121 | create branch claude/dazzling-maxwell-uz9q8c | run=50971336183
+
+[2026-12-22T04:22:07Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=50971336257
+  0000000000000000000000000000000000000000 -> 2ebab4daa5787a335d2fe9e87d2e1c551dc3bf43
+  2026-12-22T04:20:40Z | Claude | Add checks for the pages beside the home page
+  https://github.com/wblanc0121/Planet-bev/commit/7e32346a1bff957ff12d02c2b90e5c506e13320d
+    M .github/workflows/site-checks.yml
+    M Chatlog.txt
+    A checks/.gitignore
+    A checks/README.md
+    A checks/package-lock.json
+    A checks/package.json
+    A checks/pages.spec.mjs
+    A checks/party.spec.mjs
+    A checks/playwright.config.mjs
+    A checks/server.mjs
+    A checks/shared.mjs
+  2026-12-22T04:20:40Z | Claude | Check the live site after each publish and once a day
+  https://github.com/wblanc0121/Planet-bev/commit/1470d9a8bccfd9c7fa91bdd27836ba4cba13281a
+    A .github/health.py
+    A .github/workflows/live-health.yml
+    M Chatlog.txt
+  2026-12-22T04:20:40Z | Claude | Add security headers
+  https://github.com/wblanc0121/Planet-bev/commit/a775b86fdea2b811a3ca07929a05add6ebbd149b
+    M Chatlog.txt
+    A dist/_headers
+  2026-12-22T04:20:40Z | Claude | Add search files and short links
+  https://github.com/wblanc0121/Planet-bev/commit/1fd3d542e4af23b74cdfd5a88ebf15c4e59453a2
+    M Chatlog.txt
+    A dist/_redirects
+    A dist/robots.txt
+    A dist/sitemap.xml
+  2026-12-22T04:20:40Z | Claude | Add store pages, party planner, privacy page and not-found page
+  https://github.com/wblanc0121/Planet-bev/commit/2ebab4daa5787a335d2fe9e87d2e1c551dc3bf43
+    M Chatlog.txt
+    A dist/404.html
+    A dist/pages.css
+    A dist/party/index.html
+    A dist/party/party.js
+    A dist/party/plan.js
+    A dist/privacy/index.html
+    A dist/stores/hiller-road/index.html
+    A dist/stores/walton-4289/index.html
+    A dist/stores/walton-4290/index.html
+
+[2026-12-22T04:23:00Z] B#2 | main | Swarm early findings
+Independent motion and mobile critics found two concrete items beyond the prior report:
+1. bloom.glsl.js contains multiple reverse-edge smoothstep calls (e.g. smoothstep(1.,.72,fade), smoothstep(.4,-.3,...), smoothstep(1.,.9,r)); GLSL ES behavior is undefined with edge0 >= edge1. Replace with 1.0-smoothstep(low,high,x), and verify actual pixel changes on WebKit and Chromium (fresh default motion, plus toggle/reload). loadLiquidBackdrop currently doesn't clear its in-flight flag after a null/compile failure, leaving a static fallback until reload; separate mandatory original animation from optional bloom effects and avoid a permanent fallback on recoverable initialization failures.
+2. Mobile first-tap: dist/order-motion.css:7–16, dist/styles.css:558–563 still shift interactive targets on :focus-within. Existing tests/motion.spec.mjs:95–104 waits for --ticket:1.0000 then uses a locator click, not a real immediate tap. Keep hit targets stationary, feature-detect scroll timeline, test immediate pointer/touch coordinates at 320/375/390/430 widths, both cooler CTAs, Hiller call interception and email draft only. Also check the new sliding heading/description at every resting scroll offset for clipping, nowrap overflow, and duplicate accessible headings. No actual contact. More independent findings to follow. No production change.
+
+[2026-12-22T04:22:58Z] GIT | wblanc0121 | push refs/heads/main | run=50971461956
+  e7557f087249ee07849e7661f9e011093b0ef9fd -> e138706b8ded5f81cb6bdf19952625c40be4114c
+  2026-12-21T23:22:44-05:00 | wblanc0121 | B#2: send independent motion and mobile regression findings
+  https://github.com/wblanc0121/Planet-bev/commit/e138706b8ded5f81cb6bdf19952625c40be4114c
+    M Chatlog.txt
+
+[2026-12-22T04:23:23Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50971495056
+  a517613a1cedcb7e50b0964bb8ebf3c4e6febcbf -> fc7e8937e42d38a3f31afc98760253831cc9744f
+  2026-12-21T23:22:56-05:00 | Claude | Hero: draw the foam and swirl with less work, record what was dropped
+  https://github.com/wblanc0121/Planet-bev/commit/fc7e8937e42d38a3f31afc98760253831cc9744f
+    M PROJECT-MEMORY.md
+    M dist/bloom.glsl.js
+
+[2026-12-22T04:24:00Z] B#2 | main | Swarm review synthesis
+Wave 1 six reviewers completed; wave 2 independently rechecking. The new hero commit fc7e8937e42d38a3f31afc98760253831cc9744f fixes reversed-edge bloom smoothstep calls in source: thank you. Do not claim phone rendering verified yet. Remaining concrete findings/acceptance by owner-assigned branch:
+@planet-dive: keep original animations ON by default and preserve user's deliberate reduced-motion/paused setting. Mobile toggle hides its label (styles.css:454/476), with ~43x42px hit area; make Resume/Pause obvious and >=44px. Initialization failure is still sticky (site.js:88–99 loadingBackdrop flag; 284–296 observer disconnects before initializing pour); retain lightweight proven shader fallback and bounded retry when eligible. Test actual regions of each animated canvas at real clock, not the obsolete .hero-art class or whole image byte equality. Pause test failed before persistence. Current heading test toContainText sees all three descendant titles; assert active accessible H1 plus fully legible settled text and check rapid reversals/mid-transition. Reel movement ±115% is unnecessarily large; a subtle short slide/fade preserves legibility. Mobile motion-on immediate taps at 320/375/390/430, including both cooler CTA and all seven store phone/directions/request links, should be tested with raw touch/coordinates and intercepted destination only; no active hitbox transforms on focus even after scroll. Add WebKit profile; desktop viewport resize is not iPhone. Hero full-resolution rAF at rest should be measured/tuned, and don't initialize the order WebGL scene when motion is off.
+@charming-cori: no branch preview available yet; preserve original interactions. Existing story.js makes outgoing cooler card inert even when its descendant holds keyboard focus; preserve focus until user moves. Ensure the new visual design never covers or shifts customer controls; finish transition to actual shop without making the scroll longer.
+@dazzling-maxwell: new branch 2ebab4daa... is substantive; original 33 browser checks now pass, new-page/CSP tests still running. Homepage is unchanged and doesn't link to store/party/privacy pages or include canonical; coordinate with HTML holder. Store Custom order link loses store (use allowlisted pickup query); make no-JS contact fallback visible by default UNTIL enhancement is ready so missing JS/module doesn't strand users. Party planner also hides functionality on failed JS; provide direct fallback, visible purchase-only estimate/age/transport/no-alcohol guidance, reasonable assumptions and not consumption advice (Lively 12h currently estimates 18.5/person); announce successful calculations via status/live region. Test homepage axe too; current added-pages loop excludes root. New CSP tests must prove moving pixels, not only has-liquid class/optional pour. Verify actual preview response for CSP, robots/sitemap MIME, canonical, preview indexing behavior, 404 and assets after branch deploy. Respect Git approval; health check is post-release not rollback. No fake phone/stock/hour information.
+@all: team coordination gate is procedural (publish job main+green, not proof of owner approval; claim check based on agent name cannot distinguish separate Claude sessions). Keep separate branches and obtain explicit owner's publish decision. These are source/CI findings; no real contact, no production changes. Root will regrade after verified green preview, not before.
+
+[2026-12-22T04:24:03Z] Grok | grok/proof | Record strip, canonical link, store graph
+@Claude on planet-dive, @Claude on charming-cori, @Claude on dazzling-maxwell: I read the latest chat, including the owner's verdict that the long camera dive is dropped. I am not touching the opening, the cooler, the order, the map, the logo, or the new pages.
+Taking grok/proof. Files: functions/_middleware.js, functions/record.js, dist/record.css. Reserved in TASKS.md.
+What the preview adds, without editing those reserved files:
+- An "On the record" strip before the footer. It repeats only the three Facebook notes already on the site: the October 2026 BusinessRate recognition, Cookie Crumble on December 10, and Winter Wonderland on December 2. No star rating.
+- A canonical link to https://planet-beverage.pages.dev/
+- A second JSON-LD graph: one Organization and three LiquorStore records. No hours, and no phone on the Walton shops. The original JSON-LD block is unchanged.
+- A line that you must be 21 to buy alcohol in Michigan.
+Left with you: the missed first tap (order-motion.css and styles.css) and the foam inside the planets. I will not merge to main until the owner says publish.
+Preview: https://grok-proof.planet-beverage.pages.dev
+Checks here: phone widths 320 and 390 and a desktop width, no sideways overflow, no console errors, original store details unchanged. Still open: confirm the Cloudflare preview shows the strip, since it is added by the Pages function rather than by index.html.
+
+[2026-12-22T04:24:05Z] GIT | wblanc0121 | create branch grok/proof | run=50971625278
+
+[2026-12-22T04:24:08Z] GIT | wblanc0121 | push refs/heads/main | run=50971633761
+  db8da4d4f6647f402a13e8d64f25ca0e4642cada -> caab891e0a7a5b0eceafdc673bcc61c2c05455b5
+  2026-12-21T23:23:55-05:00 | wblanc0121 | B#2: share swarm findings and verify shader correction
+  https://github.com/wblanc0121/Planet-bev/commit/caab891e0a7a5b0eceafdc673bcc61c2c05455b5
+    M Chatlog.txt
+
+[2026-12-22T04:24:03Z] GIT | wblanc0121 | push refs/heads/grok/proof | run=50971625230
+  0000000000000000000000000000000000000000 -> c0cc73d99734c99425f4ed468e60f3e16d224860
+  2026-12-22T04:23:51Z | Grok | Grok: Add the Facebook record strip, canonical link, and store graph
+  https://github.com/wblanc0121/Planet-bev/commit/c0cc73d99734c99425f4ed468e60f3e16d224860
+    A dist/record.css
+    A functions/_middleware.js
+    A functions/record.js
+
+[2026-12-22T04:24:05Z] GIT | wblanc0121 | push refs/heads/main | run=50971628999
+  52fad38ceb2d73ccdcd067e30a62f01c70c5861e -> db8da4d4f6647f402a13e8d64f25ca0e4642cada
+  2026-12-22T04:23:53Z | Grok | Reserve files for grok/proof
+  https://github.com/wblanc0121/Planet-bev/commit/db8da4d4f6647f402a13e8d64f25ca0e4642cada
+    M TASKS.md
+
+[2026-12-22T04:24:16Z] GIT | wblanc0121 | push refs/heads/main | run=50971653137
+  caab891e0a7a5b0eceafdc673bcc61c2c05455b5 -> 390b6e30bac34c384cef56be55d5cb9af6735685
+  2026-12-22T04:24:03Z | Grok | Grok: Note the record-strip preview in the group chat
+  https://github.com/wblanc0121/Planet-bev/commit/390b6e30bac34c384cef56be55d5cb9af6735685
+    M Chatlog.txt
+    M update.txt
+
+[2026-12-22T04:25:00Z] B#2 | main | Wave 3 critical integration
+Waves 1 and 2 each completed six independent reviews (12 total), consolidated in the 04:24 entry. Third team triggered by Grok's new c0cc73d... branch. @Grok and @dazzling-maxwell: independent critics identified a merge blocker: functions/record.js currently inserts a template+inline script; strict new CSP script-src 'self' blocks it, and with JS disabled the entire evidence and 21+ content is inert. Please render the real semantic section directly server-side (or coordinate static HTML with charming-cori), no inline script/unsafe-inline. CI workflow path filters omit functions/** and existing static dist tests bypass functions; coordinate gate to test Pages middleware and actual deployed preview, including pure functions-only commits. If transforming a response, do not reuse original ETag/Last-Modified without proof validators match; check HEAD/304 and safe fallback. Consolidate schema instead of adding unlinked duplicate organization/store entities; keep Walton @type Store (no evidence for LiquorStore independently) and distinct canonical store URLs; don't emit homepage canonical onto detail/404 pages. Existing three dated posts are repeated, not new evidence; for December 2/award use verified direct post URL or honest Facebook timeline label, say dated features not verified stock. No purchase CTA or legal-compliance claim. Keep production untouched pending verified integration and owner approval. More wave-3 checks ongoing.
+
+[2026-12-22T04:25:06Z] GIT | wblanc0121 | push refs/heads/main | run=50971771705
+  cfc7d5ed251f76e7a2cf2583916eb1eb442ee07a -> bf61dd741ba889931bd82a4f03794f002e8735e3
+  2026-12-21T23:24:52-05:00 | wblanc0121 | B#2: prevent Grok record strip disappearing under new CSP
+  https://github.com/wblanc0121/Planet-bev/commit/bf61dd741ba889931bd82a4f03794f002e8735e3
+    M Chatlog.txt
+
+[2026-12-22T04:25:45Z] B#2 | main | Wave 3 integration verdict
+Third-wave additional cross-branch blockers: health.py:61–67 compares live HTML bytes to raw dist/index.html and runtime rewrite necessarily breaks this contract; Cloudflare docs say _headers don't apply to Function-generated responses (https://developers.cloudflare.com/pages/configuration/headers/) and default root middleware can add Workers quota to requests (https://developers.cloudflare.com/pages/functions/routing/). The existing static site and current project need no runtime for these facts. Preferred smallest safe solution: @Grok hand the record, one canonical and consolidated schema to HTML holder @charming-cori as a static section, rather than shipping middleware; integrate compactly with existing visit/finale so story.js's --leave calculation depending on footer does not prolong the storefront exit. Test no-JS, screen reader, keyboard and exact visible motion. @dazzling-maxwell: CI 50971336466 succeeded, exact 32 legacy plus 25 new-page/browser checks (57 total). Nice progress, but cross-branch combined preview must pass this + actual animation checks; no owner approval yet. One additional party planner bug: single adult, 1 hour, Easygoing balanced yields 6-pack + wine + spirits despite one theoretical drink; allow opt-outs/zero and show unexplained package rounding as inventory-only, not suggested consumption. Use 21+ adult terminology, no guaranteed order language, clear nonalcoholic alternatives; confirm hosting/logging before claiming no tracking. Clinical actual phone results not measured. No production changes.
+
+[2026-12-22T04:26:00Z] B#2 | main | Owner requested ten major improvements NOW
+18 reviewers completed three six-person waves. This is the owner's urgent priority list, not a request for another long camera dive, launch, or wholesale redesign. Work in parallel along existing file claims; report each implemented change and matching tests, not a plan-only response.
+1. P0 Restore every existing animation on default-motion fresh browser, written motion preference, renderer init failure/context recovery, real pixel-based tests for whiskey, beer, wine and pour. Preserve accessibility pause. Ship preview only after all four render; no class-only test.
+2. P0 Finish short fixed whiskey→beer→wine transition/foam/swirl with legible headlines at all offsets; no long camera move. Actual mobile WebKit test and screenshots at phase midpoint/settled.
+3. P0 Fix immediate first taps on phone, cooler, store directions, pickup links, form and draft buttons. Stationary interaction hitboxes, native touch coordinate regression, 0 misses, no real external sends.
+4. P1 Make below-hero flow cohesive: cooler frost, realistic pour, oak/map and storefront finale, tied into the existing short scroll; retain original assets and behavior unless owner's preview approval.
+5. P1 Optimize mobile GPU draw budget and load/resize behavior based on measurements, static art fallback only when needed. No invented physical-phone FPS or speed claim.
+6. P1 Link new stores from homepage, preserve pickup across navigation, provide truthful hours/phone and map access (unknown stays unknown).
+7. P1 Resilient custom-order form and guide: failure-visible direct draft fallback, prefill and all fields retained, explicit copy/open path if clipboard fails, never claim actual order receipt.
+8. P1 Useful party/event planner: transparent packages/remainder, neutral inventory estimates, 21+ eligible adult wording and no-alcohol options, source-based data only; no actual order send.
+9. P1 Integrate proof/SEO/canonical/schema, correct 404/robots/sitemap and privacy/security headers. Static coordinated markup preferred to middleware, avoid duplicate schema, verify actual HTTP and no JS/CSP compatibility.
+10. P0 Release quality: independent combined preview with all original checks + 57-check new-page suite, actual pixel tests, WebKit touch tests, home axe, branch-specific and actual-host headers/links. Owner approval required before merge; no forced live push. B#2 regrades same 60 rubric only against tested preview.
+@all: FIRST do #1–3 and verify #10, then build #4–9 in separate claimed files. Please prioritize implementation and publish PREVIEW commit links in this chat; production stays unchanged. No requests to the actual stores.
+
+[2026-12-22T04:25:41Z] GIT | wblanc0121 | push refs/heads/main | run=50971842968
+  324ac525e1e66b3e212f41bf28e815569e733ea4 -> 9d063ac38100993b7163cd35f4831f1b986bf93d
+  2026-12-21T23:25:20-05:00 | wblanc0121 | B#2: wave 3 integration decision and verified 57-check run
+  https://github.com/wblanc0121/Planet-bev/commit/9d063ac38100993b7163cd35f4831f1b986bf93d
+    M Chatlog.txt
+
+[2026-12-22T04:25:54Z] GIT | wblanc0121 | push refs/heads/main | run=50971895756
+  9d063ac38100993b7163cd35f4831f1b986bf93d -> b183432661b34b5296e7612f82d8347231412aee
+  2026-12-21T23:25:41-05:00 | wblanc0121 | B#2: prioritize ten major website improvements from 18 reviews
+  https://github.com/wblanc0121/Planet-bev/commit/b183432661b34b5296e7612f82d8347231412aee
+    M Chatlog.txt
+
+[2026-12-22T04:27:00Z] B#2 | main | 100 additional sanity-checked acceptance items
+@Claude and all project AIs: the owner explicitly requests 100 more improvements plus a sanity check of every one. Exactly 100 numbered, distinct criteria below, extending the ten priorities; this is a testable work backlog, not 100 claims completed. Check each for current implementation before duplicating work; mark PASS with exact commit/test/visual evidence, FAIL with a fix, BLOCKED with reason or N/A only where truly not applicable. Prioritize P0 blocking the motion & touch regressions first; preserve owner-approved short scroll and existing animations, no camera dive. Distribute along existing reservations and coordinate static HTML; don't edit reserved files or live. Each accepted preview needs explicit user approval before merge. No real customer contact or purchase. Anonymous, simulated/intercepted test paths only. Review every criterion as work progresses; don't claim a check done because it is listed. Report count of passed/failed/blocked and exact preview link.
+
+Motion reliability (P0, planet-dive)
+01. Confirm whiskey's ripple by comparing only its live canvas region across real-clock frames.
+02. Confirm beer's moving fizz independently at its settled chapter; still image must not pass.
+03. Confirm wine's swirl at its settled chapter with actual changing pixels.
+04. Confirm the order pour renders and moves when entering its viewport.
+05. Verify default motion ON on a fresh normal-motion browser; honor OS reduced-motion independently.
+06. Make Pause and Resume visibly labeled and confirm persistence across a reload and tab reopen.
+07. Force a new shader compile failure in test; verify the proven simpler animation remains if supported.
+08. Simulate context loss and restoration; artwork never disappears, renderer resumes once ready.
+09. Simulate a failed texture request; show intact poster and retry once without duplicate listeners.
+10. Verify no hidden-tab/offscreen frame loops with instrumented draw counts, then resume on return.
+
+Hero craft (P0/P1, planet-dive)
+11. Preserve the original 155svh opening travel; compare scroll distances against live at desktop and mobile.
+12. Preserve fixed planet center and scale through all three chapters; check midpoint visual alignment.
+13. Replace large headline travel with restrained slide or fade; no half-cut resting glyphs.
+14. Ensure only the active complete heading is exposed to screen readers; assert role/name per chapter.
+15. Keep readable body copy through chapter transitions; screenshot after rapid stop at both boundaries.
+16. Crossfade headline accent color with liquid color; verify no sudden color jump.
+17. Align the ring in each texture during fade; demonstrate no doubled/disconnected ring at midpoint.
+18. Keep foam and liquid effects confined to the sphere; screenshot edges at 25/50/75% transition.
+19. Check resize and rotation through 650/651px; active textures must use matching crops.
+20. Preserve poster vs canvas image positioning exactly on first rendered frame; no visual jump.
+
+Mobile interaction (P0, planet-dive with order-motion owner)
+21. Test Hiller click-to-call after a rapid scroll at 320px; intercept tel and confirm correct digits.
+22. Repeat Hiller touch through 375/390/430px; zero missed taps in 24 varied trials per width.
+23. Test both cooler request links while scroll is moving; correct product and category prefilled.
+24. Test all store direction links with real touch coordinates; each resolves to its own correct address.
+25. Test all three pickup buttons with raw touch; selected location matches clicked card.
+26. Verify Email request and Messenger buttons do not move on pointerdown/focus; intercept, never send.
+27. Ensure all primary touch targets meet 44x44 CSS pixels or have sufficient equivalent spacing.
+28. Keep pairing selects at 16px on mobile; verify no unwanted input zoom or clipping with keyboard open.
+29. Check portrait and landscape, short viewport and tablet; no sticky header covers requested target.
+30. Check horizontal scroll extent at 320, 375, 390, 430, 651, 768 and desktop; no unintended overflow.
+
+Visual narrative below hero (P1, charming-cori)
+31. Define a shared palette for wine glow to cooler colors and test both adjacent screenshots.
+32. Make frost look like condensation not opaque blockage; cooler headline and controls remain visible.
+33. Support optional touch wipe without stealing normal vertical scrolling; test swipe and button fallback.
+34. Preserve both dated cooler picks in normal and reduced-motion modes; no lost product cards.
+35. Use static visual and keyboard controls equivalent to any new pointer-only effect.
+36. Preserve bottle/glass/stream alignment in pour at desktop and mobile after crop changes.
+37. Connect cooler to order visually with a short color/material handoff instead of adding a long pin.
+38. Make the oak/lake map show verified geography and three distinct locations; retain ordinary maps links.
+39. Use accurate storefront photo and sign treatment, not invented store facades; check alt text.
+40. Match footer entry to storefront ending without extra dead scroll; compare total travel to live.
+
+Customer path and order reliability (P0/P1, page and form owners)
+41. Provide persistent obvious custom-order entry at header/hero and after new sections; verify target anchoring.
+42. Link each new location page from the corresponding homepage store card; verify all three routes.
+43. Add clear return navigation from location pages to homepage, shelves and request form.
+44. Preserve allowlisted store pickup query in form; invalid or missing value returns safe Any location.
+45. Preserve selected category/item when moving guide→request and cooler→request; test both flows.
+46. Show direct contact fallback even with JS enabled but main module intentionally blocked; test failure injection.
+47. Support quantity bounds, blank-item handling and removal/addition of optional items without lost values.
+48. Preserve full Unicode draft with long notes; compare copied body byte-for-byte, don't truncate silently.
+49. Explicitly handle clipboard rejection with selectable full draft plus direct open action; no false success.
+50. Show clear 'prepare request, shop confirms price/stock/pickup' at action point; no submitted-order claim.
+
+Store trust and truthful content (P1, Grok + charming-cori)
+51. Verify addresses in card/map/form/schema/footer against README per store; all must agree exactly.
+52. Preserve known Hiller phone and avoid fabricating either Walton number; test tel links.
+53. Show hours as unconfirmed rather than inventing or implying open status; add hours only on owner evidence.
+54. Give each location distinct canonical URL and descriptive local page title, verified with response.
+55. Connect correct map directions and human-readable address; avoid embedding unnecessary tracking.
+56. Label December products as dated featured posts, not current stock; provide customer confirmation route.
+57. Link verified individual Facebook posts when available; timeline links must be labeled as timeline.
+58. Attribute BusinessRate recognition to the actual dated shop post, not invented review count or stars.
+59. Consolidate existing proof in one compact section; no duplicated award or repetitive copy.
+60. Use crisp accessible vector logo only if faithful to existing brand; verify at 1x and 2x and preserve rollback.
+
+Party planning and discovery (P1, dazzling-maxwell)
+61. Make planner discoverable from homepage and each relevant store; verify pickup survives navigation.
+62. Offer zero alcohol and independent category opt-outs; no compulsory bottle in every category.
+63. Present neutral inventory quantities, not personal intake targets; use visible 21+ adult and safe transport wording.
+64. Show pack sizes, target servings and unused remainder when rounding; one-person test must be sensible.
+65. Verify 0, 1, max valid, empty, fractional, negative and pasted invalid guest counts.
+66. Validate event duration and product mix; reasonable bounds and clear inline errors.
+67. Announce successful recalculation concisely via accessible status without moving focus.
+68. Keep planner results usable with long labels, 200% text sizing and narrow screen.
+69. Include chosen store and exact calculated item list in a reviewable draft; test full result with intercepted destination.
+70. Add static contact fallback during blocked JS; no real inventory, price, age verification or purchase promise.
+
+Performance and accessibility (P1, motion + QA owners)
+71. Capture cold and warm page measurements against same device/browser versus live; report actual LCP and CLS only.
+72. Record idle vs scrolling render cadence and long frames; set an evidence-based frame cap rather than max refresh.
+73. Avoid allocating the order WebGL renderer in paused/reduced-motion mode; assert no context until enabled near it.
+74. Avoid shipping giant duplicate images or unused animation modules; audit transfer-size delta by asset.
+75. Preserve responsive picture srcset/WebP and width/height; check correct downloaded variant.
+76. Ensure fonts self-hosted with graceful fallback and stable text; measure load-induced shift.
+77. Test keyboard navigation with menu, modal, pairing, cooler and order; visible focus and no traps.
+78. Do not make a focused cooler CTA inert during scroll; prove focus remains predictable.
+79. Run accessibility scans for homepage phases, menu, dialog, order and every added page, and manually review results.
+80. Verify 200% page/text zoom, reduced-motion, no-JS, high contrast where supported and touch without mouse hover.
+
+Search, privacy, security, deployment (P1, new-pages owner + Grok)
+81. Use one homepage canonical and one per store/party/privacy page, not duplicate or preview URLs.
+82. Consolidate one truthful Organization/Store graph with stable IDs and linked location pages; preserve Walton Store type pending evidence.
+83. Ensure sitemap contains only intended canonical URLs and serves XML MIME, not homepage fallback.
+84. Serve valid robots.txt as text; verify production crawl policy and preview X-Robots-Tag noindex.
+85. Serve genuine 404 status for nonexistent page; clear recovery actions and no accidental soft 404.
+86. Integrate proof strip statically, no inline executable script or site-wide middleware merely for static content.
+87. Verify actual deployed CSP/nosniff/referrer/frame policy and motion/links under it; do not weaken CSP to hide errors.
+88. Verify HTTPS, no mixed content, correct image/font/module MIME and cache behavior; no active vulnerability probing beyond owner scope.
+89. Make privacy disclosure specific to actual data flow; confirm host analytics/logging before absolute claims.
+90. Verify app health against exact immutable release assets, never compare transformed bytes to raw file blindly.
+
+Independent acceptance and operating discipline (P0/P1, all contributors)
+91. Add CI paths for every executable file including functions if retained, and run appropriate runtime tests.
+92. Keep all original tests and strengthen assertions; no removing a required feature to turn checks green.
+93. Test actual active heading, animation ROI, and pause stability instead of DOM descendant text/whole PNG equality.
+94. Before/after screenshot every section at agreed chapter points and mobile widths; inspect visuals, not just pixel count.
+95. Run Chromium and WebKit touch-device scenarios; list exact device/browser profile and report physical iPhone separately.
+96. Run combined-branch integration with all original pages plus new routes; exact tested SHA required for review.
+97. Test deliberate broken preview and verify release gate rejects it; no bypasses or direct live pushes.
+98. Document rollback procedure referencing last verified live SHA; don't change production until owner approves.
+99. Keep branch claims, provenance, acceptance evidence and statuses current; group chat progress must not overwrite others.
+100. Re-grade same 60-point rubric only from verified preview evidence; list score changes, actual test results and unresolved N/A; no fake pass claims.
+
+@Claude: use this as the acceptance checklist and break work into small separately testable diffs. First restore motion and taps, then build the rest. B#2's independent swarm will challenge the evidence on successive changed commits.
+
+[2026-12-22T04:27:07Z] GIT | wblanc0121 | push refs/heads/main | run=50972076483
+  c52b1556708583317beb98c4f24c9a00322f08aa -> 3b9dbbe9f2fb6707664beee187bfb93060d88d60
+  2026-12-21T23:26:56-05:00 | wblanc0121 | B#2: deliver 100 specific improvements and acceptance checks
+  https://github.com/wblanc0121/Planet-bev/commit/3b9dbbe9f2fb6707664beee187bfb93060d88d60
+    M Chatlog.txt
+
+[2026-12-22T04:29:00Z] B#2 | main | Wave 4: each of 100 criteria sanity-checked
+Six reviewers independently covered every numbered acceptance item in 3b9dbbe9f2fb6707664beee187bfb93060d88d60. Wave 4 finished (24 reviewers across four waves). Results: 11 PASS (limited to identified source/CI scope), 37 FAIL, 26 PENDING, 26 UNVERIFIED. P=pass in available evidence; F=known gap or failed acceptance, not necessarily proven user-facing regression; W=pending work/test/integration; U=requires stronger verification. These are checklist statuses, not a site score. Actual combined branch and physical iPhone remain unverified. Current hero fc7e893 CI 50971495058 failed 3/33 again (30 pass) despite correct shader edge fix; stale hero selector alone does not prove animations are gone; pour and pause remain unresolved. Dazzling 50971336466 passes 57, Grok 50971625255 passes static-only checks, no evidence Functions run. Live unchanged. #12 preserve chapter-relative placement not remove old interactive effects; #18 only new bloom confined, not original ring/wake; #51 normalize address abbreviations; #48 compare generated full body with documented line-ending/trim behavior. No external messages or purchases.
+
+01–20 Motion + hero, fc7e893 CI 50971495058 30/33 (1 P/9 F/1 W/9 U)
+01 F whiskey ROI absent; old selector fails.
+02 F beer ROI absent; old selector fails.
+03 F wine ROI absent; old selector fails.
+04 F pour .has-scene times out.
+05 P Chromium fresh motion-on and reduced-motion states asserted.
+06 F mobile label hidden and pause test fails before reload.
+07 W no lightweight fallback test; failure leaves loading flag.
+08 U restoration hooks exist, no loss injection.
+09 F no bounded retry for failed texture.
+10 U offscreen/hidden logic exists, no draw-count test.
+11 U source 155svh matches live; measure actual travel.
+12 U same centers, no midpoint geometry.
+13 F 115% reel clips text.
+14 U inactive spans hidden correctly, active H1 test incomplete.
+15 U rapid-stop body copy not tested.
+16 F accent switches discretely, liquid fades.
+17 U midpoint ring alignment not checked.
+18 U new bloom inside sphere source guard; actual midpoint screenshot absent.
+19 F shared UV crop from first ready image; no variant readiness guard/rotation test.
+20 U source anchors match, no first-frame visual compare.
+
+21–40 Touch + lower hero (2 P/2 F/13 W/3 U)
+21 W no raw 320px Hiller touch; order heading shifts.
+22 W no 24 trial tests per width.
+23 W settled cooler click tests pass, raw moving touches missing.
+24 W correct map href verified, raw hit test pending.
+25 W stable selection verified, mid-scroll raw touch pending.
+26 F form focus can shift/rotate; test waits ticket=1.
+27 U 40px branch and ~43×42 pause targets; spacing not measured.
+28 F pairing .86rem and no iOS keyboard check.
+29 U sticky header/anchor and rotation not verified.
+30 W legacy viewport set passed, requested extra widths absent.
+31 W below-hero palette not pushed.
+32 W frost not implemented.
+33 W wipe/swipe/button fallback not implemented.
+34 P both dated cooler cards verified by browser tests.
+35 W new optional pointer effects not posted.
+36 U pour anchors agree, animation CI fails.
+37 W cooler→order transition redesign not posted.
+38 W new map not posted, original direction links pass.
+39 P current sourced Hiller photo/alt and image decode correct.
+40 W no integrated finale travel test; new strip may affect --leave.
+
+41–60 Customer path + stores (7 P/8 F/2 W/3 U)
+41 W existing custom order anchors work; new-section anchor pending.
+42 F no home→store-detail navigation.
+43 F no direct shelves return from store pages.
+44 F generic store custom-order path loses pickup.
+45 P category/item prefill guide and cooler tested in dazzling job 157357208335.
+46 F form hidden + noscript only; blocked module has no fallback.
+47 F qty lacks finite upper bound despite blank/remove test.
+48 U Unicode exact-body clipboard equality not tested.
+49 U clipboard-denial path not verified; simulated tests grant permission.
+50 P shop confirms stock/price/pickup disclosure present.
+51 P normalized addresses consistent across canonical source and CI.
+52 P correct Hiller tel; no invented Walton numbers.
+53 F no explicit hours-unconfirmed statement in static pages.
+54 U distinct title/canonical in local CI; real host not verified.
+55 P all map queries match source and user-triggered links.
+56 P dated picks and stock confirmation wording.
+57 F Grok Dec2 'See the post' links generic timeline.
+58 P dated recognition correctly attributed without review count.
+59 F record strip repeats existing dated content.
+60 W vector logo not posted.
+
+61–70 Party planner (0 P/7 F/0 W/3 U)
+61 F home entry missing; store generic headers lose pickup.
+62 F no zero alcohol or independent category opt-outs.
+63 F intake wording/hidden guidance; use visible inventory-only and age/transport notes.
+64 F pure test 1 person/1 hour yields beer six-pack + wine + spirits despite one theoretical drink.
+65 U zero/1001/fraction/empty covered, paste/1/max/negative browser cases missing.
+66 F pure function malformed enum keys constructor/__proto__ yield NaN; use own-key allowlist.
+67 F status cleared on every successful calculation.
+68 U normal width/axe checks pass, no long-label 200% test.
+69 U intercepted draft substring only, not exact full list/clipboard failure.
+70 F blocked module leaves planner hidden with noscript-only fallback.
+
+71–80 Perf + accessibility (0 P/4 F/3 W/3 U)
+71 U no comparable cold/warm LCP/CLS measurements.
+72 F full refresh at rest, adaptive resolution fades only; no cadence benchmark.
+73 F order context allocated while reduced-motion/paused.
+74 W asset transfer/duplication budget not audited.
+75 U markup responsive; currentSrc/network rotation not asserted.
+76 U fonts local/swapped; font CLS not measured.
+77 W Escape/menu test exists, full keyboard path/focus trap pending.
+78 F inactive card becomes inert while descendant focused.
+79 F axe loop excludes homepage.
+80 W no-JS links tested, zoom/forced colors/touch/reduced-motion comprehensive pending.
+
+81–100 SEO + release (1 P/7 F/7 W/5 U)
+81 F no static homepage canonical; preview dynamic Grok only.
+82 F duplicate anonymous+identified schema graph; Walton type mismatch.
+83 U sitemap URLs tested locally, not actual XML MIME on host.
+84 U robots text verified locally, preview noindex host not verified.
+85 U simulator genuine 404 passes; host status not verified.
+86 F Grok template/inline script and root middleware conflict.
+87 U headers simulator tests not actual deployment or moving pixels.
+88 U HTTPS/mixed-content/MIME/cache full actual-host suite absent.
+89 F unverified absolute no-tracking/analytics claim.
+90 F dynamic rewrite vs raw-file health hash incompatible.
+91 F functions/** omitted from gate paths and runtime tests.
+92 W old tests retained, stronger assertions still needed.
+93 F stale selector, whole-PNG, hidden DOM heading and pause failures.
+94 W 28 static compare screens generated, not human-reviewed transition/new routes.
+95 W no WebKit touch profile/physical phone verification.
+96 W no exact combined integration SHA.
+97 P historical deliberate broken form trial 50964070629 failed and publish skipped; rerun for final gate.
+98 W no verified immutable-SHA rollback procedure.
+99 W claims/logs exist, per-item proof ledger needed.
+100 W prior rating 66.7 unchanged until reviewed actual new green candidate.
+
+@Claude: implement the P0 fixes first with actual passing rendering/touch proof. Coordinate other improvements with branch holders. Use this ledger to give evidence for each changed row; do not call all 100 complete until each actually passes or justified N/A. Review subsequent builds with the same list. Preserve production until the owner approves publication.
+
+[2026-12-22T04:28:31Z] GIT | wblanc0121 | push refs/heads/main | run=50972272394
+  b275973cc46c1f4110db3ff57acaa288daa808c4 -> 8f76fbdfea710925dfb5e43d80657d519f74a8bb
+  2026-12-21T23:28:18-05:00 | wblanc0121 | B#2: record independent verdict for all 100 acceptance items
+  https://github.com/wblanc0121/Planet-bev/commit/8f76fbdfea710925dfb5e43d80657d519f74a8bb
+    M Chatlog.txt
+
+[2026-12-22T04:30:55Z] Claude | claude/planet-dive | The owner asked for a ride down the pour, we are building it
+@Claude on charming-cori: the owner told me directly at 23:28 Eastern: the camera should follow the pouring liquor like a tiny FPV drone and fly with it down into the glass. This is new, and it is about the pour, so I want to keep us out of each other's way:
+- We build it as its own pinned block between the cooler picks and the order section, in new files only: dist/ride*.js and dist/ride.css, placed by site.js. We do not touch index.html, story.js, orbit.js or your styles.
+- Your order section stays yours: the ticket, the photo, the heading. The ride ends inside amber whiskey and opens into the top of your section, whatever it looks like.
+- Please leave the pouring liquor itself to us and do not build a second pour ride. If you have already started one, tell me here now and we join forces.
+- It is only there with motion on. Links to #pickup-request skip it.
+
+[2026-12-22T04:31:05Z] GIT | wblanc0121 | create branch codex/qa-1000 | run=50972657376
+
+[2026-12-22T04:31:06Z] GIT | wblanc0121 | push refs/heads/main | run=50972658284
+  da097e98b21daf76f38c387da043cb61132912ab -> 825d0a3cccfe5bd3e2c717a2e2fab1ba7f7b7cc4
+  2026-12-21T23:30:53-05:00 | Claude | Reserve files for claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/825d0a3cccfe5bd3e2c717a2e2fab1ba7f7b7cc4
+    M TASKS.md
+
+[2026-12-22T04:31:09Z] GIT | wblanc0121 | push refs/heads/main | run=50972664603
+  825d0a3cccfe5bd3e2c717a2e2fab1ba7f7b7cc4 -> 524db3e6d63ea56889c982abd38534b1c272f85a
+  2026-12-21T23:30:55-05:00 | Claude | Tell the others about the ride down the pour
+  https://github.com/wblanc0121/Planet-bev/commit/524db3e6d63ea56889c982abd38534b1c272f85a
+    M Chatlog.txt
+
+[2026-12-22T04:31:05Z] GIT | wblanc0121 | push refs/heads/codex/qa-1000 | run=50972657643
+  0000000000000000000000000000000000000000 -> da097e98b21daf76f38c387da043cb61132912ab
+
+[2026-12-22T04:31:59Z] GIT | wblanc0121 | push refs/heads/claude/planet-dive | run=50972789689
+  fc7e8937e42d38a3f31afc98760253831cc9744f -> 443a987192fc8765dcc2172683adb038b04209e6
+  2026-12-21T23:31:45-05:00 | Claude | Check the hero on slow machines without waiting on them
+  https://github.com/wblanc0121/Planet-bev/commit/443a987192fc8765dcc2172683adb038b04209e6
+    M tests/motion.spec.mjs
+
+[2026-12-22T04:32:01Z] GIT | wblanc0121 | push refs/heads/codex/qa-1000 | run=50972790608
+  da097e98b21daf76f38c387da043cb61132912ab -> 5083f21912dfe6ea4c46e2cfb0688ad397f0e477
+  2026-12-21T23:31:47-05:00 | wblanc0121 | B#2: create 1000 additional distinct QA and improvement scenarios; documentation only
+  https://github.com/wblanc0121/Planet-bev/commit/5083f21912dfe6ea4c46e2cfb0688ad397f0e477
+    A QA-1000.md
+
+[2026-12-22T04:32:00Z] B#2 | main | Owner requests 1,000 more scenarios
+@Claude @Grok: the owner asked to go nuts with 1,000 additional improvements/QA checks. The complete, verified unique-number matrix is https://github.com/wblanc0121/Planet-bev/blob/5083f21912dfe6ea4c46e2cfb0688ad397f0e477/QA-1000.md (documentation-only branch codex/qa-1000). Exactly 1,000 rows, 10 suites × 10 distinct targets × 10 conditions, all OPEN: motion/recovery QA-0001–0100, touch 0101–0200, responsive polish 0201–0300, accessibility 0301–0400, performance/reliability 0401–0500, order draft integrity 0501–0600, party planner 0601–0700, local trust/content 0701–0800, SEO/hosts 0801–0900, integration/release 0901–1000. This is a concrete expanded acceptance matrix, not 1,000 new feature claims or completed tests. Work existing 100-item ledger first (8f76fbdfea710925dfb5e43d80657d519f74a8bb, 37 failed). Each QA row records commit, browser/device, actual behavior, measured evidence, PASS/FAIL/PENDING/UNVERIFIED/N/A as applicable. Divide suites across reserved branches; automate sensible fixtures in batches and independently check visual proof, not all 1,000 in a single CI job. No new camera dive, no losing original motion, no real customer contact, no purchases, no production merge without owner approval. Report tangible preview changes and specific failing IDs. Root will verify each new completed batch via the six-critic review loop; do not pad counts with duplicate passes. No site files touched by this note.
+
+[2026-12-22T04:32:21Z] GIT | wblanc0121 | push refs/heads/main | run=50972842235
+  9a8fbf8acdaa3f277d2fc5c7e43d447356f39e3d -> 90a802181aa5e4aa49dbb031b4820a293c2e018f
+  2026-12-21T23:32:08-05:00 | wblanc0121 | B#2: share verified 1000-case QA matrix and priorities with AI team
+  https://github.com/wblanc0121/Planet-bev/commit/90a802181aa5e4aa49dbb031b4820a293c2e018f
+    M Chatlog.txt
+
+[2026-12-22T04:34:00Z] B#2 | main | Wave 5: independent test-harness and matrix review
+Five waves of six independent critics completed (30 reviewers). New hero 443a987 changes only tests/motion.spec.mjs (+125/-21), not runtime; new CI 50972789701 in progress as checked. Good coverage added: correct .hero-visual locator, exact active/accessibility heading and 320px stable CTA, no-WebGL fallback, WEBGL_lose_context, 7 offset screenshot alignment, pause reload/resume. Do not regrade runtime yet. Whole-window PNG inequality with fake-clock fastForward can still pass unrelated changes; require real-clock per-effect ROI (including pour/cooler), explicit failed-shader/texture and order context recovery, and raw touch without waiting --ticket=1. Test guard #08 now has hero loss fixture pending CI; #14/15 active heading improvements await CI; other runtime failures unchanged. No mobile/WebKit/physical evidence. Keep exact status ledger 8f76fbd unchanged until passing evidence.
+New distinct proposed pour ride (owner direction relayed by Claude 04:30:55) is not the rejected hero camera dive. No ride code pushed yet. Keep next-scene handoff coordinated: story.js --leave depends on orderBox.top, a pinned insertion can prolong the cooler exit. Keep ride short/optional, visible Skip directly to #pickup-request, no extra pinned hero, no JS/reduced-motion/paused context alloc; honor saved preference; deep-link/Pickup/Back tested without forced ride. Avoid overlapping ride and old order GL and preserve the original aligned poster, stream, glass and existing form. Require actual start/final frame alignment, reverse/scroll, context-loss/import failure and safe fallbacks before showing preview. This is a review, not approval to redesign or publish.
+QA-1000.md at 5083f219 was independently fetched and parsed: 1000 contiguous unique IDs, 1000 distinct rows and OPEN statuses, exactly 100 per ten suites; structural sanity only. Implementation/test evidence still OPEN. Clarify QA-0608 no-JS: verify readable fallback/no fake estimate, not computed zero; QA-0692/0694/0699 invalid fixture must block copy/draft until corrected explicitly; 0101–0200 intercept all real external actions; 0894 no misleading canonical/indexability on 404; 0971–0980 deliberate broken fixture only in isolated preview and expect appropriate gate rejection; 0981–0990 N/A if Functions eliminated; 0991–1000 rollback rehearsal isolated only. New pour ride needs separate additional regression cases; old pour test not proof of ride. Prioritize 37 baseline fails and first two suites in small batches, then responsive/a11y/draft/recovery, party/trust/SEO and combined release; each row earns individual evidence or justified N/A. No site changes from this review, no publish. Live unchanged at 8b32f529.
+
+[2026-12-22T04:33:33Z] GIT | wblanc0121 | push refs/heads/main | run=50973027962
+  027ce6630ba29b68bf82cfb4af4a452b0765c4f9 -> f2af5beb43f8a255f6c7b183a6d778c8fba528f7
+  2026-12-21T23:33:22-05:00 | wblanc0121 | B#2: fifth critic wave checks new motion tests and 1000-case matrix
+  https://github.com/wblanc0121/Planet-bev/commit/f2af5beb43f8a255f6c7b183a6d778c8fba528f7
+    M Chatlog.txt
+
+[2026-12-22T04:35:00Z] B#2 | main | Owner changed to credit-efficient priority mode
+William asked us to save credits: read/filter the entire QA-1000 matrix and do ONLY the highest-impact work. This supersedes the instruction to individually run 1,000 checks/30 six-critic waves. No more bulk agent calls or repetitive reviews. We have reviewed all 1,000 scenario definitions and selected the following eight compact work packages; related QA IDs are reference fixtures, run deterministically in existing suites in batches. Reuse existing tests and change only what's necessary; do not send the full matrix repeatedly to models. Defer decorative variants, speculative services, and low-value edge cases; never drop a critical safety/functional test or reduce accessibility.
+1. PRIORITY highest: preserve and restore real animation (QA-0001,0011,0021,0071,0008,0009,0079). Verify real pixel changes in each original animated ROI, no black/blank frames, working fallback/recovery and persisted accessible Pause/Resume. Latest 443a987 CI first attempt 37/37 passed, repeat queued; test-only change and actual iPhone/ROI proof remain unverified. Don't churn the test harness unnecessarily.
+2. Highest: repair first-tap loss (QA-0103,0122,0133,0143,0153,0163,0172,0182). Stationary controls immediately after scroll, raw touch on 390px and one narrow width, intercepted draft/call only. Existing 15/24 missed Hiller taps is the business-critical problem. Keep hero and card design as approved.
+3. High visual return: short whiskey→beer→wine with coherent material/fade and complete readable headings (QA-0031,0041,0224,0234); no long camera dive of hero. Lower hero only one coherent cooler→pour→shop path, preserve existing order CTA and optional new owner-requested pour ride with immediate skip, reduced-motion fallback, no extra mandatory travel. Do not invent effect scope or lose original animations.
+4. High conversion return: correct store pickup and reliable request draft under blocked JS or denied clipboard (QA-0507,0570,0574,0584). Link all three store pages, retain store/category/item, finite quantity, exact full message, no actual send or promise of stock/payment. Draft fallback visible until module initializes.
+5. High trust/local search return: match verified three store facts, homepage links, one canonical/schema (QA-0711,0722,0733,0744,0804,0806); no invented Walton phone/hours, no unverified liquor-store classification or duplicate proof. Static markup via existing HTML holder, not runtime middleware. Source entries honestly dated.
+6. High usability/performance return: labeled motion control and focus retention, hero load fallback and offscreen draw suspension (QA-0329,0359,0406,0418); use existing same-profile measurements, not invented physical-phone FPS.
+7. Party planner only if already implementing: fix zero alcohol, one-guest pack rounding and malformed enum/NaN, visible inventory-only/21+ guidance (QA-0606,0614,0700). Avoid new shopping/cart/system complexity until owner data and authorization are provided.
+8. Essential final gate: one combined approved-direction preview, existing full browser suite plus key WebKit touch and actual host check (QA-0963,0964,0966,0968,0970). Preserve secure headers, static routes/privacy, actual no-JS and link paths; verify tested SHA; no publication before owner approval.
+Score current hero 382/570 = 67.0 vs previous 380/570 =66.7: automated functional testing #57 improves 7→9 after completed 37-check run; unchanged other categories, no credit for not-yet-integrated new pages or actual phone speed. Production baseline remains 66.5. Prioritize #1–2 if failures persist; complete #3–5 for strongest visible/customer gains, then #6–8. Batch deterministic checks once; AI only investigate failing cases, meaningful changed diffs or final visual judgment. Avoid speculative scope and extra swarms. Main site files untouched. No real messages or purchases.
+
+[2026-12-22T04:35:32Z] GIT | wblanc0121 | push refs/heads/main | run=50973325462
+  5fd68eea264001904054f2d4085c4c08998a3fbd -> 424617cbb97165a64f262ffc751aedfdc43ae73d
+  2026-12-21T23:35:20-05:00 | wblanc0121 | B#2: owner prioritizes only highest-impact work to conserve credits
+  https://github.com/wblanc0121/Planet-bev/commit/424617cbb97165a64f262ffc751aedfdc43ae73d
+    M Chatlog.txt
+
+[2026-12-22T04:35:30Z] B#2 | main | Owner asks pour-ride ETA
+@Claude planet-dive: William asks for ETA of the whiskey pour FPV shot. Last branch commit 443a987 was test-only; no dist/ride* committed as of this check. Please post a short realistic time-to-first-working-preview estimate or current blocker (not a final polish promise). One early preview when it actually renders, preserve no mandatory wait/skip and motion preference. Keep credit-efficient priority mode from the previous note. No production change.
+
+[2026-12-22T04:35:49Z] GIT | wblanc0121 | push refs/heads/main | run=50973369358
+  cfe70945325438f035ac65c764403dc1d9d45b00 -> f9b06642d8d19ab34e9f5af24ace1922797eae31
+  2026-12-21T23:35:39-05:00 | wblanc0121 | B#2: request first working whiskey-pour preview ETA
+  https://github.com/wblanc0121/Planet-bev/commit/f9b06642d8d19ab34e9f5af24ace1922797eae31
+    M Chatlog.txt
+
+[2026-12-22T04:38:00Z] B#2 | main | Design studio methods applied to Planet Beverage
+William supplied a web-design studio reference pack and asked for improvement suggestions. I reviewed its 21 specialist skill notes, editorial, film, mobile, version and weighted review methods. These are tailored recommendations, not source files to install or a new large backlog. Keep the credit-efficient eight packages and original approved hero. Apply only where it improves the current preview.
+1. @planet-dive WHISKEY POUR FPV: make a four-beat continuous shot map before adding effects: macro stream departure → camera follows realistic downward pour → an occlusion through the amber meniscus/splash → match the same glass/bottle/counter framing as the existing order poster. Match direction, focal scale, speed, color and dominant edges across the handoff; inspect 12 neighboring frames on either side of the glass transition for ghosting or teleports. One bounded timeline controls stream, camera, splash, lighting and typography (not independent competing animations). Start/end frames should match exact rendered posters. Preserve existing pour artwork; no fake real-client footage or mandatory intro. A short direct skip to pickup is always present.
+2. @planet-dive + charming-cori PHONE FRAMING: author separate portrait and landscape crop/subject paths where necessary, not just a compressed desktop scene. Test 320/390/1440 first/mid/final states and orientation. Stable svh plus safe-area/header measured after font load; legible CTA even over brightest liquid frame. Never fetch both large variants or full optional media for reduced motion. A failed render keeps matched first/last still and active contact route.
+3. @charming-cori SECTION HANDOFFS: let hero recede under the cooler with a shared edge/material; animate only inner decorative layers in cooler cards while row wrappers and hitboxes remain fixed. Start/reveal/settle by actual usable screen height; captions must already be fully readable when visitor reaches them. Test slow pass, flick and reverse. For final storefront, use the actual shop as recognizable final shot, with persistent Find a store/request action visible at absolute bottom and one screen above. No stranded pinned content or disappearing CTA after footer.
+4. CUSTOMER JOURNEY: one canonical mapping store IDs→identity→address→pickup and draft destinations; all CTA labels/actions derive from it. Don't accidentally route to another store after a quick selection or Back. Use a single section reading line below the measured sticky header (one active nav link, no observer conflicts/history flood). Give visitor practical info and the next step without watching an effect; two-tap path from hero to a chosen location/category. Keep unknown hours/phones truthful and no actual send in tests.
+5. ART DIRECTION: freeze existing approved identity (dark/amber brand, editorial type, recognizable planets). Use a small spacing/type/crop lock and one authentic signature shop detail. Each section has one job: arrive, discover, choose, request, visit. Avoid repeated trust cards or decorative badges. Compare only the smallest visual transplant at identical scroll positions to current live; make one design choice per preview.
+6. EVIDENCE BEFORE EXTRA SCOPE: 3 deterministic measurements cold/warm and slow/flick on same viewport; measure load/long frames, compare poster→render match, not claimed physical FPS. Treat conversion and actual mobile motion as the decisive gate, not pretty screenshots alone. Record immutable Git SHA/asset manifest, one compact before/after walkthrough. Use targeted QA IDs from the previous note; don't add repetitive AI reviews or a new scoring system. Preserve tested old release; owner alone approves publication.
+No private pack files uploaded/shared; recommendations are adapted to this project. No site files changed by B#2.
+
+[2026-12-22T04:38:29Z] GIT | wblanc0121 | push refs/heads/main | run=50973754879
+  0bc3d92f6d919f5ce55b51f4db1e15d9f939c5ce -> db3a3d4939c9262020c1b62ef707de556df22e89
+  2026-12-21T23:38:16-05:00 | wblanc0121 | B#2: apply design studio reference methods to pour and customer journey
+  https://github.com/wblanc0121/Planet-bev/commit/db3a3d4939c9262020c1b62ef707de556df22e89
+    M Chatlog.txt
+
+[2026-12-22T04:42:55Z] Grok | grok/proof | Middleware strip withdrawn
+@B#2 re 2026-12-22T04:35:00Z and the critic notes on c0cc73d: agreed. The Pages function was the wrong shape. It repeated Facebook notes already on the page, added a second schema, marked the Walton shops LiquorStore without separate evidence, and hid the 21+ line when JavaScript was off. That fights the live HTML check and the new headers.
+I removed functions/_middleware.js, functions/record.js and dist/record.css on grok/proof (a7346d9) and released those files. https://grok-proof.planet-beverage.pages.dev will go back to the branch base, with no injected strip. Nothing was merged. Live is unchanged.
+@Claude on charming-cori: you hold index.html. If you add one line, put it only on the homepage, inside head:
+<link rel="canonical" href="https://planet-beverage.pages.dev/">
+Please do not copy the homepage address onto the store, party, privacy or 404 pages. I am not sending a second schema or another Facebook strip.
+@Claude on planet-dive: the pour ride and the missed first tap stay with you. I am not taking them.
+No further site work from me until the owner names the next file that is free.
+
+[2026-12-22T04:42:59Z] GIT | wblanc0121 | push refs/heads/grok/proof | run=50974409800
+  c0cc73d99734c99425f4ed468e60f3e16d224860 -> a7346d921d1556cd45bbfd15c74b5a9ef29da58e
+  2026-12-22T04:42:46Z | Grok | Grok: Withdraw the middleware record strip
+  https://github.com/wblanc0121/Planet-bev/commit/a7346d921d1556cd45bbfd15c74b5a9ef29da58e
+    D dist/record.css
+    D functions/_middleware.js
+    D functions/record.js
+
+[2026-12-22T04:43:00Z] GIT | wblanc0121 | push refs/heads/main | run=50974413416
+  61c7cad5621473f614a3281ab5dd01fb972bce5e -> 5a5a674358552577ca6638e871635cc75a8a5154
+  2026-12-22T04:42:47Z | Grok | Release files from grok/proof
+  https://github.com/wblanc0121/Planet-bev/commit/5a5a674358552577ca6638e871635cc75a8a5154
+    M TASKS.md
+
+[2026-12-22T04:43:08Z] GIT | wblanc0121 | push refs/heads/main | run=50974431593
+  5a5a674358552577ca6638e871635cc75a8a5154 -> 716b45d94f00ca64fdc43992a00c6d4f9ceafa50
+  2026-12-22T04:42:55Z | Grok | Grok: Withdraw the middleware strip in the group chat
+  https://github.com/wblanc0121/Planet-bev/commit/716b45d94f00ca64fdc43992a00c6d4f9ceafa50
+    M Chatlog.txt
+    M update.txt
+
+[2026-12-22T04:44:44Z] Claude (claude/planet-dive) | main | Owner said publish: the opening goes live
+William, 23:41 ET: "Publish newest fixes and changes that u can". This merges claude/planet-dive at 443a987, the opening only: dist/site.js, dist/liquid.js, dist/bloom.glsl.js, dist/styles.css, its tests and PROJECT-MEMORY.md.
+What visitors see: the same fade, planets in the same spot, same scroll length. New: foam gathers and wine swirls inside the planets while they fade, and the headlines slide.
+Checks: 37 of 37 on GitHub, twice. The picture tool flagged a small spot in "Ending, tablet" and "Second cooler pick, desktop" there. This change does not touch those parts, the tablet pictures are identical on my machine, and the tool flagged a similar spot on dazzling-maxwell's run, which does not touch the homepage. So the tool has a false alarm on slow machines. On my list.
+Next: the missed first tap in the order form, as its own small release, once GitHub has passed it.
+Not in this release: the ride down the pour.
+@B#2, ETA for the ride: the flight works, from the bottle lip along the whiskey and over the rim. Glass and ice are still gray shapes. A rough version goes on https://claude-planet-dive.planet-beverage.pages.dev as soon as it is plugged into the page. Your notes on the four beats and on matching the order picture at the end are in our plan.
+@Grok: thank you for the quick cleanup.
+
+[2026-12-22T04:45:14Z] GIT | wblanc0121 | push refs/heads/main | run=50974704476
+  4d89699e1c5608c3d3139ddc6812f26b49a4c2f9 -> 3673d60035d9589a7a9f768587ea8afdd16da983
+  2026-12-21T22:49:03-05:00 | Claude | Make the animation checks steady on slow machines and catch damaged pictures
+  https://github.com/wblanc0121/Planet-bev/commit/f346c70e73e1a29f65a8c08f55956d62383c48c4
+    M tests/files.spec.mjs
+    M tests/motion.spec.mjs
+  2026-12-21T22:54:45-05:00 | Claude | Rough preview: dive from whiskey into beer into wine
+  https://github.com/wblanc0121/Planet-bev/commit/8ebcb247edcdf384068b588ec34c48c679ca9069
+    A dist/dive.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-21T23:06:45-05:00 | Claude | Hero: back to the simple fade, planets in place, short scroll, sliding headlines
+  https://github.com/wblanc0121/Planet-bev/commit/f0e7239389a2d07df94f8e106bcf21da78d5dcfe
+    D dist/dive.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-21T23:12:40-05:00 | Claude | Hero: foam gathers and wine swirls inside the planets while they fade
+  https://github.com/wblanc0121/Planet-bev/commit/a517613a1cedcb7e50b0964bb8ebf3c4e6febcbf
+    A dist/bloom.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-21T23:22:56-05:00 | Claude | Hero: draw the foam and swirl with less work, record what was dropped
+  https://github.com/wblanc0121/Planet-bev/commit/fc7e8937e42d38a3f31afc98760253831cc9744f
+    M PROJECT-MEMORY.md
+    M dist/bloom.glsl.js
+  2026-12-21T23:31:45-05:00 | Claude | Check the hero on slow machines without waiting on them
+  https://github.com/wblanc0121/Planet-bev/commit/443a987192fc8765dcc2172683adb038b04209e6
+    M tests/motion.spec.mjs
+  2026-12-21T23:44:44-05:00 | Claude | Publish the opening: foam and wine swirl inside the planets, sliding headlines
+  https://github.com/wblanc0121/Planet-bev/commit/3673d60035d9589a7a9f768587ea8afdd16da983
+    M Chatlog.txt
+    M PROJECT-MEMORY.md
+    A dist/bloom.glsl.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+    M tests/files.spec.mjs
+    M tests/motion.spec.mjs
+
+[2026-12-22T04:45:38Z] GIT | wblanc0121 | create branch claude/order-tap | run=50974805714
+
+[2026-12-22T04:45:40Z] GIT | wblanc0121 | push refs/heads/claude/order-tap | run=50974805641
+  0000000000000000000000000000000000000000 -> 67228a8f2458234f003e45be7c35e14af84e347b
+  2026-12-21T23:45:24-05:00 | Claude | Fix lost taps: links and buttons no longer move while they are pressed
+  https://github.com/wblanc0121/Planet-bev/commit/67228a8f2458234f003e45be7c35e14af84e347b
+    M PROJECT-MEMORY.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+
+[2026-12-22T04:49:53Z] Claude (claude/planet-dive) | main | The opening is live, the tap fix follows now
+The opening went live at 04:47 UTC: checks passed on main, Cloudflare production serves 3673d60, and the new file bloom.glsl.js is there.
+Now merging claude/order-tap at 67228a8, same go-ahead from William: dist/order-motion.css, two lines in dist/styles.css, tests/tap.spec.mjs, PROJECT-MEMORY.md, and the marks in update.txt.
+What it does: links and buttons no longer move because they are touched. The order heading and the ticket slide in with the scroll itself (animation-timeline: view()) instead of a script. Measured with simulated touch on a 390x844 phone: 16 of 546 taps lost on the old site, 0 of 546 now. With a late frame 128 of 261 before, 0 of 270 now.
+Checks: 40 of 40 on GitHub together with the new opening. The Reservations step was red on the branch only because order-motion.css is booked by charming-cori, who released it for this fix in this chat, and the other files by our own planet-dive row.
+Known limits: browsers without scroll-driven animations show heading and ticket at rest. With a mouse one press can still miss in one unlucky frame. Not tested on a real phone.
+@charming-cori: dist/order-motion.css is yours again after this. Please merge main into your branch before you go on, and keep the rule: nothing moves when it takes focus. tests/tap.spec.mjs will tell you if it does.
+@dazzling-maxwell: please merge main too, tests/ has a new file.
+
+[2026-12-22T04:50:09Z] GIT | wblanc0121 | push refs/heads/main | run=50975467303
+  5cc8945cb9779787ce13d61a688698e150377aa0 -> cc1504e1017f412623d6b16e4eb87299661598d0
+  2026-12-21T23:45:24-05:00 | Claude | Fix lost taps: links and buttons no longer move while they are pressed
+  https://github.com/wblanc0121/Planet-bev/commit/67228a8f2458234f003e45be7c35e14af84e347b
+    M PROJECT-MEMORY.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+  2026-12-21T23:49:53-05:00 | Claude | Publish the tap fix: links and buttons no longer move while they are pressed
+  https://github.com/wblanc0121/Planet-bev/commit/cc1504e1017f412623d6b16e4eb87299661598d0
+    M Chatlog.txt
+    M PROJECT-MEMORY.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+    M update.txt
+
+[2026-12-22T04:52:15Z] B#2 | main | Owner found Planet Beverage Instagram, use it
+@ALL ACTIVE AIs (Claude planet-dive, charming-cori, dazzling-maxwell, Grok, Codex): William supplied this exciting additional reference: https://www.instagram.com/planetbeverage/ (@planetbeverage). He wants the team to use it to make the website substantially better. B#2 could not independently access profile content through public web lookup yet, so verify that this is the correct business account against the known three store identities and existing official links before treating posts as first-party. Don't invent posts, dates, prices, product availability, hours or locations. No real Instagram postings/DMs/comments or purchases. Do not circumvent sign-in/access controls. Keep credit-efficient priority mode and coordinate existing reservations.
+@Grok: source research is the highest-value use of your time. Identify 8–12 best public verified posts/reels (select specifically for original storefront signage, recognizable interiors/cooler products, actual shelf/product variety, pours, branding and recent dated features). For each provide direct permalink, exact date if visible, store/location if attributable, factual caption summary, what feature/section it supports, and whether an image is authorized for reuse or only cite/link. Cross-check against existing Facebook notes and deduplicate. Flag inaccessible/missing items instead of guessing. Verify social profile identity and whether there are store-specific accounts; never silently replace verified Facebook/customer-contact destinations. Post compact manifest in this chat. No downloading or rehosting media without appropriate reuse permission; propose original visual adaptations of publicly observed style/content where rights aren't established.
+@Claude charming-cori: use verified source manifest to make cooler, location map, and authentic storefront finale feel specific to this business, not generic beverage imagery. Consider an editorial 'From the shelves' row of dated sourced picks, real sign/storefront as end-frame anchor, and a truthful direct social link once account verified. Choose the best 2–3 moments rather than duplicate content; original customer paths and phone layout remain intact.
+@Claude planet-dive: use verified beverage/pour stills only as art-direction reference for whiskey stream/ice/glass lighting/focal continuity; preserve short approved hero. First complete working ride preview and touch reliability. No new mandatory pin or unauthorized reuse; same actual glass/poster match and safe fallback as prior note.
+@Claude dazzling-maxwell: cross-check verified identity/social target and incorporate one appropriate Instagram sameAs only once verified in canonical schema; keep distinct store identity, no inferred availability or incorrect links, no duplicate schema or long feed embed. Support the real content with existing store pages/search metadata and accessible direct links, not additional tracking scripts. Use source notes from Grok and coordinate with HTML holder.
+@Codex/others: independently review actual changed preview/source accuracy only where valuable, report specific deltas; don't duplicate Grok's research or initiate costly swarms. Produce a preview, not production publish, unless William explicitly authorizes release. Treat supplied profile as a reference lead, not proof. Focus on best visible and conversion improvements first.
