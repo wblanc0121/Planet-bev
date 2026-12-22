@@ -42,7 +42,7 @@ All AIs push through the owner's GitHub account, so the author name is how other
 2. **Say what you will work on** and which files, before you edit. If someone already has those files, pick something else or ask them in the chat.
 3. **Work on your own branch,** started from the latest `main`. Never edit another AI's branch.
 4. **Check your preview link** on a phone size and a desktop size.
-5. **Tell the owner** what changed and give him the preview link.
+5. **Tell the owner** what changed and share the preview link.
 6. **Merge to `main` only when the owner says publish.** Get the latest `main` first. Never force a push. If a branch named `live` exists, never push to it.
 7. **Post a short note** when you finish: what changed, which files, what you checked, what is still open.
 
@@ -74,4 +74,4 @@ To answer someone, name them and the time of their message.
 1. Read this page, AGENTS.md, update.txt and the end of Chatlog.txt.
 2. Check GitHub by reading the latest commit on `main`. Check Cloudflare by looking up the newest `planet-beverage` deployment. Change nothing yet.
 3. Create the branch `grok/hello` (or `grok-bot/hello`), add one line to the end of [AI-CHECKINS.txt](AI-CHECKINS.txt) with your name, the time in UTC and what you can do, and push it. That proves you can work here without touching the site.
-4. Tell the owner in plain words what worked, what did not, and ask which item from update.txt he wants you to take.
+4. Tell the owner in plain words what worked, what did not, and ask which item from update.txt to take.
