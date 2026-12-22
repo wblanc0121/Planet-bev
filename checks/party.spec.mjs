@@ -71,6 +71,26 @@ test('after Back, the list matches the answers', async ({ page }) => {
   expect(await page.locator('[data-email]').getAttribute('href')).toContain('4290%20W%20Walton');
 });
 
+// Found by the WebKit run: Safari puts earlier answers back into the form before the page's script runs, Chrome after it.
+// The first test copies Safari's order, so Chrome guards it too.
+test('a store from a link never replaces answers the browser brought back', async ({ page }) => {
+  await page.addInitScript(() => new MutationObserver((changes, watcher) => {
+    const pickup = document.querySelector('select[name=pickup]');
+    if (pickup?.options.length !== 4) return;
+    pickup.value = 'walton-4290';
+    watcher.disconnect();
+  }).observe(document, { childList: true, subtree: true }));
+  await page.goto('/party/?pickup=hiller');
+  await expect(page.getByLabel('Preferred pickup')).toHaveValue('walton-4290');
+  expect(await page.locator('[data-email]').getAttribute('href')).toContain('4290%20W%20Walton');
+});
+
+test('after Back, "Any location" stays if that was the answer', async ({ page }) => {
+  await page.addInitScript(() => { performance.getEntriesByType = () => [{ type: 'back_forward' }]; });
+  await page.goto('/party/?pickup=hiller');
+  await expect(page.getByLabel('Preferred pickup')).toHaveValue('any');
+});
+
 test('screen readers and high-contrast screens get the choices too', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/party/');

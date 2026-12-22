@@ -108,9 +108,15 @@ email.addEventListener('click', () => {
 chat.addEventListener('click', () => copy('Copied. Paste it into Messenger and send it.', 'Copy the list below, then paste it into Messenger.'));
 ticket.querySelector('[data-copy]').addEventListener('click', () => copy('Copied.', 'Select and copy the list below.'));
 
-// Store pages can send people here with their store already chosen.
+// Store pages can send people here with their store already chosen. That is only a starting value:
+// answers the browser brings back (after Back, a reload, a reopened tab) win. Safari has put them
+// in the form before this script runs, Chrome does it afterwards.
 const wanted = new URLSearchParams(location.search).get('pickup');
-if ([...form.elements.pickup.options].some(option => option.value === wanted)) form.elements.pickup.value = wanted;
+const cameBack = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
+const untouched = [...form.elements].every(field => field.options
+  ? field.selectedIndex === Math.max(0, [...field.options].findIndex(option => option.defaultSelected))
+  : field.type === 'radio' ? field.checked === field.defaultChecked : field.value === field.defaultValue);
+if (!cameBack && untouched && [...form.elements.pickup.options].some(option => option.value === wanted)) form.elements.pickup.value = wanted;
 
 form.hidden = ticket.hidden = false;
 document.querySelector('[data-fallback]')?.remove();

@@ -2312,3 +2312,10 @@ Files: checks/playwright.config.mjs, checks/shared.mjs, checks/*.spec.mjs, .gith
 Intent: every check so far ran in Chrome, and most customers use iPhones. BROWSER=webkit now runs the same page checks in WebKit. My machine cannot install WebKit, so a temporary job on GitHub runs it, for this branch only. It cannot fail the run. WebKit does not let a test read the clipboard back, so there those lines only check what the page says. The home page check and the live-check tests are skipped there.
 Tests: the Chrome run checks the same things as before. The result of the trial comes in my next entry.
 Not merged.
+
+[2026-12-22T21:38:04Z] Claude | claude/dazzling-maxwell-uz9q8c | WebKit trial: 43 of 44 pass, and the one failure is a real bug, fixed here
+Files: dist/party/party.js, checks/party.spec.mjs
+The first WebKit run on GitHub (c73d8af): 43 passed, 1 failed, 3 skipped on purpose. The failure is real, and Chrome cannot show it. A customer comes from a store page, so that store is already chosen. They pick another shop, leave the planner and come Back. Safari puts the earlier answers into the form before the page's script runs, and the script then set the store from the link again. Guests and hours were kept, the shop was not: the list could go to the wrong shop.
+Fix: the store from a link is only a starting value. It is not applied after Back, or when the form already holds answers.
+Tests: two new checks copy Safari's order of events in Chrome, and both failed before the fix. 14 of 14 planner checks pass in Chrome. The WebKit result for this commit follows.
+Not merged.
