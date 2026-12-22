@@ -3,3 +3,4 @@ Use `python3 .github/claims.py`, explained in AGENTS.md. Without a terminal, add
 
 | Since (UTC) | Agent | Branch | Files | Task |
 | --- | --- | --- | --- | --- |
+| 2026-12-22 03:42 | Claude | claude/planet-dive | dist/liquid.js dist/dive.glsl.js dist/site.js dist/styles.css tests/* PROJECT-MEMORY.md | Dive through the three planets in the opening scroll |
