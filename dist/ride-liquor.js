@@ -5,26 +5,32 @@ import * as THREE from './assets/vendor/three.module.min.js';
 
 // Small waves stored as slopes. The picture repeats without a seam.
 function makeRipples() {
-  const n = 256, height = new Float32Array(n * n);
+  const n = 256, last = n - 1, height = new Float32Array(n * n), data = new Uint8ClampedArray(n * n * 4);
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // One row at a time in small functions, which browsers speed up after the first few calls.
+  const addRow = (start, edge, places, shares) => {
+    for (let x = 0; x < n; x++) height[start + x] += edge[places[x]] * (1 - shares[x]) + edge[places[x] + 1] * shares[x];
+  };
+  const addSlopes = (here, above, below) => {
+    for (let x = 0; x < n; x++) {
+      const spot = (here + x) * 4;
+      data[spot] = 128 + 900 * (height[here + ((x + 1) & last)] - height[here + ((x - 1) & last)]);
+      data[spot + 1] = 128 + 900 * (height[above + x] - height[below + x]);
+      data[spot + 3] = 255;
+    }
+  };
   for (const [cells, strength] of [[6, 1], [13, .5], [29, .22], [61, .09]]) {
-    const grid = Float32Array.from({ length: cells * cells }, random);
-    const at = (x, y) => grid[(y % cells) * cells + x % cells];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const u = x / n * cells, v = y / n * cells, i = Math.floor(u), j = Math.floor(v);
-      const a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j));
-      height[y * n + x] += strength * ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b);
+    const grid = Float32Array.from({ length: cells * cells }, random), edge = new Float32Array(cells + 1);
+    const places = Int32Array.from({ length: n }, (_, x) => x / n * cells);
+    const shares = Float64Array.from({ length: n }, (_, x) => { const t = x / n * cells % 1; return t * t * (3 - 2 * t); });
+    for (let y = 0; y < n; y++) {
+      const above = places[y] * cells, below = (places[y] + 1) % cells * cells;
+      for (let i = 0; i <= cells; i++) edge[i] = strength * (grid[above + i % cells] * (1 - shares[y]) + grid[below + i % cells] * shares[y]);
+      addRow(y * n, edge, places, shares);
     }
   }
-  const data = new Uint8ClampedArray(n * n * 4);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const slope = (ax, ay, bx, by) => height[((ay + n) % n) * n + (ax + n) % n] - height[((by + n) % n) * n + (bx + n) % n];
-    const spot = (y * n + x) * 4;
-    data[spot] = 128 + 900 * slope(x + 1, y, x - 1, y);
-    data[spot + 1] = 128 + 900 * slope(x, y + 1, x, y - 1);
-    data[spot + 3] = 255;
-  }
+  for (let y = 0; y < n; y++) addSlopes(y * n, ((y + 1) & last) * n, ((y - 1) & last) * n);
   const texture = new THREE.DataTexture(new Uint8Array(data.buffer), n, n);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
@@ -73,43 +79,23 @@ const ending = `
     #include <tonemapping_fragment>
     #include <colorspace_fragment>`;
 
+// A tube of many rings. The shader puts them along the curve that world.stream describes.
 function makeStream(world, uniforms) {
-  const along = 420, around = 48, start = -.55, end = 1.012;
+  const along = 420, around = 48, start = -.55, end = 1.012, wide = around + 1;
   const { lip, surface } = world.size, drop = lip - surface;
-  const positions = [], normals = [], sides = [], axes = [], places = [], index = [];
-  const middle = (s, target) => s > 0 ? world.stream(lip - s * s * drop, target) : target.set(3.2 - 4.1 * s, lip, 0);
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), axis = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3();
-  for (let i = 0; i <= along; i++) {
-    const s = start + (end - start) * i / along;
-    middle(s, a);
-    middle(s + .001, b);
-    axis.subVectors(b, a);
-    const pace = axis.length() / .001;
-    axis.normalize();
-    out.set(0, 0, 1).cross(axis).normalize();
-    side.crossVectors(axis, out);
-    for (let j = 0; j <= around; j++) {
-      positions.push(a.x, a.y, a.z);
-      normals.push(out.x, out.y, out.z);
-      sides.push(side.x, side.y, side.z);
-      axes.push(axis.x, axis.y, axis.z, pace);
-      places.push(j / around * Math.PI * 2, s, world.streamRadius(a.y));
-      if (i < along && j < around) {
-        const k = i * (around + 1) + j;
-        index.push(k, k + around + 1, k + 1, k + 1, k + around + 1, k + around + 2);
-      }
-    }
-  }
+  const places = new Float32Array((along + 1) * wide * 2), index = new Uint16Array(along * around * 6);
+  const addRing = i => {
+    for (let j = 0; j < wide; j++) places.set([j / around * Math.PI * 2, start + (end - start) * i / along], (i * wide + j) * 2);
+    for (let j = 0, k = i * wide; i < along && j < around; j++, k++) index.set([k, k + wide, k + 1, k + 1, k + wide, k + wide + 1], (i * around + j) * 6);
+  };
+  for (let i = 0; i <= along; i++) addRing(i);
   const shape = new THREE.BufferGeometry();
-  for (const [name, list, count] of [['position', positions, 3], ['normal', normals, 3], ['side', sides, 3], ['axis', axes, 4], ['place', places, 3]]) {
-    shape.setAttribute(name, new THREE.Float32BufferAttribute(list, count));
-  }
-  shape.setIndex(index);
+  shape.setAttribute('place', new THREE.BufferAttribute(places, 2));
+  shape.setIndex(new THREE.BufferAttribute(index, 1));
   const mesh = new THREE.Mesh(shape, new THREE.ShaderMaterial({
     uniforms,
     vertexShader: /* glsl */ `
-      attribute vec3 side, place;
-      attribute vec4 axis;
+      attribute vec2 place;
       uniform float uTime;
       varying vec3 vPlace, vNormal, vAround, vAxis;
       varying vec3 vAt;
@@ -121,19 +107,24 @@ function makeStream(world, uniforms) {
           + .06 * sin(24. * s - uTime * 6.5) + .035 * sin(61. * s - uTime * 16.5 + 2. * angle));
       }
       void main() {
-        float angle = place.x, s = place.y, radius = place.z;
-        vec3 away = normal * cos(angle) + side * sin(angle);
-        vec3 around = side * cos(angle) - normal * sin(angle);
+        float angle = place.x, s = place.y, fall = max(s, 0.), fallen = fall * fall;
+        // The middle of the stream here, and which way and how fast it runs.
+        vec3 middle = vec3(3.2 - 4.1 * s, ${lip.toFixed(1)} - fallen * ${drop.toFixed(2)}, .35 * sin(fallen * 4.));
+        vec3 pace = vec3(-4.1, -2. * fall * ${drop.toFixed(2)}, 2.8 * fall * cos(fallen * 4.));
+        vec3 axis = normalize(pace), out1 = normalize(cross(vec3(0., 0., 1.), axis)), side = cross(axis, out1);
+        float radius = .78 * pow(1. + fallen * ${(drop / 3.2).toFixed(4)}, -.25);
         // Under the surface the stream runs out into a point.
         radius *= max(.02, 1. - smoothstep(1., 1.011, s));
+        vec3 away = out1 * cos(angle) + side * sin(angle);
+        vec3 around = side * cos(angle) - out1 * sin(angle);
         float r = radius * bulge(angle, s);
         vec3 alongAngle = around * r + away * radius * (bulge(angle + .02, s) - bulge(angle - .02, s)) / .04;
-        vec3 alongStream = axis.xyz * axis.w + away * radius * (bulge(angle, s + .002) - bulge(angle, s - .002)) / .004;
+        vec3 alongStream = pace + away * radius * (bulge(angle, s + .002) - bulge(angle, s - .002)) / .004;
         vNormal = normalize(cross(alongAngle, alongStream));
         if (dot(vNormal, away) < 0.) vNormal = -vNormal;
-        vPlace = position + away * r;
+        vPlace = middle + away * r;
         vAround = around;
-        vAxis = axis.xyz;
+        vAxis = axis;
         vAt = vec3(angle / 6.28319, s, r);
         gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.);
       }`,
@@ -172,6 +163,7 @@ function makeSurface(world, uniforms, hitAt, radius) {
   const waves = /* glsl */ `
     uniform float uTime;
     // Everything that runs in circles around the stream. It presses a hollow into the drink, with a raised collar around it.
+    // height() at the end of this file says the same in JavaScript.
     float ring(float d) {
       float rings = .085 * sin(d * 7.5 - uTime * 5.) * exp(-d * .5) + .035 * sin(d * 16. - uTime * 9.) * exp(-d * .8);
       float collar = (d - ${(radius * 1.7).toFixed(3)}) * 4.5;
@@ -277,13 +269,15 @@ const round = /* glsl */ `
     void main() {
       float r = length(vAt), soft = fwidth(r);
       if (r > 1.) discard;
-      float edge = 1. - smoothstep(1. - 1.5 * soft, 1., r);
+      float edge = 1. - smoothstep(1. - 1.5 * soft - .001, 1., r);
       vec3 look = normalize(vCenter - cameraPosition);
       vec3 normal = normalize((vRight * vAt.x + vUp * vAt.y) / vRadius - look * sqrt(1. - r * r));
       vec3 place = vCenter + normal * vRadius;`;
 
-export function makeLiquor(world) {
+// It pauses between the bigger steps, so the page can move while the ride gets ready.
+export async function makeLiquor(world) {
   const uniforms = { ...world.uniforms, uRipples: { value: makeRipples() } };
+  await world.pause();
   const { lip, surface, floor, inner } = world.size, number = value => value.toFixed(3);
   const hit = world.stream(surface), radius = world.streamRadius(surface);
   const hitAt = `vec3(${number(hit.x)}, ${number(surface)}, ${number(hit.z)})`;
@@ -342,14 +336,24 @@ export function makeLiquor(world) {
       gl_FragColor = vec4(color, max(max(mirror * .8, echo * .5) + .05, glint) * edge * exp(-away * .22) * smoothstep(.02, .10, away));${ending}
     }`);
 
+  await world.pause();
+  const stream = makeStream(world, uniforms);
+  await world.pause();
   const object = new THREE.Group();
-  object.add(makeStream(world, uniforms), falling, splash, makeSurface(world, uniforms, hitAt, radius), bubbles);
+  object.add(stream, falling, splash, makeSurface(world, uniforms, hitAt, radius), bubbles);
   return {
     object,
     update() {
       // Nothing under the surface can be seen from above, and the other way around.
       bubbles.visible = uniforms.uUnder.value > 0;
       falling.visible = splash.visible = !bubbles.visible;
+    },
+    // How high the drink stands at this place right now. The same waves as in makeSurface.
+    height(x, z, time) {
+      const d = Math.hypot(x - hit.x, z - hit.z), near = Math.min(1, d / .8), collar = (d - radius * 1.7) * 4.5;
+      const rings = .085 * Math.sin(d * 7.5 - time * 5) * Math.exp(-d * .5) + .035 * Math.sin(d * 16 - time * 9) * Math.exp(-d * .8);
+      return surface + rings * near * near * (3 - 2 * near) - .45 * Math.exp(-d * d * 1.4 / radius ** 2) + .3 * Math.exp(-collar * collar)
+        + .06 * Math.sin(x * 1.1 + time * .9) + .045 * Math.sin(z * 1.5 - time * .7);
     },
   };
 }

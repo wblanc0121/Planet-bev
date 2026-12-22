@@ -50,7 +50,7 @@ function makeTumbler(world) {
           // Tall blades, pointed at the top.
           float wide = .60 * (1. - smoothstep(2.7, 7.6, at.y)) * smoothstep(1.7, 2.3, at.y);
           float inside = 1. - smoothstep(wide - .02, wide + .02, u);
-          return vec3(sign(off) * .85 * inside, .10 * inside, max(line(u - wide, .004, 2. * pixel), line(u, .003, 2. * pixel) * inside) * smoothstep(0., .12, wide));
+          return vec3(sign(off) * (.30 + .75 * u / max(wide, .05)) * inside, .10 * inside, max(line(u - wide, .004, 2. * pixel), line(u, .003, 2. * pixel) * inside) * smoothstep(0., .12, wide));
         }
         // A band of crossed cuts at the foot.
         pixel += fwidth(at.y) / 1.75;
@@ -96,7 +96,8 @@ function makeTumbler(world) {
         // From above, the counter shows through the plain parts of the wall. Whatever is bright covers it.
         float clear = max(uUnder, step(.5, side) * (1. - smoothstep(${surface.toFixed(2)}, ${(surface + .2).toFixed(2)}, vPlace.y)));
         clear = max(clear, clamp(.24 + .7 * abs(edge.x) + skin + edge.z * .5 + dot(color, vec3(.45)), 0., 1.));
-        gl_FragColor = vec4(drown(color, vPlace), clear);${ending}
+        // The closer we get to the wall, the more it stands out of the haze.
+        gl_FragColor = vec4(drown(color, mix(cameraPosition, vPlace, .55)), clear);${ending}
       }`,
   }));
   mesh.renderOrder = -2;
@@ -111,8 +112,10 @@ function makeFrost() {
   let seed = 5;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   draw.fillRect(0, 0, 512, 512);
+  draw.globalCompositeOperation = 'lighter';
   draw.lineCap = 'round';
-  draw.strokeStyle = draw.fillStyle = '#fff';
+  draw.strokeStyle = '#f00';   // cracks
+  draw.fillStyle = '#0f0';     // pits and bubbles
   const crack = (x, y, way, steps, wide) => {
     for (let i = 0; i < steps; i++) {
       const nextX = x + 8 * Math.cos(way), nextY = y + 8 * Math.sin(way);
@@ -123,7 +126,7 @@ function makeFrost() {
       draw.lineTo(nextX, nextY);
       draw.stroke();
       [x, y] = [nextX, nextY];
-      way += (random() - .5) * 1.1;
+      way += (random() - .5) * (random() < .25 ? 2.2 : .5);
       if (wide > .5 && random() < .34) crack(x, y, way + (random() < .5 ? -1 : 1) * (.5 + .8 * random()), Math.round(steps * .6), wide * .64);
     }
   };
@@ -198,7 +201,7 @@ function makeIce(world, { place, edge, turn }, uFrost) {
         float clear = 1.;
         if (uUnder > .5) {
           // Ice almost disappears in whiskey. Its edges, its cracks and the pits in its sides give it away.
-          float edge = smoothstep(.80, .985, sqrt(1. - facing * facing)), pits = texture2D(uFrost, flat1 * .8 + .5).r;
+          float edge = smoothstep(.80, .985, sqrt(1. - facing * facing)), pits = texture2D(uFrost, flat1 * .8 + .5).g;
           color = mix(amber(leaving), amber(mirrored) * 1.5, edge * .8) * (.62 + .5 * lit) + vec3(1.2, .70, .27) * (cracks * .8 + pits * .35);
           color += vec3(1.1, .52, .12) * (back * .16 + front * .5 * lit) + glint(mirrored, 90.) * .4;
           clear = clamp(.16 + .42 * edge + .7 * cracks + .5 * pits + .22 * back + .45 * front, 0., .96);

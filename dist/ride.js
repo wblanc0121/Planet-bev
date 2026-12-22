@@ -114,7 +114,7 @@ const ending = `
   #include <colorspace_fragment>`;
 
 // 64 cm of dark planks, drawn once: red is the wood, green is a soft cloud for the dancing light.
-function bakeWood(renderer) {
+async function bakeWood({ renderer, drawn }) {
   const wood = new THREE.WebGLRenderTarget(1024, 1024, {
     depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4,
     wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping,
@@ -138,14 +138,20 @@ function bakeWood(renderer) {
       }`,
   }));
   sheet.frustumCulled = false;
-  renderer.setRenderTarget(wood);
-  renderer.render(sheet, new THREE.Camera());
-  renderer.setRenderTarget(null);
-  return wood.texture;
+  const flat = new THREE.Camera(), bake = () => {
+    renderer.setRenderTarget(wood);
+    renderer.render(sheet, flat);
+    renderer.setRenderTarget(null);
+  };
+  renderer.compile(sheet, flat);
+  await drawn();
+  bake();
+  await drawn();
+  return { texture: wood.texture, bake };
 }
 
 // The bar around us, far out of focus, and the counter the glass stands on.
-function makeRoom(world, renderer) {
+async function makeRoom(world) {
   const object = new THREE.Group();
   const vertexShader = `varying vec3 vPlace; void main() { vPlace = position; gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.); }`;
   const far = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 24), new THREE.ShaderMaterial({
@@ -154,8 +160,9 @@ function makeRoom(world, renderer) {
       void main() { gl_FragColor = vec4(drown(bar(vPlace - cameraPosition, 2.5), vPlace), 1.); ${ending} }`,
   }));
   far.renderOrder = 2;   // after everything that hides it
+  const wood = await bakeWood(world);
   const counter = new THREE.Mesh(new THREE.CircleGeometry(120, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms: { ...world.uniforms, uWood: { value: bakeWood(renderer) } }, vertexShader,
+    uniforms: { ...world.uniforms, uWood: { value: wood.texture } }, vertexShader,
     fragmentShader: `${world.glsl} uniform sampler2D uWood; varying vec3 vPlace;
       void main() {
         vec3 look = normalize(vPlace - cameraPosition);
@@ -182,7 +189,7 @@ function makeRoom(world, renderer) {
   }));
   counter.renderOrder = 1;
   object.add(far, counter);
-  return { object, update() {} };
+  return { object, update() {}, restore: wood.bake };
 }
 
 // The lens: a slight bulge, color fringes and shade toward the edges, blur at speed, drops from the splash.
@@ -234,10 +241,11 @@ function makeLens() {
         gl_FragColor.rgb += (random(gl_FragCoord.xy + fract(uTime) * 91.).x - .5) / 160.;
         if (uOpen > 0.) {
           // A hole with a round, trembling edge, as in a film of liquid that gives way.
+          // site.js cuts the same shape out of the stage, so what shows through can be pressed. Change them together.
           vec2 off = spot - uSpot;
           float turn = atan(off.y, off.x);
-          float ripple = .08 * sin(turn * 3. + uTime * .9) + .05 * sin(turn * 5. - uTime * 1.4) + .02 * sin(turn * 9. + uTime * 2.1);
-          float inside = uOpen * 1.45 * (1. + ripple) - length(off);
+          float ripple = .08 * sin(turn * 3. + uOpen * 6.) + .05 * sin(turn * 5. - uOpen * 9.) + .02 * sin(turn * 9. + uTime * 2.1);
+          float inside = uOpen * 1.55 * (1. + ripple) - length(off);
           float rim = 1. - smoothstep(0., .1, -inside);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1., .66, .26), rim * rim * .55) + vec3(1., .9, .7) * (1. - smoothstep(0., .02, abs(inside + .035))) * (.25 + .5 * max(0., sin(turn - .6)));
           gl_FragColor *= 1. - smoothstep(-.008, .008, inside);
@@ -254,35 +262,65 @@ export async function startRide({ canvas, stage }) {
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setClearColor(0, 0);
-  const world = await makeWorld();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(90, 1, .02, 500);
-  let fly, tall;
-  // One thing at a time, so the page can move in between.
-  const parts = [];
-  for (const make of [makeRoom, makeGlass, makeLiquor]) {
-    await new Promise(next => setTimeout(next));
-    parts.push(make(world, renderer));
-    scene.add(parts.at(-1).object);
-  }
-  await new Promise(next => setTimeout(next));
   const picture = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
   const lens = makeLens();
   lens.uniforms.uPicture.value = picture.texture;
   const screen = new THREE.Scene().add(lens.mesh);
-
-  // Have the shaders ready before the first frame, so the page does not stall when the ride comes into view.
-  if (renderer.extensions.has('KHR_parallel_shader_compile')) {
-    renderer.setRenderTarget(picture);
-    await renderer.compileAsync(scene, camera);
-    renderer.setRenderTarget(null);
-    await renderer.compileAsync(screen, camera);
-  }
-
+  const parts = [];
+  let fly, tall;
   let trip = 0, target = 0, speed = 0, open = 0;
   let under, plunge = 0;
   let visible = false, moving = true, lost = false, frame = 0, last = 0;
   let level = 0, settled = false, before = 0, gaps = [];
+
+  // Phones take graphics away and give them back, also while all this is being made ready.
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    lost = true;
+    stop();
+    stage.classList.remove('has-ride');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    // Pictures come back by themselves, but not what was drawn by the graphics card.
+    for (const part of parts) part.restore?.();
+    request();
+  });
+
+  // Waits for the graphics card without holding up the page.
+  const drawn = () => new Promise(done => {
+    const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    context.flush();
+    (function wait() {
+      if (context.isContextLost() || context.clientWaitSync(fence, 0, 0) !== context.TIMEOUT_EXPIRED) done(context.deleteSync(fence));
+      else setTimeout(wait, 2);
+    })();
+  });
+  // Everything is made ready piece by piece, so the page can move in between. Parts with a lot to do may
+  // take a breath of their own with await world.pause().
+  const world = Object.assign(await makeWorld(), { renderer, drawn, pause: () => new Promise(next => setTimeout(next)) });
+  const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
+  const prepare = async (mesh, target) => {
+    renderer.setRenderTarget(target);
+    if (parallel) await renderer.compileAsync(mesh, camera);
+    else renderer.compile(mesh, camera);
+    await drawn();
+    // The first use of a shader takes time too, so use each one once, in the size of a stamp.
+    renderer.setRenderTarget(target);
+    renderer.render(mesh, camera);
+    renderer.setRenderTarget(null);
+    await drawn();
+  };
+  for (const make of [makeRoom, makeGlass, makeLiquor]) {
+    await world.pause();
+    const part = await make(world);
+    parts.push(part);
+    for (const mesh of [...part.object.children]) await prepare(mesh, picture);
+    scene.add(part.object);
+  }
+  await prepare(lens.mesh, null);
 
   function resize() {
     const width = stage.clientWidth, height = stage.clientHeight;
@@ -299,31 +337,30 @@ export async function startRide({ canvas, stage }) {
     request();
   }
 
-  // Before anyone sees it, draw the busiest view a few times and wait for the graphics card, without holding up the page.
-  // That tells how much this device can do, so the flight starts smooth.
+  // Before anyone sees it, draw the busiest view a few times. That tells how much this device can do,
+  // so the flight starts smooth.
   async function rehearse() {
-    const drawn = () => new Promise(done => {
-      const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      context.flush();
-      (function wait() {
-        if (context.isContextLost() || context.clientWaitSync(fence, 0, 0) !== context.TIMEOUT_EXPIRED) done(context.deleteSync(fence));
-        else setTimeout(wait, 2);
-      })();
-    });
     level = 3;
     resize();
+    // Without a size, somebody has taken the ride out of the page in the meantime.
+    if (!fly) return true;
     trip = .6;
     render(0);
-    await drawn();   // the first one still sets things up
+    await drawn();
     const start = performance.now();
     render(0);
     render(0);
     await drawn();
     const full = (performance.now() - start) / 2 / COSTS[level];
+    // If the middle of the glass is black, this device cannot draw it.
+    const middle = new Uint8Array(16 * 16 * 4);
+    render(0);
+    context.readPixels((canvas.width >> 1) - 8, (canvas.height >> 1) - 8, 16, 16, context.RGBA, context.UNSIGNED_BYTE, middle);
     level = COSTS.findIndex((share, i) => full * share < 12 || i === COSTS.length - 1);
     resize();
     trip = target;
     under = undefined;
+    return middle.some((value, i) => i % 4 < 3 && value > 40);
   }
 
   // Step down where frames come too slowly. A gap of 400 or more is a pause, not a slow frame.
@@ -365,7 +402,8 @@ export async function startRide({ canvas, stage }) {
   function render(seconds) {
     const time = world.uniforms.uTime.value += seconds;
     fly(trip, camera);
-    const nowUnder = camera.position.y < world.size.surface;
+    const { x, y, z } = camera.position, waves = parts.find(part => part.height);
+    const nowUnder = y < (waves ? waves.height(x, z, time) : world.size.surface);
     // The shock of going under fades within a second.
     plunge = under === false && nowUnder ? 1 : plunge * Math.exp(-3.5 * seconds);
     under = nowUnder;
@@ -390,6 +428,8 @@ export async function startRide({ canvas, stage }) {
     lens.uniforms.uPlunge.value = plunge;
     lens.uniforms.uOpen.value = open;
     lens.uniforms.uTime.value = time;
+    // Toward the end it gets darker, like the order picture that waits behind the amber.
+    renderer.toneMappingExposure = 1 - .42 * smooth(.78, .96, trip);
     renderer.setRenderTarget(picture);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
@@ -397,32 +437,25 @@ export async function startRide({ canvas, stage }) {
   }
 
   function request() {
-    if (visible && moving && !lost && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+    if (visible && moving && !lost && fly && !document.hidden && !frame) frame = requestAnimationFrame(draw);
   }
   function stop() {
     cancelAnimationFrame(frame);
     frame = last = 0;
   }
 
-  resize();
-  await rehearse();
-  new ResizeObserver(resize).observe(stage);
+  if (!await rehearse()) return null;
+  new ResizeObserver(() => {
+    resize();
+    // A new size empties the canvas, so fill it before the page is painted.
+    if (visible && moving && !lost && fly) render(0);
+  }).observe(stage);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible) request();
     else stop();
   }).observe(stage);
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : request());
-  canvas.addEventListener('webglcontextlost', event => {
-    event.preventDefault();
-    lost = true;
-    stop();
-    stage.classList.remove('has-ride');
-  });
-  canvas.addEventListener('webglcontextrestored', () => {
-    lost = false;
-    request();
-  });
 
   return {
     // place: where on the flight the scroll is, from 0 to 1. parted: how far the amber has opened at the end,

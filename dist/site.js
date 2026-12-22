@@ -28,11 +28,13 @@ let moving;
 let selected = 'spirits';
 let scene;
 let sceneStarted = false;
+let sceneWaits = false;    // the ride has not arrived at the order scene yet
+let sceneAsleep = false;   // the ride covers the order scene completely
 let ride;
+let rideAsked = false;
 let rideLoading = false;
 let rideFlying = false;
-let rideCovers = false;   // the ride hides the order section, which already waits behind it
-let passing = 0;          // a link is on its way past the ride
+let passing = 0;           // a link is on its way past the ride
 let liquidBackdrop;
 let loadingBackdrop = false;
 let heroFrame = 0;
@@ -84,7 +86,7 @@ function setMotion(enabled) {
   root.dataset.motion = enabled ? 'on' : 'off';
   motionToggle.setAttribute('aria-pressed', String(!enabled));
   motionToggle.lastElementChild.textContent = enabled ? 'Pause motion' : 'Resume motion';
-  scene?.setMotion(enabled && !rideCovers);
+  scene?.setMotion(enabled && !sceneAsleep);
   liquidBackdrop?.setMotion(enabled);
   if (enabled) {
     queueHero();
@@ -294,14 +296,25 @@ rideBlock.className = 'ride';
 rideBlock.setAttribute('aria-hidden', 'true');
 rideBlock.innerHTML = '<div class="ride-stage"><canvas></canvas></div>';
 const rideStage = rideBlock.firstElementChild;
-if (window.WebGL2RenderingContext) sceneSection.before(rideBlock);
+const rideCanvas = rideStage.firstElementChild;
+const poster = stage.querySelector('img');
+
+// Asks for WebGL 2 once, as soon as motion is on, on the canvas and with the settings that ride.js uses.
+// Where the answer is no there never is a ride, so nothing on the page shifts later.
+function addRide() {
+  if (rideAsked || !moving) return;
+  rideAsked = true;
+  const settings = { alpha: true, antialias: false, powerPreference: 'high-performance' };
+  if (rideCanvas.getContext('webgl2', settings)) sceneSection.before(rideBlock);
+}
+addRide();
 
 async function loadRide() {
   rideLoading = true;
   rideBlock.classList.add('is-near');
   try {
     const { startRide } = await import('./ride.js');
-    ride = await startRide({ stage: rideStage, canvas: rideStage.firstElementChild });
+    ride = await startRide({ stage: rideStage, canvas: rideCanvas });
   } catch (error) {
     console.warn('Planet Beverage is leaving out the ride down the pour.', error);
   }
@@ -325,45 +338,89 @@ function removeRide() {
   updateScroll();
 }
 
+// The middle of the glass in the picture of the pour, as a share of the ride's stage. The amber opens there.
+function findGlass() {
+  const picture = poster.getBoundingClientRect();
+  const view = rideStage.getBoundingClientRect();
+  // The picture fills its box and is cut off at the sides or at the top and bottom, as object-fit: cover does.
+  const ratio = poster.width / poster.height;
+  const width = Math.max(picture.width, picture.height * ratio);
+  const height = width / ratio;
+  const across = parseFloat(getComputedStyle(poster).objectPosition) / 100;
+  const left = picture.left + (picture.width - width) * across + width * .355;
+  const top = picture.top + (picture.height - height) / 2 + height * .58;
+  return [(left - view.left) / view.width, (top - view.top) / view.height];
+}
+
 function paintRide() {
+  addRide();
   const shown = moving && rideBlock.isConnected;
   const start = shown ? rideBlock.getBoundingClientRect().top : 0;
   const end = shown ? sceneSection.getBoundingClientRect().top - header.offsetHeight : 0;
-  // The flight begins as the ride comes into view, and it is over when the order section has arrived.
-  const lead = innerHeight * .45;
+  // One tenth is flown when the stage locks in place. It is over when the order section has arrived.
+  const lead = (end - start) / 9;
   const trip = shown ? Math.min(1, Math.max(0, (lead - start) / (lead + end - start))) : 1;
   const open = Math.min(1, Math.max(0, (trip - .87) / .11));
-  if (shown && trip < 1 && start < innerHeight * 2.5 && !rideLoading && !passing) loadRide();
   const flying = shown && open < 1 && !passing;
+  if (flying && start < innerHeight * 2.5 && !rideLoading) loadRide();
   rideStage.style.visibility = flying ? '' : 'hidden';
-  // Nothing behind the closed ride can be pressed by accident. What shows through can be pressed at once.
-  rideStage.style.pointerEvents = open > .5 ? 'none' : '';
-  const covers = shown && start < 0 && open === 0;
-  if (covers !== rideCovers) {
-    rideCovers = covers;
-    scene?.setMotion(moving && !covers);
-    // The order scene starts on arrival, so a phone never prepares or draws two scenes at once.
-    if (!sceneStarted) sceneObserver[covers ? 'unobserve' : 'observe'](stage);
+  // The picture behind starts close to the glass and moves back as the amber opens.
+  stage.style.transform = flying ? `scale(${1 + .9 * (1 - open) ** 2})` : '';
+  sceneSection.style.setProperty('--veil', flying ? 1 - open : 0);
+  const opening = flying && open > 0;
+  const glass = opening ? findGlass() : [.5, .5];
+  // The same hole is cut out of the stage: what shows through can be pressed, and nothing else.
+  rideStage.style.clipPath = opening ? hole(glass, open) : '';
+  // A phone never prepares or draws two scenes at once.
+  const waits = shown && start < 0 && open < 1;
+  if (waits !== sceneWaits) {
+    sceneWaits = waits;
+    if (!sceneStarted) sceneObserver[waits ? 'unobserve' : 'observe'](stage);
+  }
+  const asleep = waits && open === 0;
+  if (asleep !== sceneAsleep) {
+    sceneAsleep = asleep;
+    scene?.setMotion(moving && !asleep);
   }
   if (flying !== rideFlying) {
     rideFlying = flying;
     ride?.setMotion(flying);
   }
-  if (!passing) ride?.setTrip(trip, open);
+  if (!passing) ride?.setTrip(trip, open, ...glass);
 }
 
-// Links to places on this page go straight there. The ride stays dark until the page stands still again.
-function passRide() {
+// Everything but the hole in the amber. Its edge has the same waves as in ride.js, without the last trembling 2%.
+function hole([x, y], open) {
+  const { clientWidth: width, clientHeight: height } = rideStage;
+  const reach = open * 1.55 * Math.hypot(width, height) / 2;
+  const edge = Array.from({ length: 73 }, (_, step) => {
+    const turn = step * Math.PI / 36;
+    const radius = reach * (.98 + .08 * Math.sin(turn * 3 + open * 6) + .05 * Math.sin(turn * 5 - open * 9));
+    return `${x * width + radius * Math.cos(turn)}px ${y * height - radius * Math.sin(turn)}px`;
+  });
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${edge.join()}, 0 0)`;
+}
+
+// Links to places on this page go straight there. The ride stays dark until the page stands still again,
+// or until the visitor scrolls by hand.
+function passRide(wait = 250) {
   clearTimeout(passing);
-  passing = setTimeout(() => {
-    passing = 0;
-    updateScroll();
-  }, 250);
+  passing = setTimeout(stopPassing, wait);
+}
+function stopPassing() {
+  clearTimeout(passing);
+  passing = 0;
+  updateScroll();
 }
 document.addEventListener('click', event => {
   if (event.target.closest?.('a[href^="#"]')) passRide();
 });
+addEventListener('popstate', () => passRide());
 addEventListener('scroll', () => { if (passing) passRide(); }, { passive: true });
+for (const byHand of ['wheel', 'touchmove']) {
+  addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
+}
+if (location.hash) passRide(1500);
 
 // The Tab key never ends up on something the ride is covering.
 document.addEventListener('keyup', event => {
@@ -379,7 +436,7 @@ const sceneObserver = new IntersectionObserver(async entries => {
     const { startOrbit } = await import('./orbit.js');
     const canvas = document.getElementById('order-canvas');
     if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
-    scene = startOrbit({ stage, canvas, category: selected, moving: moving && !rideCovers });
+    scene = startOrbit({ stage, canvas, category: selected, moving: moving && !sceneAsleep });
     canvas.addEventListener('webglcontextlost', () => stage.classList.remove('has-scene'));
   } catch (error) {
     console.warn('Planet Beverage is using the static order backdrop.', error);
