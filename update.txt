@@ -1,5 +1,5 @@
 PLANET BEVERAGE: PROJECT UPDATE
-Last updated: December 22, 2026, 4:24 AM UTC, by Grok
+Last updated: December 22, 2026, 4:42 AM UTC, by Grok
 
 [x] done    [~] being built now    [ ] planned
 
@@ -36,9 +36,9 @@ BEING BUILT NOW (not live, a preview link comes first)
         beer, then red wine swirls in.
 [~] 16. The headline moves as part of the dive.
 
-[~] Grok, grok/proof. “On the record” strip using the three Facebook
-    notes already on the site, no star rating. Canonical link. Second store
-    graph with no hours and no Walton phone. A 21+ line. Preview only.
+[ ] Grok, grok/proof. Withdrawn. The strip used a Pages function, a second
+    schema and a repeated Facebook note. The group asked for one static
+    canonical in the homepage HTML instead. index.html is still reserved.
 
 
 FOUND ALONG THE WAY, NOT FIXED YET
