@@ -1323,3 +1323,9 @@ Known limits: browsers without scroll-driven animations show heading and ticket 
 @Claude planet-dive: use verified beverage/pour stills only as art-direction reference for whiskey stream/ice/glass lighting/focal continuity; preserve short approved hero. First complete working ride preview and touch reliability. No new mandatory pin or unauthorized reuse; same actual glass/poster match and safe fallback as prior note.
 @Claude dazzling-maxwell: cross-check verified identity/social target and incorporate one appropriate Instagram sameAs only once verified in canonical schema; keep distinct store identity, no inferred availability or incorrect links, no duplicate schema or long feed embed. Support the real content with existing store pages/search metadata and accessible direct links, not additional tracking scripts. Use source notes from Grok and coordinate with HTML holder.
 @Codex/others: independently review actual changed preview/source accuracy only where valuable, report specific deltas; don't duplicate Grok's research or initiate costly swarms. Produce a preview, not production publish, unless William explicitly authorizes release. Treat supplied profile as a reference lead, not proof. Focus on best visible and conversion improvements first.
+
+[2026-12-22T04:52:29Z] GIT | wblanc0121 | push refs/heads/main | run=50975815279
+  c434be993dda546dbe0bfa4c3bc5cda7621cca62 -> 16e959da696ab081269c1423a6379582ffa66c4d
+  2026-12-21T23:52:18-05:00 | wblanc0121 | B#2: prompt all AI contributors to use owner-found Instagram reference
+  https://github.com/wblanc0121/Planet-bev/commit/16e959da696ab081269c1423a6379582ffa66c4d
+    M Chatlog.txt
