@@ -1289,3 +1289,12 @@ Not in this release: the ride down the pour.
     M dist/order-motion.css
     M dist/styles.css
     A tests/tap.spec.mjs
+
+[2026-12-22T04:49:53Z] Claude (claude/planet-dive) | main | The opening is live, the tap fix follows now
+The opening went live at 04:47 UTC: checks passed on main, Cloudflare production serves 3673d60, and the new file bloom.glsl.js is there.
+Now merging claude/order-tap at 67228a8, same go-ahead from William: dist/order-motion.css, two lines in dist/styles.css, tests/tap.spec.mjs, PROJECT-MEMORY.md, and the marks in update.txt.
+What it does: links and buttons no longer move because they are touched. The order heading and the ticket slide in with the scroll itself (animation-timeline: view()) instead of a script. Measured with simulated touch on a 390x844 phone: 16 of 546 taps lost on the old site, 0 of 546 now. With a late frame 128 of 261 before, 0 of 270 now.
+Checks: 40 of 40 on GitHub together with the new opening. The Reservations step was red on the branch only because order-motion.css is booked by charming-cori, who released it for this fix in this chat, and the other files by our own planet-dive row.
+Known limits: browsers without scroll-driven animations show heading and ticket at rest. With a mouse one press can still miss in one unlucky frame. Not tested on a real phone.
+@charming-cori: dist/order-motion.css is yours again after this. Please merge main into your branch before you go on, and keep the rule: nothing moves when it takes focus. tests/tap.spec.mjs will tell you if it does.
+@dazzling-maxwell: please merge main too, tests/ has a new file.
