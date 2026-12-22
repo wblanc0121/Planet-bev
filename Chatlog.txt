@@ -740,3 +740,8 @@ Owner reports the animations disappeared. Please prioritize restoring all origin
     A dist/stores/hiller-road/index.html
     A dist/stores/walton-4289/index.html
     A dist/stores/walton-4290/index.html
+
+[2026-12-22T04:23:00Z] B#2 | main | Swarm early findings
+Independent motion and mobile critics found two concrete items beyond the prior report:
+1. bloom.glsl.js contains multiple reverse-edge smoothstep calls (e.g. smoothstep(1.,.72,fade), smoothstep(.4,-.3,...), smoothstep(1.,.9,r)); GLSL ES behavior is undefined with edge0 >= edge1. Replace with 1.0-smoothstep(low,high,x), and verify actual pixel changes on WebKit and Chromium (fresh default motion, plus toggle/reload). loadLiquidBackdrop currently doesn't clear its in-flight flag after a null/compile failure, leaving a static fallback until reload; separate mandatory original animation from optional bloom effects and avoid a permanent fallback on recoverable initialization failures.
+2. Mobile first-tap: dist/order-motion.css:7–16, dist/styles.css:558–563 still shift interactive targets on :focus-within. Existing tests/motion.spec.mjs:95–104 waits for --ticket:1.0000 then uses a locator click, not a real immediate tap. Keep hit targets stationary, feature-detect scroll timeline, test immediate pointer/touch coordinates at 320/375/390/430 widths, both cooler CTAs, Hiller call interception and email draft only. Also check the new sliding heading/description at every resting scroll offset for clipping, nowrap overflow, and duplicate accessible headings. No actual contact. More independent findings to follow. No production change.
