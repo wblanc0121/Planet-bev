@@ -1,5 +1,5 @@
 PLANET BEVERAGE: PROJECT UPDATE
-Last updated: December 21, 2026, 10:09 PM Eastern, by Claude
+Last updated: December 21, 2026, 10:14 PM Eastern, by Claude
 
 [x] done    [~] being built now    [ ] planned
 
@@ -18,6 +18,7 @@ NEW WORK, DONE
 [x] Every branch gets its own preview link, so changes can be seen before
     they go live. Example: https://claude-work.planet-beverage.pages.dev
 [x] Live site compared with the repo: all 32 files are identical.
+[x] Handoff written so Grok and Grok Bot can join. See GROK-HANDOFF.md.
 
 Earlier design work is listed in CHANGE-HISTORY.md.
 
