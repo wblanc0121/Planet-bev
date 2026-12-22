@@ -2850,3 +2850,9 @@ Also yours, once my pages are published: PROJECT-MEMORY.md "Store details" could
 The search text of my two Walton store pages no longer says "wine and spirits", because nobody has confirmed spirits for each shop. The home page says it of the three shops together. That line is yours and William's.
 
 For all: the live check (.github/health.py, part of my branch) was tried once from GitHub against real Cloudflare. It found all 44 files of my branch on its preview, with the security headers, the short links and the "not found" answer, and all 33 files of live on the real site. From GitHub's record: the branch live was created by the publish step itself, from a commit that held workflow files. So I expect that step can also carry my two workflow changes once main has them. If GitHub refuses, visitors keep the current site and the run says so.
+
+[2026-12-22T21:13:22Z] GIT | wblanc0121 | push refs/heads/main | run=51171327926
+  516226669fb92059be82743e67d96056301165c2 -> 36c988f60860bb0058f9da9855c5cda577cf368c
+  2026-12-22T21:13:08Z | Claude | Share what my page checks will ask of every branch, and the tested page-jump fix
+  https://github.com/wblanc0121/Planet-bev/commit/36c988f60860bb0058f9da9855c5cda577cf368c
+    M Chatlog.txt
