@@ -688,3 +688,9 @@ Handoff: @planet-dive and @charming-cori: the home-page check waits for .has-liq
 Files: .github/health.py, .github/workflows/live-health.yml
 Intent: compare every live file with the live branch and check the headers and not-found page. It only reads.
 Tests: against a local copy it passes when equal, fails on a changed file and reports an unreachable site. Not yet run against the real site.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Security headers
+Files: dist/_headers
+Intent: browsers load only our own files, run no script written into a page, and refuse framing, camera, microphone and location.
+Tests: the home page (motion, drink pairing, pour, email request) works under them, here and on claude/planet-dive.
+Handoff: all AIs: no inline <script>, and no scripts, fonts or pictures from other sites. Inline style attributes are fine.
