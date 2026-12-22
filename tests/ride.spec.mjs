@@ -22,12 +22,45 @@ const answers = link => link.evaluate(element => {
   return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
 });
 
+const standsBelowHeader = (page, section) => expect.poll(() => page.evaluate(selector =>
+  Math.round(document.querySelector(selector).getBoundingClientRect().top - document.querySelector('.site-header').offsetHeight), section),
+`${section} stands right below the header`).toBeCloseTo(0, -1);
+
 const hasArrived = async page => {
   await expect(stage(page)).toBeHidden();
-  await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('#custom-order').getBoundingClientRect().top
-    - document.querySelector('.site-header').offsetHeight)), 'the order section stands right below the header').toBeCloseTo(0, -1);
+  await standsBelowHeader(page, '#custom-order');
   expect(await answers(callShop(page))).toBe(true);
 };
+
+// A ride that is there but draws nothing, for checks of the page around it.
+const emptyRide = page => page.route('**/ride.js', route => route.fulfill({
+  contentType: 'text/javascript', body: 'export const startRide = () => ({ setTrip() {}, setMotion() {} });',
+}));
+
+// Counts the frames in which the ride can be seen.
+const countFramesWithRide = page => page.addInitScript(() => {
+  window.framesWithRide = 0;
+  (function look() {
+    const stage = document.querySelector('.ride-stage');
+    const box = stage?.getBoundingClientRect();
+    if (box && box.top < innerHeight && box.bottom > 0 && getComputedStyle(stage).visibility === 'visible') framesWithRide++;
+    requestAnimationFrame(look);
+  })();
+});
+
+const lastInCooler = page => page.getByRole('navigation', { name: 'Request by drink category' }).getByRole('link').last();
+
+// From the last link of the cooler into the order section, with the key held for some time.
+async function tabIntoOrder(page, delay) {
+  await rideTo(page, -.1);
+  await lastInCooler(page).focus();
+  // The start of the ride may be on the screen already. It has to go dark when the focus moves.
+  await page.evaluate(() => addEventListener('focusin', () => { framesWithRide = 0; }, { once: true }));
+  await page.keyboard.press('Tab', { delay });
+  await expect(callShop(page)).toBeFocused();
+  await hasArrived(page);
+  expect(await page.evaluate(() => framesWithRide)).toBe(0);
+}
 
 test('the ride flies into the glass, back up again, and arrives at the order form', async ({ page }) => {
   await openPaused(page, 480, 640);
@@ -102,9 +135,7 @@ test('the amber opens right on the glass in the picture', async ({ page }) => {
     contentType: 'image/svg+xml',
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="828"><rect width="1900" height="828"/><circle cx="674" cy="480" r="22" fill="#f0f"/></svg>',
   }));
-  await page.route('**/ride.js', route => route.fulfill({
-    contentType: 'text/javascript', body: 'export const startRide = () => ({ setTrip() {}, setMotion() {} });',
-  }));
+  await emptyRide(page);
   await page.route('**/orbit.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const startOrbit = () => null;' }));
   await openPaused(page);
   for (const [width, height] of [[1440, 900], [820, 1180], [390, 844]]) {
@@ -142,15 +173,7 @@ test('the amber opens right on the glass in the picture', async ({ page }) => {
 test('links to the order form skip the ride and do not even load it', async ({ page }) => {
   const loaded = [];
   page.on('request', request => { if (/ride/.test(request.url())) loaded.push(request.url()); });
-  await page.addInitScript(() => {
-    window.framesWithRide = 0;
-    (function look() {
-      const stage = document.querySelector('.ride-stage');
-      const box = stage?.getBoundingClientRect();
-      if (box && box.top < innerHeight && box.bottom > 0 && getComputedStyle(stage).visibility === 'visible') framesWithRide++;
-      requestAnimationFrame(look);
-    })();
-  });
+  await countFramesWithRide(page);
   const stood = async () => {
     await expect(async () => {
       const before = await page.evaluate(() => scrollY);
@@ -178,7 +201,7 @@ test('links to the order form skip the ride and do not even load it', async ({ p
   await page.getByRole('link', { name: 'Start a custom order' }).click();
   await page.waitForTimeout(150);
   await page.getByRole('link', { name: 'Find a store' }).click();
-  await expect(page.locator('#visit h2')).toBeInViewport();
+  await standsBelowHeader(page, '#visit');
   await stood();
   // From the bottom of the page into the ride, and out of it with a link in the header.
   await jump(page, await pageHeight(page));
@@ -192,18 +215,40 @@ test('links to the order form skip the ride and do not even load it', async ({ p
 
 test('the Tab key never lands on something the ride is covering', async ({ page }) => {
   // On a phone or tablet held upright, the browser's own scroll to the link would stop while the ride is half open.
-  await openPaused(page, 390, 844);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await emptyRide(page);
+  await countFramesWithRide(page);
+  await page.goto('/');
+  for (const delay of [0, 120, 300]) await tabIntoOrder(page, delay);
+  // And back again before the page stands still. It has to stay with the link in the cooler.
   await rideTo(page, -.1);
-  await play(page, 0);
-  await page.getByRole('navigation', { name: 'Request by drink category' }).getByRole('link').last().focus();
-  // Held for a moment, as people do. The browser scrolls to the link by itself meanwhile, so the page may end a little
-  // higher or lower than after a jump. What counts is that the link is there and answers.
-  await page.keyboard.press('Tab', { delay: 120 });
-  await play(page, 0);
-  await expect(callShop(page)).toBeFocused();
-  await expect(stage(page)).toBeHidden();
-  await expect(callShop(page)).toBeInViewport({ ratio: 1 });
-  expect(await answers(callShop(page))).toBe(true);
+  await lastInCooler(page).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(lastInCooler(page)).toBeFocused();
+  await page.waitForTimeout(1500);
+  await expect(lastInCooler(page)).toBeInViewport({ ratio: 1 });
+});
+
+test('on a slow phone, quick taps and the Tab key arrive without a glimpse of the ride', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await emptyRide(page);
+  await countFramesWithRide(page);
+  await page.goto('/');
+  // Keeps the page busy between any two frames, so every machine draws only a few pictures a second here.
+  await page.evaluate(() => {
+    (function busy() {
+      const end = performance.now() + 150;
+      while (performance.now() < end);
+      requestAnimationFrame(busy);
+    })();
+  });
+  await page.getByRole('link', { name: 'Start a custom order' }).click();
+  await page.getByRole('link', { name: 'Find a store' }).click();
+  await standsBelowHeader(page, '#visit');
+  expect(await page.evaluate(() => framesWithRide)).toBe(0);
+  await tabIntoOrder(page, 300);
 });
 
 test('pausing takes the ride out of the page, resuming puts it back', async ({ page }) => {

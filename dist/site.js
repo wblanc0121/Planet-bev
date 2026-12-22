@@ -34,7 +34,8 @@ let ride;
 let rideAsked = false;
 let rideLoading = false;
 let rideFlying = false;
-let passing = 0;           // a link is on its way past the ride
+let passing = 0;           // the page is on its way past the ride, to a link or to what the Tab key found
+let tabbed = false;        // it was the Tab key
 let liquidBackdrop;
 let loadingBackdrop = false;
 let heroFrame = 0;
@@ -401,37 +402,55 @@ function hole([x, y], open) {
   return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${edge.join()}, 0 0)`;
 }
 
-// Links to places on this page go straight there. The ride stays dark until the browser says that the scroll is over,
-// or until the visitor scrolls by hand. The time is for browsers that never say it, and for links that need no scroll.
-function passRide(wait) {
-  clearTimeout(passing);
-  passing = setTimeout(stopPassing, wait);
+// Links to places on this page and the Tab key go past the ride, so it stays dark until the page has stood still for a
+// dozen frames. A slow phone has slow frames and waits longer by itself. Scrolling by hand ends it at once.
+function watchJump() {
+  let place = scrollY;
+  let still = 0;
+  cancelAnimationFrame(passing);
+  passing = requestAnimationFrame(function watch() {
+    // While the page loads, the browser may still be on its way to a # in the address.
+    still = scrollY === place && document.readyState === 'complete' ? still + 1 : 0;
+    place = scrollY;
+    if (still < 12) {
+      passing = requestAnimationFrame(watch);
+      return;
+    }
+    // The browser moves a link that gets the focus to the middle of the window. Held upright, the ride still covers a part.
+    const covers = moving && rideBlock.isConnected && sceneSection.getBoundingClientRect().top > header.offsetHeight + 1;
+    if (tabbed && covers && sceneSection.contains(document.activeElement)) sceneSection.scrollIntoView({ behavior: 'instant' });
+    stopPassing();
+  });
 }
 function stopPassing() {
-  if (!passing) return;
-  clearTimeout(passing);
+  cancelAnimationFrame(passing);
   passing = 0;
+  tabbed = false;
   updateScroll();
 }
 // Dark from the moment of the tap. On a slow phone the next frame may already stand in the middle of the ride.
-function jumpPast() {
-  passRide(1500);
+function jumpPast(focused = false) {
+  tabbed = focused;
+  watchJump();
   paintRide();
 }
 document.addEventListener('click', event => {
   if (event.target.closest?.('a[href^="#"]')) jumpPast();
 });
-addEventListener('popstate', jumpPast);
-addEventListener('scroll', () => { if (passing) passRide('onscrollend' in window ? 1500 : 300); }, { passive: true });
-// A second tap interrupts the first jump, and the browser may report that as an end too. So wait whether it goes on.
-addEventListener('scrollend', () => { if (passing) passRide(100); });
-for (const byHand of ['wheel', 'touchmove', 'keydown']) addEventListener(byHand, stopPassing, { passive: true });
-if (location.hash) passRide(3000);
+addEventListener('popstate', () => jumpPast());
+for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
+if (location.hash) watchJump();
 
 // The Tab key never ends up on something the ride is covering.
-document.addEventListener('keyup', event => {
-  if (event.key !== 'Tab' || !sceneSection.contains(document.activeElement)) return;
-  if (moving && rideBlock.isConnected && rideStage.style.visibility !== 'hidden') sceneSection.scrollIntoView({ behavior: 'instant' });
+let tabKey = false;
+document.addEventListener('keydown', event => {
+  tabKey = event.key === 'Tab';
+  if (passing && /^( |Arrow|Page|Home|End)/.test(event.key)) stopPassing();
+});
+// Coming back to the window gives the same link its focus again. That is not the Tab key.
+for (const over of ['keyup', 'pointerdown']) document.addEventListener(over, () => { tabKey = false; });
+document.addEventListener('focusin', event => {
+  if (tabKey && (sceneSection.contains(event.target) || sceneSection.contains(event.relatedTarget))) jumpPast(true);
 });
 
 const sceneObserver = new IntersectionObserver(async entries => {
