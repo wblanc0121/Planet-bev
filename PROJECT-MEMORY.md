@@ -1,0 +1,64 @@
+# Project memory
+
+What every AI should know before changing this site. The routine to follow is in [AGENTS.md](AGENTS.md). The plan is in update.txt. When something here changes, update this page in the same commit.
+
+## The owner's rules
+
+- Do not redesign anything unless the owner asks.
+- Preserve every animation, interaction, picture and phone layout.
+- Show the owner each change, one at a time.
+- Site changes go live only when the owner says publish.
+- AIs work in the open, so everyone sees each other's changes.
+- The owner reads on a phone. Keep anything meant for the owner short and plain.
+
+## Store facts that must stay right
+
+| Store | Address | Phone | Pickup value |
+| --- | --- | --- | --- |
+| Hiller Road | 2065 Hiller Road, West Bloomfield Township, MI 48324 | (248) 681-3100 | `hiller` |
+| Walton 4289 | 4289 W Walton Boulevard, Waterford, MI 48329 | none listed | `walton-4289` |
+| Walton 4290 | 4290 W Walton Boulevard, Waterford, MI 48329 | none listed | `walton-4290` |
+
+- Requests from every store go to one address, planetbeverage@yahoo.com, or to the Messenger chat m.me/planetbeveragewb. The site only prepares the message. The customer sends it.
+- The site never promises price or stock. The shop confirms both.
+- The Cookie Crumble pick (December 10, 2026), the Winter Wonderland pick (December 2) and the BusinessRate note (October) are dated posts from the shop's Facebook page, updated by hand. Sources are in README.md.
+
+## How the site works
+
+- `dist/` is the whole site. There is no build step.
+- `index.html` holds the text and links. `styles.css` and `order-motion.css` hold the look.
+- `site.js` runs the menu, planets, drink guide, order form and the Pause motion button. `story.js` turns scroll position into CSS values such as `--enter`, `--ticket` and `--rise`.
+- `liquid.js` draws the three moving planets. `orbit.js` draws the pour with Three.js, and loads only when a visitor gets near it.
+- With motion paused, or for people who ask their device for less motion, the pictures stand still and everything still works. Without JavaScript, the email and Messenger links still work.
+
+## Things that must change together
+
+- **Pour picture and `orbit.js`.** The shader has positions measured from `order-pour.webp`: glass, bottle, counter and stream. A new or re-cropped picture needs new positions.
+- **Planet pictures and `liquid.js`.** The shader expects the planet at 68% across in the wide pictures and in the middle of the phone pictures. All three planets share these positions.
+- **Picture position in CSS and in the shaders.** Phones use `center 57%` for the planets in `styles.css` and `.43` in `liquid.js` (measured from the bottom). The pour uses `36%` in `styles.css` and `.36` in `orbit.js`. If they differ, the picture jumps when the animation starts.
+- **Screen sizes.** The phone planets and phone menu switch at 650px in `index.html`, `styles.css`, `liquid.js` and `site.js`. The pour switches at 720px in `styles.css` and `orbit.js`. The rule for short screens is the same line in `story.js` and `styles.css`.
+- **Drink names in code.** `spirits`, `beer`, `wine` and `cooler` link the order form, category links, the guide in `site.js`, the lighting in `orbit.js` and picture names such as `beer-world.webp`.
+- **Store details.** Each address is in the search data at the top of `index.html`, the pickup list, the locations and the map links. The shop's email is in the search data, the hidden draft link that `site.js` reads, and the no-JavaScript link.
+- **Section names and the checks.** The tests and `tests/compare.mjs` find screens by names in `index.html` such as `#top`, `#shelves`, `#custom-order`, `#visit` and `#pair`. Rename one and update them too.
+
+## Decisions and why
+
+- **Three planets change as you scroll** (4fa5abb). This replaced round planet buttons after the owner's feedback.
+- **Custom order is the main button, Find my pour comes second** (4fa5abb).
+- **Request links go straight to the form, and the ticket moves only a little** (c2ac8e3). On phones the form used to move away while people tried to tap it.
+- **Pictures stay visible if an animation fails.** WebGL problems fall back to the still picture.
+- **Long orders are copied, not put in the email link**, because some mail apps cut long links off (`site.js`).
+- **Published from GitHub through Cloudflare Pages** (1858a84). The first ChatGPT Sites address still asked visitors to log in. Never upload by hand: the site and this repo would no longer match.
+- **The branch `live` is the last version that passed every check.** Only the checks move it, so one bad push cannot take the site down.
+- **Each AI reserves files in TASKS.md first**, because several AIs share this repo and one GitHub account.
+
+## Tried and dropped
+
+- Round planet buttons with small pictures (added in 57d8c1f, removed in 4fa5abb).
+- Small pictures on the category links (removed in 4fa5abb).
+- A large slide and tilt on the order ticket (b03b74e, made small in c2ac8e3).
+
+## Open questions
+
+- A tap on Email request can be lost if it lands right after a fast scroll, before a slow phone has redrawn the page. The form shifts up to 3rem as it gets focus (`order-motion.css`). The outer edge of Request this drink can do the same while the two cooler picks change over. A second tap works. Fixing it is the owner's call.
+- Questions waiting for the owner, such as store hours, web address and product data, are at the end of update.txt.
