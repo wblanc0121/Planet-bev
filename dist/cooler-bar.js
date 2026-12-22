@@ -252,10 +252,12 @@ void main() {
 }`;
 
 const STEP = 1 / 240;                 // seconds of one step of the movement
-const FROM = 38, TIME = 1.6;          // a drink sets off this far from the ring and takes this long
-const DRAG = 2 * FROM / TIME ** 2;    // so this is what friction takes from its speed every second
+// For both drinks: how far from the ring each sets off and how long it takes. The first one shows the length of the bar,
+// the second one comes quickly, because by then the visitor is already scrolling on.
+const FROM = [38, 24], TIME = [1.3, .75];
+const DRAG = FROM.map((from, i) => 2 * from / TIME[i] ** 2);    // so this is what friction takes from its speed every second
 const OUT = 4.1, BACK = .75;          // where it is past the visitor, and how long it takes back from there
-const PUSH = 70, CRUISE = 6.5;        // the hand that sends it on: its strength, and how fast it gets
+const PUSH = 80, CRUISE = 8;          // the hand that sends it on: its strength, and how fast it gets
 
 export async function startBar({ canvas, tall, lost, ready }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
@@ -362,23 +364,24 @@ export async function startBar({ canvas, tall, lost, ready }) {
 
   // One step of a drink. Its speed always follows the curve on which even friction stops it at its goal.
   function move(drink, index, dt) {
-    const home = want === index + 1, right = want > index + 1, other = drinks[1 - index];
+    const home = want === index + 1, right = want > index + 1, other = drinks[1 - index], from = -FROM[index], slow = DRAG[index];
     if (drink.away) {
-      drink.place = drink.was = right || (home && drink.place > 0) ? OUT : -FROM;
-      const clear = other.away || (drink.place < 0 ? other.place > .8 : other.place < -.8);
-      if (!home || !drink.here || !clear || (drink.place < 0 && light.coolers < .45)) return 0;
+      drink.place = drink.was = right || (home && drink.place > 0) ? OUT : from;
+      // The can may follow close behind the glass. The glass comes back only once the can has made room.
+      const clear = other.away || (index ? other.place > from + 2 : drink.place > 0 && other.place < -.8);
+      if (!home || !drink.here || !clear || (drink.place < 0 && light.coolers < .25)) return 0;
       drink.away = false;
-      drink.speed = drink.place < 0 ? 2 * FROM / TIME : -2 * OUT / BACK;
+      drink.speed = drink.place < 0 ? -2 * from / TIME[index] : -2 * OUT / BACK;
     }
     if (!home) drink.aim = drink.easy = 0;
     else if (drink.aim && drink.place < drink.aim + .02) drink.aim = 0;
-    const way = (home ? drink.aim : right ? OUT : -FROM) - drink.place;
-    const drag = drink.easy && !drink.aim ? 14 : drink.place > 0 ? 2 * OUT / BACK ** 2 : DRAG;
-    let best = home ? Math.sign(way) * Math.sqrt(2 * drag * Math.abs(way)) : right ? CRUISE + Math.sqrt(2 * DRAG * Math.max(0, -drink.place)) : -2 * FROM / TIME;
+    const way = (home ? drink.aim : right ? OUT : from) - drink.place;
+    const drag = drink.easy && !drink.aim ? 14 : drink.place > 0 ? 2 * OUT / BACK ** 2 : slow;
+    let best = home ? Math.sign(way) * Math.sqrt(2 * drag * Math.abs(way)) : right ? CRUISE + Math.sqrt(2 * slow * Math.max(0, -drink.place)) : 2 * from / TIME[index];
     // The can is always the one behind. Neither may run into the other.
-    const room = Math.sqrt(2 * DRAG * Math.max(0, Math.abs(drink.place - other.place) - 1.2));
+    const room = Math.sqrt(2 * slow * Math.max(0, Math.abs(drink.place - other.place) - 1.2));
     if (!other.away) best = index ? Math.min(best, other.speed + room) : Math.max(best, other.speed - room);
-    const push = (home || right || drink.speed > 0 ? PUSH : DRAG) * dt, last = drink.speed;
+    const push = (home || right || drink.speed > 0 ? Math.max(PUSH, slow) : slow) * dt, last = drink.speed;
     drink.speed += clamp(best - last, -push, push);
     drink.was = drink.place;
     if (home && !drink.aim && Math.abs(way) < .003 && Math.abs(drink.speed) < .5) drink.place = drink.speed = drink.easy = 0;
@@ -386,7 +389,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
     // The track ends under the drink, never in front of it.
     const left = cell(drink.was), now = cell(drink.place);
     if (left !== now) wet.fill(1, Math.min(left, now + 1), Math.max(left + 1, now));
-    if (right ? drink.place >= OUT : !home && drink.place <= -FROM) { drink.away = true; drink.speed = 0; }
+    if (right ? drink.place >= OUT : !home && drink.place <= from) { drink.away = true; drink.speed = 0; }
     return (drink.speed - last) / dt;
   }
 
@@ -402,8 +405,8 @@ export async function startBar({ canvas, tall, lost, ready }) {
     eye.x += eye.speed * dt;
     eye.y += (eye.goalY - eye.y) * Math.min(1, 14 * dt);
     light.coolers = clamp(light.coolers + (want || awake || !drinks.every(drink => drink.away) ? dt : -2 * dt));
-    light.second = clamp(light.second + (want === 2 ? dt : -dt) / 1.1);
-    light.mist += clamp(mist() - light.mist, -2 * dt, .4 * dt);
+    light.second = clamp(light.second + (want === 2 ? dt : -dt) / .8);
+    light.mist += clamp(mist() - light.mist, -2 * dt, dt);
     light.life = clamp(light.life + dt / 2);
     for (let i = 0; i < 48; i++) wet[i] *= 1 - dt / 1.3;
     drinks.forEach((drink, index) => {
@@ -429,7 +432,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
     Object.assign(eye, { x: 0, y: on ? eye.goalY : 0, speed: 0 });
     wet.fill(0);
     drinks.forEach((drink, index) => {
-      const home = want === index + 1 && drink.here, place = home ? 0 : want > index + 1 ? OUT : -FROM;
+      const home = want === index + 1 && drink.here, place = home ? 0 : want > index + 1 ? OUT : -FROM[index];
       Object.assign(drink, { away: !home, place, was: place, speed: 0, aim: 0, easy: false, lean: [0, 0, 0], swing: [0, 0, 0], glow: home ? 1 : 0, surge: 0 });
     });
   }
@@ -450,7 +453,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
       each.uTo.push(...to);
       each.uFar.push(...inAtlas(a));
       each.uNear.push(...inAtlas(b));
-      each.uShare.push(a === b ? 0 : (near - a[0]) / (b[0] - a[0]), ease((near - end) / (1 - end)), 1 - ease((near - 1.5) / .7), drink.away ? 0 : ease((near - BAR.rest / (BAR.rest + FROM)) / .025));
+      each.uShare.push(a === b ? 0 : (near - a[0]) / (b[0] - a[0]), ease((near - end) / (1 - end)), 1 - ease((near - 1.5) / .7), drink.away ? 0 : ease((near - BAR.rest / (BAR.rest + FROM[index])) / .025));
       each.uSoft.push(detail(a[0] * fine), detail(rest[0]) - .4, detail(rest[1]) - .4, lens > .001 ? lens : 0);
       each.uNative.push(a[0], b[0], Math.max(0, Math.log2(dense(0) / fine)), Math.max(0, Math.log2(dense(0) / rest[1])));
       each.uLean.push(drink.lean[0] * .21, drink.lean[1] * .21, drink.lean[2], drink.glow * (1 - ease(Math.abs(u) / .4)) * (1 + .045 * light.life * Math.sin(time * Math.PI / 4)));
@@ -580,7 +583,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
       loop.queue();
     },
     // The coolers at the far end go on when the stage comes into sight.
-    enter(t) { eye.goalY = .22 * (1 - ease(t)); awake = t > .45; if (on) loop.queue(); },
+    enter(t) { eye.goalY = .22 * (1 - ease(t)); awake = t > .3; if (on) loop.queue(); },
     // The picture moves against the pointer, as if one leaned over to look.
     point(x) { eye.goalX = x === null ? 0 : -.1 * clamp(x, -1, 1); if (on) loop.queue(); },
     tap(x, y) {

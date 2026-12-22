@@ -3,10 +3,14 @@
 import { clamp, ease, set, whenNear } from './voyage.js';
 
 const FRAMED = .3;        // the first drink sets off once the stage is this close to its place, in window heights: now its ring comes into sight
-const NEXT = .48;         // the second drink comes this far down the section
-const BACK = .46;         // and goes back a little higher up, so that a small move does not send it to and fro
-const STAY = 2300;        // a big swipe does not skip the first drink: it has this long to slide in and stand for a moment
+const NUDGE = .1;         // the second drink comes once the visitor has looked at the first one and scrolls on by this much
+const NEXT = .48;         // or this far down the section at the latest
+const BACK = .46;         // and goes back a little higher up, or above the place where it came, so that a small move does not send it to and fro
+const STAY = 1800;        // a big swipe does not skip the first drink: it has this long to slide in and stand for a moment
+const QUICK = 1450;       // and this long when the visitor is on the way out of the section,
+const HURRY = .6;         // which means moving, this far down it
 const RETURN = 1000;      // and this long when it comes back
+const PAUSE = 150;        // the page is at rest when it has not moved for this long
 const PATIENCE = 2500;    // the empty bar waits this long for its scene, then the still drink steps in
 
 export function createCooler() {
@@ -22,14 +26,19 @@ export function createCooler() {
   let bar = null, drawn = false, hope = true, waiting = 0;
   let tries = 2;          // for the scene, because the graphics chip can be taken away while it loads
   let drink = 0;          // what stands on the bar: nothing, the first or the second drink
-  let along = 0, until = 0, touched = 0, later = 0;    // how far the section has come, what holds a change back, and when to look again
+  let along = 0, touched = 0, later = 0;    // how far the section has come, what holds a change back, and when to look again
+  let began = 0, rested = 1, back = BACK;   // when the drink set off, where the visitor stopped to look at it, where the second one leaves again
+  let seen = 0, moved = 0, pause = 0;       // where the page was last, since when, and the end of its move
+  let whole = false;      // the stage is in its place, so the visitor can read everything on it
   let fresh = true;       // out of sight since the last visit, so the first drink comes down the bar again
 
   // The words change together with the drink. Those of the first one also belong to the empty bar.
   function serve(next, now = false) {
     const shown = picks[Number(next === 2)], other = picks[Number(next !== 2)];
     const focus = !now && other.contains(document.activeElement);
-    until = performance.now() + (drink === 2 ? RETURN : STAY);
+    began = performance.now() - (drink === 2 ? QUICK - RETURN : 0);
+    rested = 1;
+    back = now ? BACK : Math.min(BACK, Math.max(along, NUDGE) - .04);
     drink = next;
     clearTimeout(later);
     shown.toggleAttribute('inert', false);
@@ -40,12 +49,19 @@ export function createCooler() {
   }
 
   // Changes the drinks where the section says so. Without the scene nothing moves, so nothing has to wait.
+  const onward = () => drawn && along >= rested + NUDGE;
+  const due = () => drink === 1 ? onward() || along >= NEXT : along < back;
   function turn() {
     clearTimeout(later);
-    if (fresh || !(drink === 1 ? along >= NEXT : along < BACK)) return;
-    const wait = Math.max(drink === 1 && drawn ? until : 0, touched) - performance.now();
+    if (fresh || !due()) return;
+    const now = performance.now(), stay = along >= HURRY && now - moved < PAUSE ? QUICK : STAY;
+    const wait = Math.max(drink === 1 && drawn ? began + stay : 0, touched) - now;
     if (wait > 0) later = setTimeout(turn, wait);
     else serve(3 - drink);
+  }
+  // The page has come to rest, or a finger takes hold of it. From here on a move down means: go on.
+  function rest() {
+    if (drink === 1 && !fresh && whole) rested = Math.min(rested, along);
   }
 
   // The scene covers the still bar as soon as it can draw what stands there. Until then it rests.
@@ -143,7 +159,7 @@ export function createCooler() {
   }
 
   // Nothing changes under a finger. The buttons of both drinks share one place, and a tap means the drink that was there.
-  stage.addEventListener('pointerdown', () => { touched = performance.now() + 1000; }, { passive: true });
+  stage.addEventListener('pointerdown', () => { touched = performance.now() + 1000; rest(); }, { passive: true });
   addEventListener('pointerup', () => { touched = Math.min(touched, performance.now() + 60); turn(); }, { passive: true });
   addEventListener('pointercancel', () => { touched = 0; turn(); }, { passive: true });
   stage.addEventListener('click', event => {
@@ -161,7 +177,10 @@ export function createCooler() {
   stage.addEventListener('focusin', event => {
     if (!held || !event.target.matches(':focus-visible')) return;
     if (fresh) section.scrollIntoView({ block: drink === 2 ? 'end' : 'start' });
-    else if (along >= NEXT && picks[0].contains(event.target)) reach(0);
+    else if (drink === 1 && due() && picks[0].contains(event.target)) {
+      rested = 1;
+      reach(0);
+    }
   });
   function reach(index) {
     const box = section.getBoundingClientRect();
@@ -220,6 +239,14 @@ export function createCooler() {
     paint({ height, top, bottom, run }) {
       const enter = clamp(1 - top / height), track = clamp(-top / run);
       along = track;
+      whole = top < .06 * height;
+      if (along > NEXT) back = BACK;
+      if (top !== seen) {
+        seen = top;
+        moved = performance.now();
+        clearTimeout(pause);
+        pause = setTimeout(rest, PAUSE);
+      }
       set(section, '--rise', ease(enter / .6));
       if (!held) return;
       bar?.enter(enter);
