@@ -89,17 +89,17 @@ async function loadLiquidBackdrop() {
   if (loadingBackdrop || liquidBackdrop || !moving) return;
   loadingBackdrop = true;
   try {
-    const { startLiquidBackdrop } = await import('./liquid.js');
-    const layers = frames.map((frame,i)=>startLiquidBackdrop(frame, moving, i));
+    const { startDive, closeness } = await import('./liquid.js');
+    const visual = hero.querySelector('.hero-visual');
+    const images = frames.map(frame => frame.querySelector('img'));
+    const dive = startDive({ visual, canvas, images, art: frames[0], moving });
+    if (!dive) return;
     liquidBackdrop = {
-      setPointer(x,y){ layers.forEach(l=>l?.setPointer(x,y)); },
-      setMotion(){ updateScroll(); },
-      setScroll(p,weights){
-        layers.forEach((l,i)=>{
-          l?.setMotion(moving && weights[i]>0);
-          l?.setScroll(p);
-        });
-      }
+      ...dive,
+      setScroll(progress) {
+        hero.style.setProperty('--dive', closeness(progress).toFixed(3));
+        dive.setScroll(progress);
+      },
     };
     updateScroll();
   } catch (error) {
@@ -343,6 +343,8 @@ function recommend(){
 const keys = Object.keys(guide);
 const chapters = hero.querySelector('.chapters');
 const frames = [hero.querySelector('.hero-art')];
+const canvas = frames[0].querySelector('canvas');
+canvas.remove();
 for (const key of keys.slice(1)){
   const layer = frames[0].cloneNode(true);
   layer.querySelector('source').srcset = './assets/'+key+'-world-mobile.webp';
@@ -351,6 +353,34 @@ for (const key of keys.slice(1)){
   frames[0].parentElement.append(layer);
   frames.push(layer);
 }
+// One canvas above the three still pictures. It covers the whole opening screen, also on phones.
+frames[0].parentElement.append(canvas);
+
+// All three versions of the words share one place. CSS slides the current one in.
+function stack(parent, versions) {
+  const box = document.createElement('span');
+  box.className = 'reel';
+  box.append(...versions.map(html => {
+    const words = document.createElement('span');
+    words.innerHTML = html;
+    return words;
+  }));
+  parent.prepend(box);
+  return [...box.children];
+}
+const title = hero.querySelector('h1');
+const intro = hero.querySelector('.hero-intro');
+title.firstChild.remove();
+title.querySelector('br').remove();
+intro.replaceChildren();
+const reels = [
+  stack(title, ['GOOD TASTE.', 'CRAFT BEER.', 'FINE WINE.']),
+  stack(intro, [
+    'Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.',
+    'Crisp pilsners, hazy IPAs and dark stouts.<br>Ask us for a six-pack or a full case.',
+    'From bright whites to full-bodied reds.<br>Find a bottle to pair with dinner.',
+  ]),
+];
 let chapter = -1;
 function paintJourney(scroll){
   const extent = Math.max(1,journey.offsetHeight-hero.offsetHeight);
@@ -364,7 +394,7 @@ function paintJourney(scroll){
   const beer = blend(1/3), wine = blend(2/3);
   frames[1].style.opacity = beer;
   frames[2].style.opacity = wine;
-  liquidBackdrop?.setScroll(progress,[1-beer,beer-wine,wine]);
+  if(moving)liquidBackdrop?.setScroll(progress);
   chapters.style.setProperty('--progress',(progress*100)+'%');
   if(chapter===step)return;
   chapter = step;
@@ -374,12 +404,10 @@ function paintJourney(scroll){
   hero.style.setProperty('--accent',color);
   hero.dataset.world=key;
   [...chapters.children].forEach((item,i)=>item.toggleAttribute('data-active',i===step));
-  hero.querySelector('h1').firstChild.textContent=['GOOD TASTE.','CRAFT BEER.','FINE WINE.'][step];
-  hero.querySelector('.hero-intro').innerHTML=[
-    'Craft beer, wine &amp; spirits.<br>Three family-owned shops in Oakland County.',
-    'Crisp pilsners, hazy IPAs and dark stouts.<br>Ask us for a six-pack or a full case.',
-    'From bright whites to full-bodied reds.<br>Find a bottle to pair with dinner.'
-  ][step];
+  for(const reel of reels)reel.forEach((words,i)=>{
+    words.style.setProperty('--away',Math.sign(i-step));
+    words.ariaHidden=String(i!==step);
+  });
 }
 finder.hidden=chapters.hidden=false;
 journey.classList.add('ready');
