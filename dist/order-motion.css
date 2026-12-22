@@ -1,0 +1,39 @@
+/* Keep the stage and the ticket's scroll measurements in document flow. */
+[data-motion=on] .custom-order .order-world {
+  transform-origin: 36% 50%;
+  translate: 0 calc((var(--travel, .5) - .5) * 12%);
+  scale: calc(1.13 + .14 * (1 - var(--enter, 1)));
+}
+[data-motion=on] .custom-order .order-heading:not(:focus-within) {
+  translate: 0 calc((1 - var(--enter, 1)) * 5rem);
+}
+[data-motion=on] .custom-order .order-heading em {
+  translate: calc((1 - var(--enter, 1)) * 32%) 0;
+}
+[data-motion=on] .custom-order .order-form:not(:focus-within) {
+  transform-origin: 50% 0;
+  translate: 0 calc((1 - var(--ticket, 1)) * min(24svh, 12rem));
+  rotate: calc((1 - var(--ticket, 1)) * 3deg);
+}
+
+@media (max-width: 720px) {
+  /* Frame the pour above the ticket even as extra fields expand below it. */
+  .custom-order {
+    --pour-height: clamp(15rem, 65vw, 21rem);
+    --copy-height: 15rem;
+  }
+  .custom-order .order-heading {
+    min-height: var(--copy-height);
+  }
+  .custom-order .order-layout {
+    row-gap: var(--pour-height);
+  }
+  .custom-order .order-world {
+    top: calc(var(--copy-height) + 2.6rem - var(--pour-height) * .32);
+    height: calc(var(--pour-height) * 1.42);
+    mask-image: linear-gradient(transparent, black 27%, black 86%, transparent);
+  }
+  .custom-order .order-world::after {
+    background: linear-gradient(#1b0f0b99, transparent 42%);
+  }
+}

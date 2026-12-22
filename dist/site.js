@@ -1,3 +1,4 @@
+import {createStory} from './story.js';
 const root = document.documentElement;
 const header = document.querySelector('[data-header]');
 const menu = document.querySelector('.menu-toggle');
@@ -34,12 +35,14 @@ let heroHeight = hero.offsetHeight;
 const pointer = { x: 0, y: 0 };
 const renderedPointer = { x: 0, y: 0 };
 
+const story = createStory();
 function paintProgress() {
   progressFrame = 0;
   const scroll = Math.max(0, window.scrollY);
   const range = Math.max(1, root.scrollHeight - innerHeight);
   root.style.setProperty('--page-progress', Math.min(1, scroll / range));
   header.classList.toggle('is-scrolled', scroll > 22);
+  story.paint(moving);
   paintJourney(scroll);
 }
 
@@ -69,6 +72,7 @@ function updateScroll() {
 
 function setMotion(enabled) {
   moving = enabled;
+  story.enable(enabled);
   updateScroll();
   root.dataset.motion = enabled ? 'on' : 'off';
   motionToggle.setAttribute('aria-pressed', String(!enabled));
@@ -285,20 +289,6 @@ new ResizeObserver(() => {
   updateScroll();
 }).observe(document.body);
 updateScroll();
-
-const revealObserver = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    entry.target.classList.remove('will-reveal');
-    revealObserver.unobserve(entry.target);
-  }
-}, { threshold: .07 });
-
-for (const item of document.querySelectorAll('.reveal')) {
-  if (item.getBoundingClientRect().top > innerHeight + 35) item.classList.add('will-reveal');
-  item.addEventListener('focusin', () => item.classList.remove('will-reveal'), { once: true });
-  revealObserver.observe(item);
-}
 
 const sceneObserver = new IntersectionObserver(async entries => {
   if (!entries.some(entry => entry.isIntersecting)) return;

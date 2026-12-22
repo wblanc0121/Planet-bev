@@ -119,7 +119,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   }
 
   function readScroll() {
-    const rect = stage.getBoundingClientRect();
+    const rect = section.getBoundingClientRect();
     scrollDepth = THREE.MathUtils.clamp((innerHeight - 2 * rect.top - rect.height) / (innerHeight + rect.height), -1, 1);
   }
 
@@ -137,7 +137,9 @@ export function startOrbit({ stage, canvas, category, moving }) {
     uniforms.uTime.value += moving ? delta : 0;
     const horizontal = moving ? .135 * pointer.x + .035 * scrollDepth : 0;
     const vertical = moving ? .072 * pointer.y + .12 * scrollDepth : 0;
-    camera.position.set(horizontal, vertical, 4);
+    // Push in on the falling stream before pulling back to show the glass.
+    const push = moving ? .36 * Math.max(0, -scrollDepth) + .12 * Math.abs(scrollDepth) : 0;
+    camera.position.set(horizontal, vertical, 4 - push);
     camera.lookAt(0, 0, .11);
     renderer.render(world, camera);
     if (!failed) stage.classList.add('has-scene');
