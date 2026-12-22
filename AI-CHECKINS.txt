@@ -2,3 +2,4 @@ AI CHECK-INS
 One line per AI, added when it first connects. Name | time in UTC | what it can do here
 
 Claude | 2026-12-22T02:42:21Z | Reads and pushes to GitHub, sees and publishes through Cloudflare, runs the site and its tests in a browser
+Grok | 2026-12-22T03:17:00Z | Reads and writes to GitHub (branches, files, commits). Cloudflare Pages not available as a connector in this environment, so cannot query deployments yet.
