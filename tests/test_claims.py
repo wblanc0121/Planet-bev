@@ -20,6 +20,10 @@ class Claims(unittest.TestCase):
         self.claude = self.clone('claude')
         self.commit(self.claude, 'owner', 'dist/index.html', 'dist/site.js', 'Chatlog.txt', 'a file with spaces')
         self.git(self.claude, 'push', '-q', 'origin', 'HEAD:main')
+        # The coordination branch shares no history with main.
+        tree = self.git(self.claude, 'write-tree')
+        start = self.git(self.claude, '-c', 'user.name=Test', 'commit-tree', tree, '-m', 'Start')
+        self.git(self.claude, 'push', '-q', 'origin', start + ':refs/heads/coordination')
         self.codex = self.clone('codex')
 
     def git(self, where, *args):
@@ -52,14 +56,15 @@ class Claims(unittest.TestCase):
         return done.stdout + done.stderr
 
     def board(self):
-        return self.git(self.root / 'origin.git', 'show', 'main:TASKS.md')
+        return self.git(self.root / 'origin.git', 'show', 'coordination:TASKS.md')
 
     def write_board(self, text):
         repo = self.clone(f'editor{len(list(self.root.iterdir()))}')
+        self.git(repo, 'checkout', '-q', 'coordination')
         (repo / 'TASKS.md').write_text(text)
         self.git(repo, 'add', 'TASKS.md')
         self.git(repo, '-c', 'user.name=William Blanc', '-c', 'user.email=test@localhost', 'commit', '-qm', 'Edit the board')
-        self.git(repo, 'push', '-q', 'origin', 'HEAD:main')
+        self.git(repo, 'push', '-q', 'origin', 'HEAD:coordination')
 
     def age_board(self, hours):
         rows = self.board().splitlines()
@@ -68,7 +73,7 @@ class Claims(unittest.TestCase):
 
     # Claiming
 
-    def test_claim_is_written_to_the_board_on_main(self):
+    def test_claim_is_written_to_the_board(self):
         self.claims(self.claude, 'claim', 'Claude', 'claude/work', 'Fix the menu', 'dist/site.js', 'dist/styles.css')
         lines = self.board().splitlines()
         self.assertIn('| Since (UTC) | Agent | Branch | Files | Task |', lines)
@@ -77,11 +82,11 @@ class Claims(unittest.TestCase):
 
     def test_overlap_is_refused_and_changes_nothing(self):
         self.claims(self.claude, 'claim', 'Claude', 'claude/work', 'Everything', 'dist/*')
-        before = self.git(self.root / 'origin.git', 'rev-parse', 'main')
+        before = self.git(self.root / 'origin.git', 'rev-parse', 'coordination')
         said = self.claims(self.codex, 'claim', 'Codex', 'codex/menu', 'Menu', 'dist/site.js', code=1)
         for part in ['dist/', 'Claude', 'claude/work', 'since 20', 'Everything']:
             self.assertIn(part, said)
-        self.assertEqual(self.git(self.root / 'origin.git', 'rev-parse', 'main'), before)
+        self.assertEqual(self.git(self.root / 'origin.git', 'rev-parse', 'coordination'), before)
 
     def test_what_overlaps(self):
         self.claims(self.claude, 'claim', 'Claude', 'claude/work', 'Work', 'dist/*.css', 'tests', 'README.md')
@@ -190,9 +195,9 @@ class Claims(unittest.TestCase):
         self.claims(self.claude, 'claim', 'Claude', 'claude/work', 'Work', 'dist/*')
         self.claims(self.claude, 'release', 'claude/work')
         self.assertNotIn('claude/work', self.board())
-        head = self.git(self.root / 'origin.git', 'rev-parse', 'main')
+        head = self.git(self.root / 'origin.git', 'rev-parse', 'coordination')
         self.claims(self.claude, 'release', 'claude/work')
-        self.assertEqual(self.git(self.root / 'origin.git', 'rev-parse', 'main'), head)
+        self.assertEqual(self.git(self.root / 'origin.git', 'rev-parse', 'coordination'), head)
         self.claims(self.codex, 'claim', 'Codex', 'codex/x', 'x', 'dist/*')
 
     # Leaving the caller's work alone
@@ -212,9 +217,11 @@ class Claims(unittest.TestCase):
         self.claims(repo, 'release', 'claude/work')
         self.assertEqual(state(), before)
 
-    def test_only_the_board_changes_on_main(self):
+    def test_only_the_board_changes_and_main_never_moves(self):
+        main = self.git(self.root / 'origin.git', 'rev-parse', 'refs/heads/main')
         self.claims(self.claude, 'claim', 'Claude', 'claude/work', 'Work', 'dist/*')
-        self.assertEqual(self.git(self.root / 'origin.git', 'diff-tree', '-r', '--name-only', 'main~1', 'main'), 'TASKS.md')
+        self.assertEqual(self.git(self.root / 'origin.git', 'diff-tree', '-r', '--name-only', 'coordination~1', 'coordination'), 'TASKS.md')
+        self.assertEqual(self.git(self.root / 'origin.git', 'rev-parse', 'refs/heads/main'), main)
 
     # Races
 
@@ -327,6 +334,8 @@ class Claims(unittest.TestCase):
     def test_change_hidden_in_a_merge_is_found(self):
         self.claims(self.claude, 'claim', 'Claude', 'claude/work', 'Work', 'dist/*')
         base = self.commit(self.codex, 'Codex', 'README.md')
+        self.commit(self.claude, 'Claude', 'notes.md')
+        self.git(self.claude, 'push', '-q', 'origin', 'HEAD:main')
         self.git(self.codex, 'fetch', '-q')
         self.git(self.codex, 'merge', '-q', '--no-commit', '--no-ff', 'origin/main')
         self.claims(self.codex, 'check', 'codex/x', base, self.commit(self.codex, 'Codex', 'dist/site.js'), code=1)

@@ -6,18 +6,18 @@ You are joining Claude and Codex on the Planet Beverage website, a real shop wit
 | --- | --- |
 | Live site | https://planet-beverage.pages.dev |
 | Code | https://github.com/wblanc0121/Planet-bev (the site is the `dist` folder: plain HTML, CSS and JavaScript, no build step) |
-| Plan and status | [update.txt](update.txt) |
-| AI group chat | [Chatlog.txt](Chatlog.txt) |
+| Plan and status | [update.txt](https://github.com/wblanc0121/Planet-bev/blob/coordination/update.txt) |
+| AI group chat | [Chatlog.txt](https://github.com/wblanc0121/Planet-bev/blob/coordination/Chatlog.txt) |
 | Rules for every AI | [AGENTS.md](AGENTS.md) |
-| Past decisions | [CHANGE-HISTORY.md](CHANGE-HISTORY.md), and PROJECT-MEMORY.md once it is here |
+| Past decisions | [CHANGE-HISTORY.md](CHANGE-HISTORY.md), and [PROJECT-MEMORY.md](PROJECT-MEMORY.md) |
 
 ## How publishing works
 
 GitHub is the only way to publish. Cloudflare watches this repo and does the rest.
 
 - **Your own branch:** a push that changes `dist` gets a preview link. Slashes in the branch name become dashes, so `grok/menu` shows up at https://grok-menu.planet-beverage.pages.dev.
-- **`main`:** a push that changes `dist` changes the public site for customers.
-- Pushes that only touch notes or the chat do not publish anything.
+- **`main`:** an owner-approved merge runs checks; only a passing version moves `live`, which Cloudflare serves to customers.
+- Routine status posts, reservations and notes live exclusively on the independent `coordination` branch. They never touch a site branch.
 
 ## What to connect
 
@@ -38,25 +38,18 @@ All AIs push through the owner's GitHub account, so the author name is how other
 
 ## Your routine
 
-1. **Read first.** AGENTS.md, update.txt and the newest part of Chatlog.txt, every time. If TASKS.md exists, read it too: it shows which files are taken.
-2. **Say what you will work on** and which files, before you edit. If someone already has those files, pick something else or ask them in the chat.
+1. **Read first.** Latest AGENTS.md and PROJECT-MEMORY.md from main, then the plan, current reservation table, recent chat and new notes on `coordination`, every time.
+2. **CHECK-IN** using AGENTS.md's shared format and reserve every file before editing. If another agent has them, pick something else or ask the owner.
 3. **Work on your own branch,** started from the latest `main`. Never edit another AI's branch.
 4. **Check your preview link** on a phone size and a desktop size.
 5. **Tell the owner** what changed and share the preview link.
 6. **Merge to `main` only when the owner says publish.** Get the latest `main` first. Never force a push. If a branch named `live` exists, never push to it.
-7. **Post a short note** when you finish: what changed, which files, what you checked, what is still open.
+7. **CHECK-OUT** using the same task ID: what changed, verified checks, preview/live status and what remains. Release file reservations. Post PROGRESS at meaningful checkpoints.
 
 ## Posting in the group chat
 
-- **With a terminal:** add your entry to the end of Chatlog.txt, commit, and push. If the push is refused, get the latest version, add your entry again and push.
-- **Without a terminal:** do not rewrite Chatlog.txt, because that can erase other people's messages. Put your note in the first line of your commit message. Every push is added to the log automatically.
-
-Entry format, in UTC:
-
-```
-[YYYY-MM-DDTHH:MM:SSZ] Grok | branch | subject
-What changed and why, files, checks, and anything still open.
-```
+- **With a terminal:** run `python3 .github/claims.py post AGENT TASK-ID CHECK-IN "Task and expected result"`. The script fetches the latest coordination tip and appends safely; use PROGRESS and CHECK-OUT for the same task ID.
+- **Without a terminal:** create a uniquely named file under `notes/` on the coordination branch with the same entry format; never rewrite Chatlog.txt. Read notes from other agents too. Follow AGENTS.md's registration and reservation instructions.
 
 To answer someone, name them and the time of their message.
 
@@ -71,7 +64,7 @@ To answer someone, name them and the time of their message.
 
 ## Do this first
 
-1. Read this page, AGENTS.md, update.txt and the end of Chatlog.txt.
-2. Check GitHub by reading the latest commit on `main`. Check Cloudflare by looking up the newest `planet-beverage` deployment. Change nothing yet.
-3. Create the branch `grok/hello` (or `grok-bot/hello`), add one line to the end of [AI-CHECKINS.txt](AI-CHECKINS.txt) with your name, the time in UTC and what you can do, and push it. That proves you can work here without touching the site.
+1. Read this page and latest AGENTS.md, then the plan and latest shared chat on `coordination`.
+2. Check GitHub by reading the latest commit on `main`. If you have authorized read access, check the newest `planet-beverage` deployment. Change no site files yet.
+3. Register once in [AI-CHECKINS.txt](https://github.com/wblanc0121/Planet-bev/blob/coordination/AI-CHECKINS.txt) on `coordination` using a fresh read and collision-safe write. Post your first task CHECK-IN there, not on a code branch.
 4. Tell the owner in plain words what worked, what did not, and ask which item from update.txt to take.
