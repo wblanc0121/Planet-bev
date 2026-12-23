@@ -679,3 +679,14 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     A .github/iphone-trial/fixes.patch
     A .github/iphone-trial/uploads.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T20:48:39Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51434736939
+  3e1ee8cf6efae3fdb389626a6cf4c01cdef96012 -> 9b56d70b06b622dd1f29ff3915bb5d59448017ce
+  2026-12-23T20:48:25Z | Claude | Integration: the home page leads to the new pages, the first view stays fast, links pass the ride unseen in Safari's engine too
+  https://github.com/wblanc0121/Planet-bev/commit/9b56d70b06b622dd1f29ff3915bb5d59448017ce
+    M dist/cooler.js
+    M dist/finale.css
+    M dist/index.html
+    M dist/lakes.css
+    M dist/site.js
+    M dist/voyage.css
