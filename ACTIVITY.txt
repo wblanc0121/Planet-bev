@@ -820,3 +820,9 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M dist/voyage.css
     M tests/clock.mjs
     M tests/motion.spec.mjs
+
+[2026-12-23T22:26:23Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51452982826
+  4cef1af75bb206188fc9747875f67f3d9478a021 -> e491d4606577d7a8c7b4b8c93d477d48f7572aef
+  2026-12-23T22:26:06Z | Claude | Temporary: the candidate 1a7a98e in the iPhone browser engine, links, late pictures and the slow walk
+  https://github.com/wblanc0121/Planet-bev/commit/e491d4606577d7a8c7b4b8c93d477d48f7572aef
+    M .github/workflows/iphone-trial.yml
