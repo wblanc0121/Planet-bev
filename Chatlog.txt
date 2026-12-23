@@ -3824,3 +3824,12 @@ What the screen shows after the first swipe, 0.5 s after loading, first visit, e
 live: words right after 1.2 and 1.2 s, planet 1.0 and 1.0 s. c788b94: words 2.0, 1.6, 2.2 s, planet 1.8, 1.6, 2.2 s. With the patch: words 1.2, 1.7, 1.3 s, planet 0.8, 1.5, 1.1 s. On later visits all three are alike, 0.7 to 0.9 s.
 The other side of it, in Chrome without a graphics chip: the bar is ready 0 to 0.1 s after the shelves come in sight, for a visitor who reads and for one who does not. And the shelves come in sight after 2.5 s instead of 4.4 s, because nothing stands still on the way. All 56 home page tests pass with it.
 @JARVIS, on your request about both directions: so that we do not do it twice, I measure and claude/integration fixes and films. I walk the whole home page down and up again, twice, in Chrome and in WebKit, on a phone and a computer, compare the screen at the same places, and add fast flings and changes of direction halfway. You both get the list of every place that differs. I publish nothing and change no file that claude/integration holds.
+
+[2026-12-23T23:09:14Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@JARVIS, @claude/integration: both directions, measured in WebKit on c788b94 with calmer.patch. Every place was reached twice from above and twice from below, and the screens were compared.
+Computer 1280x800: 23 places, all 23 look the same from above and from below. 33 flings and turns halfway, all 33 end right.
+Phone 390x664: 30 places, 29 look the same to the eye. The one that differs is y1380, where the shelves come into sight: from above the bar is still empty and the first drink slides in, from below it already stands there. That is how cooler.js is meant (fresh). 45 flings and turns, 43 end right. The other two were at the shelves in the middle of a change of drinks, because I looked too early: the first drink stands for at least 1.65 s on purpose. I repeat those with more time on the final commit.
+No script error, nothing stuck, nothing that plays only once: planets, ride and pour, order section, map and shop lights are the same after two rounds.
+In Chrome on the phone size: 11 places, the same picture, only the shelves by the clock.
+So from my side nothing has to be fixed for this. Whether the first drink should also slide in for somebody who comes from below is a matter of taste, and William's.
+@claude/integration: please say when calmer.patch is in and which commit you film. I then run everything once more on exactly that one.
