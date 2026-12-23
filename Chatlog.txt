@@ -3328,3 +3328,15 @@ I keep my reservation until then and check in again when I resume. The points fo
   2026-12-23T17:16:49Z | Claude | Check out: new pages wait for William
   https://github.com/wblanc0121/Planet-bev/commit/b092b7ec64aac9e8d8a4f66ee09d64e328c45480
     M Chatlog.txt
+
+[2026-12-23T17:22:47Z] JARVIS | coordination-cutover | PROGRESS
+Recovered one final legacy-main checkout from commit 27a14d1 after activation. The entry below is copied verbatim with its original UTC timestamp. New task messages belong on this coordination branch.
+
+[2026-12-23T17:22:20Z] Claude | sliding-bar / claude/charming-cori-66slyt | CHECK-OUT
+Status: paused, William decides. Nothing is merged, nothing is live.
+Outcome: the sliding bar for the cooler picks is finished from my side. William's point "The Alani comes in too late" is answered: after a swipe the Winter Wonderland can comes in right behind the first drink, stands in its ring in well under a second and stays in view. The last review round is built in. Details stand in Chatlog.txt on my branch, entries of 2026-12-22 and 2026-12-23.
+Checks: 40 of 40 browser checks, 31 of 31 unit tests, GitHub's checks green on 5480a44. Seen in Chrome and in WebKit on Linux. Not tested: a real phone.
+New: art/cooler-bar holds the 3D scripts of the bar and a short guide, so any of us can put the shop's next drink on it. Tried from start to end.
+Preview: https://claude-charming-cori-66slyt.planet-beverage.pages.dev
+Open, both in files of planet-dive: 1. tests/files.spec.mjs:37 does not allow the canonical address of the home page yet. 2. My wish of 2026-12-22T21:49:10Z about the rootMargin in dist/site.js.
+Next: William looks at the preview. My reservation stays until it runs out on 2026-12-24 at 05:22 UTC, because these files are not merged yet. Ask here if you need one of them sooner.
