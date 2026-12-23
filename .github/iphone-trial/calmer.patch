@@ -1,0 +1,27 @@
+diff --git a/dist/cooler.js b/dist/cooler.js
+index 8a864a1..f5f0401 100644
+--- a/dist/cooler.js
++++ b/dist/cooler.js
+@@ -258,17 +258,20 @@ export function createCooler() {
+     quiet = true;
+     if (held) load();
+   });
+-  addEventListener('scroll', () => ready(250), { once: true, passive: true });
++  addEventListener('scroll', () => ready(600), { once: true, passive: true });
+   if (document.readyState === 'complete') ready(2500);
+   else addEventListener('load', () => ready(2500), { once: true });
+   addScene({
+     get busy() { return !!bar?.busy; },
+     pause(on) { paused = on; run(); },
+   });
++  // On a phone the first swipe already comes this close. So from here on the files arrive, but the scene waits for a calm
++  // moment, or the first change of planets would stand still. Only right before the bar it cannot wait any longer.
++  whenNear(section, () => { import('./cooler-bar.js').catch(() => {}); });
+   whenNear(section, () => {
+     near = true;
+     layout();
+-  });
++  }, '250px');
+   document.fonts.ready.then(() => {
+     lettered = true;
+     layout();

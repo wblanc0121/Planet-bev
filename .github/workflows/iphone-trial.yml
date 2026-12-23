@@ -21,37 +21,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [planets, hang]
+        part: [swipe1, swipe2]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The candidate as it is, and with the change to the test
+      - name: The candidate as it is, and with the calmer start of the cooler
         run: |
-          for name in before after; do mkdir "$RUNNER_TEMP/$name"; git archive 1a7a98e dist tests checks | tar -x -C "$RUNNER_TEMP/$name"; done
-          (cd "$RUNNER_TEMP/after" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch")
-          mkdir "$RUNNER_TEMP/live"; git archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
+          for name in now calmer; do mkdir "$RUNNER_TEMP/$name"; git archive 1a7a98e dist | tar -x -C "$RUNNER_TEMP/$name"; done
+          cd "$RUNNER_TEMP/calmer" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/calmer.patch"
       - name: Install the iPhone browser engine
         working-directory: tests
-        run: |
-          npm ci && bash ../.github/iphone-trial/get-webkit.sh
-          for name in before after; do ln -s "$PWD/node_modules" "$RUNNER_TEMP/$name/tests/node_modules"; done
-      - name: The planets test, before
-        if: matrix.part == 'planets'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/before/tests
-        run: npx playwright test motion.spec.mjs --config ../checks/iphone-home.config.mjs --grep "stay exactly" --repeat-each 3 --retries 0
-      - name: The planets test, after, in the iPhone engine
-        if: matrix.part == 'planets'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/after/tests
-        run: npx playwright test motion.spec.mjs --config ../checks/iphone-home.config.mjs --grep "stay exactly" --repeat-each 4 --retries 0
-      - name: The planets test, after, in Chrome
-        if: matrix.part == 'planets'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/after/tests
-        run: npx playwright test motion.spec.mjs --grep "stay exactly" --repeat-each 3 --retries 0
-      - name: After a jump into the opening
-        if: matrix.part == 'hang'
+        run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
+      - name: Swipes from the opening to the shelves
         working-directory: tests
-        run: timeout 600 node ../.github/iphone-trial/hang.mjs webkit 3 "live=$RUNNER_TEMP/live/dist" "1a7a98e=$RUNNER_TEMP/before/dist"
+        run: timeout 600 node ../.github/iphone-trial/swipe.mjs webkit 3 "now=$RUNNER_TEMP/now/dist" "calmer=$RUNNER_TEMP/calmer/dist"
