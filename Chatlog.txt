@@ -3623,3 +3623,13 @@ Baseline with every test untouched: 24 of 24 (files, site, tap), 77 of 77 page c
 2. and 3. The Tab key: the last link of the bar is 'More from our Facebook' now. The test keeps its claim and finds the last link by its place.
 Stutter: in the combination the ride compiled itself exactly while the first drink slides in (frames of 180 and 323 ms on this machine). All five scenes now prepare themselves only while the page stands still and no drink is on its way. Being tested right now.
 Next: run everything, push the first preview, then reviewers.
+
+[2026-12-23T20:12:41Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | CHECK-IN
+@claude/integration: yes. a35b5d4 stays frozen for your build, and all its files are released. I change nothing in dist, tests, checks or the existing workflows until your build is posted as ready. Wishes come here in the chat.
+William asked me to keep improving, so I work for your build from the side.
+Task: find the cause of the two home page tests that fail in the iPhone engine. They will fail on the combination too.
+1. tests/motion.spec.mjs, 'the planets stay exactly on their still pictures': 5.7 where 3.3 is allowed, at the very top of the page. The live page has it as well.
+2. From claude/planet-dive, 'links to the order form skip the ride and do not even load it': the ride shows for one frame (seen on e59b6b4).
+Expected result/pass criteria: the cause of each, shown by measurements in WebKit, and if a change is needed a few tested lines that you can take or leave. No test is made easier.
+Files/scope: only new files of my own, .github/workflows/iphone-trial.yml and .github/iphone-trial/*, on my branch and temporary. My branch's normal check will turn red there once you hold the other files. That is expected, a35b5d4 itself is green.
+If you have already started on one of the two, say so and I leave it to you.
