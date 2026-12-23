@@ -76,7 +76,7 @@
     var(--edges, none),
     linear-gradient(90deg, transparent calc(var(--vx) + (var(--to) - .5) * var(--s)), var(--dark) calc(var(--vx) + (var(--to) - .05) * var(--s))),
     linear-gradient(90deg, #0b0402b8, #0b0402ab 30%, transparent calc(var(--vx) - .1 * var(--s))),
-    linear-gradient(#1a0c0500 calc(var(--high) - var(--low) - 1.6rem), #1a0c05a3 calc(var(--high) - var(--low) + .6rem), #130703b8 calc(var(--high) - 2.8rem), var(--dark));
+    linear-gradient(#1a0c0500 calc(var(--high) - var(--low) - 1.6rem), #1a0c05a3 calc(var(--high) - var(--low) + var(--soft, .6rem)), #130703b8 calc(var(--high) - 2.8rem), var(--dark));
 }
 
 /* The words. Each has its place, --up from the lower edge of the view, so nothing moves when a drink changes. */
@@ -124,6 +124,7 @@
 @media (min-width: 600px) {
   .cooler { --title: max(2.9rem, min(9.2vw, 13svh, 5.6rem)); --title-top: calc(var(--nav) + 2svh); }
   .cooler.is-held { --roomy: 1; --foot: 4.4rem; }
+  .cooler-foot nav::before { content: "Request by category"; content: "Request by category" / ""; align-self: center; margin-right: .35rem; color: var(--sand); font-size: .95rem; }
 
   /* At rest on everything wider the two views stand side by side, each with its own light, and night between them. */
   .cooler:not(.is-held, .is-loose) { --wide: min(50vw, 44rem + var(--gutter)); --small: clamp(.8rem, .036 * var(--wide), 1.05rem); --view: clamp(max(36rem, min(1.1 * var(--wide), 44rem)), min(100svh - var(--nav), 1.85 * var(--wide)), 56rem); }
@@ -133,6 +134,8 @@
   .cooler:not(.is-held, .is-loose) .feature-copy p { right: 0; }
   .cooler:not(.is-held, .is-loose) .feature-card + .feature-card .feature-copy p { right: .75rem; }
 }
+/* On an upright tablet the leaving drink passes behind the sentence. The shade there begins without an edge. */
+@media (min-width: 600px) and (max-aspect-ratio: 5/4) { .cooler.is-held { --soft: 3.4rem; } }
 @media (min-width: 1000px) {
   .cooler { --roomy: 1; }
   /* The picture of the order section begins in the middle of its pour. */
@@ -144,7 +147,13 @@
 
 /* Held: the bar stays put while the page scrolls on. Its stage is as high as the window without the browser's toolbar,
    and the words fit into what is left with it. Both drinks share one place. */
-.cooler.is-held { height: calc(100lvh + 79svh); --view: 100svh; }
+.cooler.is-held { height: calc(100lvh + 79svh + var(--over, 0rem)); --view: 100svh; }
+/* One swipe on a phone carries the page past the end of that way. There the bar stays put a little longer: the next part
+   already begins to cover the dark strip below the links, and its own empty top lets them shine through. */
+@media (max-width: 720px) {
+  .cooler.is-held { --over: calc(100lvh - var(--view) + 1.6rem); margin-bottom: calc(-1 * var(--over)); box-shadow: 0 7rem var(--dark); }
+  .cooler.is-held + .custom-order { z-index: 3; clip-path: inset(2.8rem 0 0); background: linear-gradient(#0b040200 2.8rem, #0b0402 7rem); }
+}
 @media (max-width: 599.9px) { .cooler.is-held { --foot: 3.05rem; } }
 .is-held .cooler-stage { position: sticky; top: 0; height: 100lvh; overflow: hidden; overflow: clip; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .is-held .cooler-stage a { -webkit-tap-highlight-color: #ffd1a540; }
@@ -154,9 +163,28 @@
 /* Every line fades by itself. All of them together would sink below the scene as long as they are not fully there. */
 .is-held .feature-card :is(.feature-copy > *, .feature-photo) { transition: opacity .35s .1s; }
 .is-held .feature-card[inert] :is(.feature-copy > *, .feature-photo) { visibility: hidden; opacity: 0; transition: opacity .18s, visibility 0s .18s; }
-/* The drinks also change by themselves. A tap in that very moment meant the drink before, so it does nothing. */
-.has-bar .feature-card:not([inert]) .feature-actions { animation: settle .25s; }
+/* With the scene the old words leave with their drink, and the new ones rise when the next drink comes near. */
+.is-held.has-bar .feature-card :is(time, h3, p, .feature-photo) { --turn: .18s; transition: opacity .3s var(--turn); }
+.is-held.has-bar .feature-card h3 { --turn: .22s; }
+.is-held.has-bar .feature-card :is(p, .feature-photo) { --turn: .28s; }
+.is-held.has-bar .feature-card[inert] :is(time, h3, p, .feature-photo) { transition: opacity .18s, visibility 0s .18s; }
+.has-bar.is-swap .feature-card:not([inert]) :is(time, h3, p, .feature-photo) { animation: rise .5s var(--turn) cubic-bezier(.16, .8, .3, 1) backwards; }
+@keyframes rise { from { translate: 0 .8rem; } }
+/* The two buttons look alike and share one place, so there it stays lit. Only the link beside it comes and goes. */
+.is-held.has-bar .feature-card .feature-actions { transition: none; }
+.is-held.has-bar .feature-card[inert] .feature-actions { opacity: 1; transition: visibility 0s .18s; }
+.is-held.has-bar .feature-reel { transition: opacity .3s .28s; }
+.is-held.has-bar .feature-card[inert] .feature-reel { opacity: 0; transition: opacity .18s; }
+/* The drinks also change by themselves. A tap before the new name is there meant the drink before, so it does nothing. */
+.has-bar.is-swap .feature-card:not([inert]) .feature-actions { animation: settle .4s; }
 @keyframes settle { from, to { pointer-events: none; } }
+/* Two short lines above the words: there are two drinks, and this is the first or the second. */
+.is-held .cooler-head p::before {
+  content: ""; position: absolute; left: 0; bottom: calc(100% + 1rem); width: 5.5rem; height: 2px;
+  background: linear-gradient(var(--warm) 0 0) 0 0 / 2.5rem 100%, linear-gradient(var(--warm) 0 0) 3rem 0 / 0 100%, linear-gradient(90deg, #ecdac559 2.5rem, #0000 0 3rem, #ecdac559 0) 0 0 / 100% 100%;
+  background-repeat: no-repeat; transition: background-size .5s .15s;
+}
+.is-held[data-drink="2"] .cooler-head p::before { background-size: 0 100%, 2.5rem 100%, 100% 100%; }
 
 /* In a wide window all words stand left of the drink. It moves over when the button and its link, 20rem wide, need room. */
 @media (min-aspect-ratio: 5/4) {
@@ -169,7 +197,8 @@
     --vx: clamp(62% - .15625 * var(--s), var(--side) + var(--beside) + 20.2rem + .36 * var(--s), 100% - .5 * var(--s)); --vy: calc(var(--top) + .17 * var(--s));
     --name: clamp(2.5rem, min(5.4vw, 10.5svh), 5.6rem); --name-up: calc(1.25 * var(--print) + 2.4rem);
   }
-  .cooler.is-held .feature-copy p { max-width: min(33ch, var(--vx) - .37 * var(--s) - var(--side) - var(--beside)); }
+  .cooler.is-held h2 { margin-top: 1.4svh; }
+  .cooler.is-held .feature-copy p { --up: 4.05rem; max-width: min(33ch, var(--vx) - .37 * var(--s) - var(--side) - var(--beside)); }
   .cooler.is-held .feature-card::after {
     background:
       linear-gradient(var(--above), transparent calc(var(--top) + .1 * var(--s))),

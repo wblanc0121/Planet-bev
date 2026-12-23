@@ -55,9 +55,10 @@ uniform vec4 uShare[2];               // of the nearer frame, of the pictures at
 uniform vec4 uSoft[2];                // detail to read: frames, body, floor. Then the lens blur
 uniform vec4 uLean[2];                // liquid forward and sideways, rocking, light of the ring
 uniform vec4 uLight;                  // coolers on, second drink, mist, life
+uniform float uLit;                   // for how many seconds the first drink has stood in the lit ring
 uniform vec4 uNative[2];              // size of the drink in both frames, detail of the plate under frames and floor
 uniform vec2 uEye, uPlate;            // step of the eye, detail of the plates
-uniform float uSlices;                // of the mist
+uniform float uSlices, uCall;         // of the mist, and how near the light on the rails is
 uniform float uTime, uSide, uWet[48]; // the bend of the way out, how wet the lane is
 const vec2 FOOT = vec2(${float(BAR.x0 / BAR.hc)}, 1.);
 out vec4 color;
@@ -110,6 +111,15 @@ vec3 moved(sampler2D picture, vec4 map, float detail, vec2 w, vec2 own, vec2 loo
   return mix(c.rgb + here * (1. - c.a), here, gone);
 }
 
+// The can turns on its way, and the eye sees it less and less from above. Every picture of it is read where its label
+// is now, so two neighbours never show the same word twice.
+vec2 turned(vec2 w, float size, float now) {
+  float front = sqrt(max(1. - w.x * w.x / .0339, 0.));
+  w.x += .1284 * front * (pow(max(1. - now, 0.), 1.6) - pow(max(1. - size, 0.), 1.6));
+  w.y += smoothstep(0., .12, -w.y) * (w.y + 1.) * .0475 * front * (size - now);
+  return w;
+}
+
 vec3 drink(int n, sampler2D body, sampler2D under, sampler2D run, vec2 q, vec2 p, vec2 dice, vec2 look, vec3 here, out float solid) {
   vec4 share = uShare[n], soft = uSoft[n];
   solid = 0.;
@@ -144,10 +154,12 @@ vec3 drink(int n, sampler2D body, sampler2D under, sampler2D run, vec2 q, vec2 p
     vec2 lens = soft.w * sqrt((mod(float(i) * 5., 8.) + .5) / 8.) * vec2(cos(turn), sin(turn));
     w = lean((q + lens - at.xy) / at.z, uLean[n]);
     // The picture at rest has the outline. The front of the foot is rounder in the near and flatter in the distance.
-    if (!within(vec2(w.x, w.y > 0. ? w.y / at.z : w.y), uBodyBox[n], on)) continue;
+    vec2 now = vec2(w.x, w.y > 0. ? w.y / at.z : w.y);
+    if (!within(n == 1 ? turned(now, 1., uTo[n].z) : now, uBodyBox[n], on)) continue;
     vec4 cut = textureLod(body, on, soft.y);
     if (share.y < 1.) {
-      vec4 a = textureLod(run, w * uFar[n].xy + uFar[n].zw, soft.x), b = share.x > 0. ? textureLod(run, w * uNear[n].xy + uNear[n].zw, soft.x) : a;
+      vec2 wa = n == 1 ? turned(w, uNative[n].x, uTo[n].z) : w, wb = n == 1 ? turned(w, uNative[n].y, uTo[n].z) : w;
+      vec4 a = textureLod(run, wa * uFar[n].xy + uFar[n].zw, soft.x), b = share.x > 0. ? textureLod(run, wb * uNear[n].xy + uNear[n].zw, soft.x) : a;
       cut = mix(mix(a, b, share.x) * cut.a, cut, share.y);
     }
     sum += cut;
@@ -157,6 +169,11 @@ vec3 drink(int n, sampler2D body, sampler2D under, sampler2D run, vec2 q, vec2 p
     // A slow glint wanders through the ice.
     float ice = smoothstep(${float(SURFACE - .03)}, ${float(SURFACE + .04)}, -w.y) * (1. - smoothstep(${float(RIM - .06)}, ${float(RIM)}, -w.y));
     sum.rgb += sum.rgb * sum.rgb * ice * uLight.w * .7 * smoothstep(.5, .8, textureLod(uNoise, w * 1.6 + uTime * vec2(.017, .023), 1.).b) * (sum.a - sum.rgb);
+  }
+  if (n == 0 && uLit > 0. && sum.a > 0.) {
+    // The ring goes on under the drink, and its light climbs through it once.
+    float high = -w.y, t = uLit, band = (high - .04 - .95 * t) / .16, under = (exp(-band * band) + .5 * smoothstep(.95 * t, 0., high)) * exp(-2.6 * t) * smoothstep(0., .16, t);
+    sum.rgb += sum.rgb * vec3(1., .80, .52) * 1.7 * under * (sum.a - sum.rgb) * (1. - smoothstep(.66, .80, high));
   }
   solid = sum.a;
   return c * (1. - sum.a) + sum.rgb;
@@ -182,7 +199,7 @@ vec2 seen(vec2 q) {
   // Beside and behind the bar: the cooler far away, the shelves on the right, the lamps above.
   float room = max(.055, max(.1135 * q.x, -.32 * q.y * (1. - smoothstep(.15, .3, abs(q.x + .05 * q.y)))));
   // Over the edge of the bar one passes into the other, so the picture never tears.
-  return q - uEye * mix(room, y, y > .0596 ? 1. - smoothstep(.02, .02 + 2. * y, side - 2.94 * y) : 0.);
+  return q - uEye * mix(room, y, y > .0596 ? 1. - smoothstep(-.01, .07, side - 2.94 * y) : 0.);
 }
 
 // A wet foot leaves thin streaks on the wood. They catch more light than the varnish, and dry in patches.
@@ -234,6 +251,12 @@ void main() {
   // The lamps tremble in the varnish, by a hair.
   if (uLight.w > 0. && p.y > .06) c *= 1. + .12 * uLight.w * smoothstep(.06, .4, p.y) * (textureLod(uNoise, p * vec2(1.3, .5) + uTime * vec2(.012, -.017), 2.).b - .5);
   c = film(p, c, look);
+  // A light runs down the brass rails ahead of the drink.
+  if (uCall > 0. && p.y > .06 && p.y < .92) {
+    float beside = abs(abs(p.x / p.y * 1.6 - .25) - .565), behind = log(p.y / min(uCall, 1.));
+    float tail = (behind > 0. ? exp(-behind * behind * 500.) : exp(behind * 3.2)) * (1. - smoothstep(1., 1.9, uCall)) * (1. - smoothstep(.87, .9, p.y)) * smoothstep(.06, .1, p.y);
+    c = min(c + vec3(1., .67, .32) * tail * (.75 * (1. - smoothstep(.018, .05, beside)) + .16 * exp(-beside * 12.)), 1.);
+  }
 
   // Another grain in every frame, so the eye sees none.
   vec2 dice = fract(52.9829189 * fract(vec2(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)), dot(gl_FragCoord.xy, vec2(.00583715, .06711056)))) + uTime * 37.08);
@@ -253,11 +276,12 @@ void main() {
 
 const STEP = 1 / 240;                 // seconds of one step of the movement
 // For both drinks: how far from the ring each sets off and how long it takes. The first one shows the length of the bar,
-// the second one comes quickly, because by then the visitor is already scrolling on.
-const FROM = [38, 24], TIME = [1.3, .75];
+// the second one comes from nearby and quickly, because by then the visitor is already scrolling on.
+const FROM = [38, 16], TIME = [1.3, .65];
 const DRAG = FROM.map((from, i) => 2 * from / TIME[i] ** 2);    // so this is what friction takes from its speed every second
 const OUT = 4.1, BACK = .75;          // where it is past the visitor, and how long it takes back from there
-const PUSH = 80, CRUISE = 8;          // the hand that sends it on: its strength, and how fast it gets
+const PUSH = 140, CRUISE = 14;        // the hand that sends it on: its strength, well above DRAG, and how fast it gets
+const HALT = 240;                     // and the hand that stops a drink nobody waits for any more
 
 export async function startBar({ canvas, tall, lost, ready }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
@@ -272,8 +296,9 @@ export async function startBar({ canvas, tall, lost, ready }) {
   });
   let at = {}, textures = [], broad = [], due = [], stage = null, shape = '', side = .3, unit = 1;
   let want = 0, before = 0, drawn = 0, owed = 0, time = 0;
+  let call = 9;                        // seconds since a drink set off
   let share = 1, gap = 0, late = 0;    // how many pixels a slow device gets, seconds between two pictures, how long it has been behind
-  let on = false, awake = false, shown = false, queued = false, resting = false;
+  let on = false, awake = false, shown = false, queued = false, resting = false, final = 0;
 
   function compile(type, source) {
     const shader = gl.createShader(type);
@@ -371,6 +396,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
       const clear = other.away || (index ? other.place > from + 2 : drink.place > 0 && other.place < -.8);
       if (!home || !drink.here || !clear || (drink.place < 0 && light.coolers < .25)) return 0;
       drink.away = false;
+      if (drink.place < 0) call = 0;
       drink.speed = drink.place < 0 ? -2 * from / TIME[index] : -2 * OUT / BACK;
     }
     if (!home) drink.aim = drink.easy = 0;
@@ -381,7 +407,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
     // The can is always the one behind. Neither may run into the other.
     const room = Math.sqrt(2 * slow * Math.max(0, Math.abs(drink.place - other.place) - 1.2));
     if (!other.away) best = index ? Math.min(best, other.speed + room) : Math.max(best, other.speed - room);
-    const push = (home || right || drink.speed > 0 ? Math.max(PUSH, slow) : slow) * dt, last = drink.speed;
+    const push = (home || right ? PUSH : drink.speed > 0 ? HALT : slow) * dt, last = drink.speed;
     drink.speed += clamp(best - last, -push, push);
     drink.was = drink.place;
     if (home && !drink.aim && Math.abs(way) < .003 && Math.abs(drink.speed) < .5) drink.place = drink.speed = drink.easy = 0;
@@ -408,6 +434,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
     light.second = clamp(light.second + (want === 2 ? dt : -dt) / .8);
     light.mist += clamp(mist() - light.mist, -2 * dt, dt);
     light.life = clamp(light.life + dt / 2);
+    call = Math.min(9, call + dt);
     for (let i = 0; i < 48; i++) wet[i] *= 1 - dt / 1.3;
     drinks.forEach((drink, index) => {
       const pull = move(drink, index, dt), forward = Math.tanh(-pull / 45);
@@ -420,6 +447,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
         if (Math.abs(drink.lean[i]) > .19) { drink.lean[i] = Math.sign(drink.lean[i]) * .19; drink.swing[i] = 0; }
       }
       const lit = stands() === index, quick = lit ? 14 : 26;
+      drink.lit = lit ? Math.min(drink.lit + dt, 600) : 0;
       drink.surge += (quick * quick * (lit - drink.glow) - 2 * (lit ? .5 : 1) * quick * drink.surge) * dt;
       drink.glow = Math.max(0, drink.glow + drink.surge * dt);
     });
@@ -433,7 +461,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
     wet.fill(0);
     drinks.forEach((drink, index) => {
       const home = want === index + 1 && drink.here, place = home ? 0 : want > index + 1 ? OUT : -FROM[index];
-      Object.assign(drink, { away: !home, place, was: place, speed: 0, aim: 0, easy: false, lean: [0, 0, 0], swing: [0, 0, 0], glow: home ? 1 : 0, surge: 0 });
+      Object.assign(drink, { away: !home, place, was: place, speed: 0, aim: 0, easy: false, lean: [0, 0, 0], swing: [0, 0, 0], glow: home ? 1 : 0, surge: 0, lit: home ? 3 : 0 });
     });
   }
 
@@ -453,7 +481,9 @@ export async function startBar({ canvas, tall, lost, ready }) {
       each.uTo.push(...to);
       each.uFar.push(...inAtlas(a));
       each.uNear.push(...inAtlas(b));
-      each.uShare.push(a === b ? 0 : (near - a[0]) / (b[0] - a[0]), ease((near - end) / (1 - end)), 1 - ease((near - 1.5) / .7), drink.away ? 0 : ease((near - BAR.rest / (BAR.rest + FROM[index])) / .025));
+      // The clear part of the glass does not show what is behind it. So the can stays unseen until the glass has made room.
+      const free = index && !drinks[0].away ? ease((drinks[0].place - .8) / .6) : 1;
+      each.uShare.push(a === b ? 0 : (near - a[0]) / (b[0] - a[0]), ease((near - end) / (1 - end)), 1 - ease((near - 1.5) / .7), drink.away ? 0 : ease((near - BAR.rest / (BAR.rest + FROM[index])) / .025) * free);
       each.uSoft.push(detail(a[0] * fine), detail(rest[0]) - .4, detail(rest[1]) - .4, lens > .001 ? lens : 0);
       each.uNative.push(a[0], b[0], Math.max(0, Math.log2(dense(0) / fine)), Math.max(0, Math.log2(dense(0) / rest[1])));
       each.uLean.push(drink.lean[0] * .21, drink.lean[1] * .21, drink.lean[2], drink.glow * (1 - ease(Math.abs(u) / .4)) * (1 + .045 * light.life * Math.sin(time * Math.PI / 4)));
@@ -461,9 +491,11 @@ export async function startBar({ canvas, tall, lost, ready }) {
     for (const [name, values] of Object.entries(each)) gl[`uniform${values.length / 2}fv`](at[name], values);
     gl.uniform4f(at.uLight, light.coolers, ease(light.second), light.mist, light.life);
     gl.uniform2f(at.uEye, eye.x, eye.y);
+    gl.uniform1f(at.uLit, drinks[0].lit);
     gl.uniform4fv(at.uView, view);
     gl.uniform2f(at.uPlate, Math.log2(dense(0) / unit) - .4, Math.log2(dense(1) / unit) - .4);
     gl.uniform1f(at.uTime, time);
+    gl.uniform1f(at.uCall, call < 1.4 ? .12 + .88 * Math.pow(call / .55, 1.7) : 0);
     // The grain of a few slices disappears while the picture moves. A single picture needs more of them.
     gl.uniform1f(at.uSlices, resting ? 40 : 16);
     gl.uniform1f(at.uSide, side);
@@ -514,8 +546,13 @@ export async function startBar({ canvas, tall, lost, ready }) {
     late = passed > .04 && passed < 3 ? late + passed : Math.max(0, late - passed);
     if (late > .8) { share = Math.max(.35, share * Math.sqrt(Math.min(1, .03 / gap))); late = drawn = 0; fit(); }
     const done = share < 1 && calm && !due.length && light.coolers === 1 && [0, 1].includes(light.second) && Math.abs(light.mist - mist()) < .001 && drinks.every(drink => drink.lean.every(n => !n));
-    if (done !== resting) { resting = done; drawn = 0; fit(); if (done) render(); }
-    if (done) { before = 0; return false; }
+    if (done !== resting) { resting = done; drawn = 0; fit(); final = 2; }
+    if (done) {
+      // WebKit may show the first picture in a new size only together with the next one. So the last one is drawn twice.
+      if (final) { final -= 1; render(); return; }
+      before = 0;
+      return false;
+    }
     // Thirty pictures a second are enough as long as everything stands.
     if (calm && now - drawn < .03) return;
     drawn = now;
@@ -582,8 +619,8 @@ export async function startBar({ canvas, tall, lost, ready }) {
       else if (now || !shown) paint();
       loop.queue();
     },
-    // The coolers at the far end go on when the stage comes into sight.
-    enter(t) { eye.goalY = .22 * (1 - ease(t)); awake = t > .3; if (on) loop.queue(); },
+    // The coolers at the far end go on when the stage comes into sight. Later the head sinks a little with the scroll.
+    enter(t, track = 0) { eye.goalY = .22 * (1 - ease(t)) - .08 * track; awake = t > .3; if (on) loop.queue(); },
     // The picture moves against the pointer, as if one leaned over to look.
     point(x) { eye.goalX = x === null ? 0 : -.1 * clamp(x, -1, 1); if (on) loop.queue(); },
     tap(x, y) {

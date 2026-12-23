@@ -69,3 +69,7 @@
   [data-road=hiller] { left: 38.6%; top: 71.2%; }
   [data-road=walton] { left: 50%; top: 24.6%; }
 }
+/* On wide screens the board slides up under the section's edge, so its picture begins in the middle of a lake. */
+@media (min-width: 1024px) {
+  .lakes-map::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 8rem; pointer-events: none; background: linear-gradient(#0b0402, #0b0402b3 30%, #0b04024d 62%, #0b040200); }
+}

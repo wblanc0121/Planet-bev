@@ -2,15 +2,15 @@
 // cooler.css says where everything is, cooler-bar.js draws the scene, and this file says what happens when.
 import { clamp, ease, set, whenNear } from './voyage.js';
 
-const FRAMED = .3;        // the first drink sets off once the stage is this close to its place, in window heights: now its ring comes into sight
 const NUDGE = .1;         // the second drink comes once the visitor has looked at the first one and scrolls on by this much
 const NEXT = .48;         // or this far down the section at the latest
 const BACK = .46;         // and goes back a little higher up, or above the place where it came, so that a small move does not send it to and fro
-const STAY = 1800;        // a big swipe does not skip the first drink: it has this long to slide in and stand for a moment
+const STAY = 1650;        // a big swipe does not skip the first drink: it has this long to slide in and stand for a moment
 const QUICK = 1450;       // and this long when the visitor is on the way out of the section,
 const HURRY = .6;         // which means moving, this far down it
 const RETURN = 1000;      // and this long when it comes back
-const PAUSE = 150;        // the page is at rest when it has not moved for this long
+const PAUSE = 150;        // the visitor looks when the page has moved for this long
+const STILL = 10;         // by no more than this many pixels: a swipe on a phone creeps on for seconds
 const PATIENCE = 2500;    // the empty bar waits this long for its scene, then the still drink steps in
 
 export function createCooler() {
@@ -28,8 +28,8 @@ export function createCooler() {
   let drink = 0;          // what stands on the bar: nothing, the first or the second drink
   let along = 0, touched = 0, later = 0;    // how far the section has come, what holds a change back, and when to look again
   let began = 0, rested = 1, back = BACK;   // when the drink set off, where the visitor stopped to look at it, where the second one leaves again
-  let seen = 0, moved = 0, pause = 0;       // where the page was last, since when, and the end of its move
-  let whole = false;      // the stage is in its place, so the visitor can read everything on it
+  let seen = 0, moved = 0, pause = 0;       // where the page was last, since when, and when the visitor looks
+  let whole = false;      // all words are in the window, so the visitor can read them
   let fresh = true;       // out of sight since the last visit, so the first drink comes down the bar again
 
   // The words change together with the drink. Those of the first one also belong to the empty bar.
@@ -39,6 +39,7 @@ export function createCooler() {
     began = performance.now() - (drink === 2 ? QUICK - RETURN : 0);
     rested = 1;
     back = now ? BACK : Math.min(BACK, Math.max(along, NUDGE) - .04);
+    section.classList.toggle('is-swap', !now && drink > 0 && next > 0);
     drink = next;
     clearTimeout(later);
     shown.toggleAttribute('inert', false);
@@ -59,7 +60,7 @@ export function createCooler() {
     if (wait > 0) later = setTimeout(turn, wait);
     else serve(3 - drink);
   }
-  // The page has come to rest, or a finger takes hold of it. From here on a move down means: go on.
+  // The page is as good as still, or a finger takes hold of it. From here on a move down means: go on.
   function rest() {
     if (drink === 1 && !fresh && whole) rested = Math.min(rested, along);
   }
@@ -92,7 +93,7 @@ export function createCooler() {
   function layout() {
     const able = enabled && probe.offsetHeight >= 540, was = held, y = scrollY;
     held = able;
-    section.classList.remove('is-loose');
+    section.classList.remove('is-loose', 'is-swap');
     section.classList.toggle('is-held', held);
     if (lettered && crowded()) {
       held = false;
@@ -159,7 +160,7 @@ export function createCooler() {
   }
 
   // Nothing changes under a finger. The buttons of both drinks share one place, and a tap means the drink that was there.
-  stage.addEventListener('pointerdown', () => { touched = performance.now() + 1000; rest(); }, { passive: true });
+  stage.addEventListener('pointerdown', () => { touched = performance.now() + 4000; rest(); }, { passive: true });
   addEventListener('pointerup', () => { touched = Math.min(touched, performance.now() + 60); turn(); }, { passive: true });
   addEventListener('pointercancel', () => { touched = 0; turn(); }, { passive: true });
   stage.addEventListener('click', event => {
@@ -233,15 +234,22 @@ export function createCooler() {
 
   return {
     measure({ height }) {
-      const { top, bottom, height: long } = section.getBoundingClientRect();
-      return { height, top, bottom, run: Math.max(1, long - stage.offsetHeight) };
+      const { top, bottom } = section.getBoundingClientRect(), mark = probe.getBoundingClientRect();
+      // The way ends where the next part begins. On phones the bar stays put a little longer than that.
+      const end = section.nextElementSibling.getBoundingClientRect().top;
+      return {
+        height, top, bottom,
+        run: Math.max(1, end - top - stage.offsetHeight),
+        ring: mark.top + 1.148 * mark.width,
+        words: top + mark.height,
+      };
     },
-    paint({ height, top, bottom, run }) {
+    paint({ height, top, bottom, run, ring, words }) {
       const enter = clamp(1 - top / height), track = clamp(-top / run);
       along = track;
-      whole = top < .06 * height;
+      whole = words < 1.06 * height;
       if (along > NEXT) back = BACK;
-      if (top !== seen) {
+      if (Math.abs(top - seen) > STILL) {
         seen = top;
         moved = performance.now();
         clearTimeout(pause);
@@ -249,7 +257,7 @@ export function createCooler() {
       }
       set(section, '--rise', ease(enter / .6));
       if (!held) return;
-      bar?.enter(enter);
+      bar?.enter(enter, innerWidth > 720 ? track : 0);
       if (top >= height || bottom <= 0) {
         // Out of sight. Who comes back from below finds the second drink standing there.
         const rest = top > 0 ? 0 : 2;
@@ -257,7 +265,8 @@ export function createCooler() {
         fresh = true;
       } else if (!fresh) {
         turn();
-      } else if (top <= FRAMED * height) {
+      } else if (top <= 0 || ring <= height) {
+        // The first drink sets off as soon as the whole ring where it stops is in sight.
         fresh = false;
         if (track < NEXT && drink) serve(0, true);
         serve(track < NEXT ? 1 : 2, track >= NEXT);

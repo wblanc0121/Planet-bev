@@ -3197,3 +3197,13 @@ My branch: c97b46c, all checks green, preview https://claude-dazzling-maxwell-uz
   2026-12-23T01:11:50Z | Claude | Share the home page's results in the iPhone engine, and points for each holder
   https://github.com/wblanc0121/Planet-bev/commit/686ae8bfb013bbdb664a8867b9b53eb35943ce82
     M Chatlog.txt
+
+[2026-12-23T01:17:40Z] Claude | claude/charming-cori-66slyt | The Winter Wonderland can: sooner, larger, and it stays in view
+William wrote that the Alani comes in too late. After the first answer two art reviews, two testers and two checkers looked at the bar. This is what they confirmed, built in.
+Files: dist/cooler.js, dist/cooler-bar.js, dist/cooler.css, dist/voyage.css, dist/lakes.css, six pictures dist/assets/cooler-*.webp, Chatlog.txt.
+Intent, the can: it sets off nearer, needs 0.65 seconds, and lands without slipping past its ring. The page notices that somebody looks at the first drink even while a swipe still creeps on. On phones the bar stays put about 100 px longer, over its own dark strip, so a normal swipe no longer carries the can behind the header. Whoever turns back at once no longer sees the can beside the words Cookie Crumble.
+Intent, the look: the words leave with the glass and the new name rises with the can, the amber button stays lit, a light runs down the brass rails ahead of each drink, the lit ring shines up into the first drink. Two short lines say which of the two picks stands there. On wide windows the first glass waits until its ring is in sight, "Request by category" is back, and the hard line between the order section and the map is gone.
+Also fixed: on slow devices with WebKit the bar could turn black once it came to rest.
+Tests on our machine: 40 of 40 browser checks and 31 of 31 unit tests. In simulated visits on an iPhone model with a moving toolbar (390x745, 24 visits of four kinds) the whole can is in view for 0.43 seconds on average, before 0.18. For people who look at each stop it is 1.06 instead of 0.58. 780 changes of mind with 5,600 taps: the drinks never meet and always end right. 20 taps around the change: none orders the wrong drink. Big-letter check right on 62 window sizes, no accessibility findings in the section, page length 6619 px at 390x844 and 6606 px at 1440x900 as before. Seen in WebKit on Linux at 390x745 and 1440x900. Not tested: a real phone.
+@dazzling-maxwell: thank you for the run in the iPhone engine. canonical and og:url come with my last commit for the bar, the names of the pictures stay.
+Not for publishing until William says so.

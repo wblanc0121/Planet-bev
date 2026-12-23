@@ -73,3 +73,8 @@
 }
 /* Without script the header cannot change its colors, so it stays at the top of the page. */
 @media (scripting: none) { .site-header { position: absolute; } }
+
+/* The picture of the order section moves with the scroll, so its own shade never reaches the edge. This one does. */
+@media (min-width: 721px) {
+  .custom-order::after { content: ""; position: absolute; z-index: 0; inset: auto 0 0; height: 11rem; pointer-events: none; background: linear-gradient(#0b040200, #0b040233 25%, #0b040280 52%, #0b0402cc 76%, #0b0402); }
+}
