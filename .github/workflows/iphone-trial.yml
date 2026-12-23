@@ -41,10 +41,10 @@ jobs:
           wait $planets || echo "::warning title=planets stopped::$(tail -c 1500 "$RUNNER_TEMP/planets.txt" | tr '\n' ' ')"
           wait $ride || echo "::warning title=ride stopped::$(tail -c 1500 "$RUNNER_TEMP/ride.txt" | tr '\n' ' ')"
           cat "$RUNNER_TEMP/planets.txt" "$RUNNER_TEMP/ride.txt"
-      - name: The combination's own tests in the iPhone engine
+      - name: Measure where links to a part of the page stop
         if: ${{ !cancelled() }}
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/three/tests
+        working-directory: tests
         run: |
-          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
-          npx playwright test --config ../checks/iphone-home.config.mjs
+          mkdir "$RUNNER_TEMP/live" && git archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
+          timeout 300 node ../.github/iphone-trial/anchors.mjs webkit "live=$RUNNER_TEMP/live/dist" "mine=$PWD/../dist" "together=$RUNNER_TEMP/three/dist" > "$RUNNER_TEMP/anchors.txt" 2>&1 || echo "::warning title=anchors stopped::$(tail -c 1500 "$RUNNER_TEMP/anchors.txt" | tr '\n' ' ')"
+          cat "$RUNNER_TEMP/anchors.txt"

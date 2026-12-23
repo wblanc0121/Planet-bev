@@ -36,22 +36,12 @@ try {
       await route.fulfill({ contentType: 'text/javascript', body });
     });
     await page.addInitScript(watch);
-    const stands = async () => { for (let same = 0, y = -1, i = 0; same < 3 && i < 40; i++) { await page.waitForTimeout(200); const now = await page.evaluate(() => scrollY); same = now === y ? same + 1 : 0; y = now; } };
-    const report = async what => {
-      await stands();
-      const seen = await page.evaluate(() => { const s = window.seen; window.seen = { before: [], after: [] }; return { ...s, y: Math.round(scrollY), ride: !!document.querySelector('.ride') }; });
-      lines.push(`${name}, ${what}: before ${seen.before.length} [${seen.before.slice(0, 3).join('; ')}] painted ${seen.after.length} [${seen.after.slice(0, 3).join('; ')}] stands at ${seen.y}, ride in page ${seen.ride}, loaded ${loaded.length}`);
-      loaded.length = 0;
-    };
-    for (const [what, address] of [['load /#custom-order', '#custom-order'], ['load it again', '#custom-order'], ['load a store link', '?pickup=hiller#pickup-request'], ['load /#visit', '#visit']]) {
-      await page.goto('about:blank'); await page.goto(home + address); await report(what);
+    const seen = { before: 0, painted: 0, example: '' };
+    for (let turn = 0; turn < 12; turn++) {
+      await page.goto('about:blank'); await page.goto(home + (turn % 2 ? '?pickup=hiller#pickup-request' : '#custom-order')); await page.waitForTimeout(1300);
+      const now = await page.evaluate(() => window.seen); seen.before += now.before.length; seen.painted += now.after.length; seen.example ||= now.after[0] || now.before[0] || '';
     }
-    await page.goto('about:blank'); await page.goto(home); await report('load /');
-    await page.getByRole('link', { name: 'Start a custom order' }).click(); await report('tap Start a custom order');
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await report('back to the top');
-    await page.getByRole('link', { name: 'Start a custom order' }).click(); await page.waitForTimeout(150);
-    await page.getByRole('link', { name: 'Find a store' }).first().click(); await report('second tap during the first jump');
-    await page.goBack(); await report('Back'); await page.goForward(); await report('Forward');
+    lines.push(`${name}: in 12 loads the ride was visible ${seen.before} times before the page's own work in a frame and ${seen.painted} times when it was painted; ride files loaded ${loaded.length} ${seen.example}`);
     await context.close();
   }
 } finally { await browser.close(); server.kill(); }
