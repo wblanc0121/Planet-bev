@@ -1,0 +1,50 @@
+# Temporary, for claude/dazzling-maxwell-uz9q8c only: measures two things in the iPhone browser engine that no cloud session can install.
+# It reads the other branches, publishes nothing and cannot stop anything.
+name: iPhone trial
+on:
+  push:
+    branches: [claude/dazzling-maxwell-uz9q8c]
+    paths: ['.github/iphone-trial/**', '.github/workflows/iphone-trial.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-trial
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Put the cooler bar, the ride and the phone fixes together
+        run: |
+          at=$(git rev-parse HEAD)
+          for part in d64ef30 e59b6b4; do
+            tree=$(git merge-tree --write-tree --name-only "$at" "$part" | head -1)
+            at=$(git -c user.name=trial -c user.email=trial@example.com commit-tree "$tree" -p "$at" -p "$part" -m trial)
+          done
+          mkdir "$RUNNER_TEMP/three"
+          git archive "$at" dist tests checks | tar -x -C "$RUNNER_TEMP/three"
+      - name: Install the iPhone browser engine
+        working-directory: tests
+        run: npm ci && bash ../.github/get-webkit.sh && ln -s "$PWD/node_modules" "$RUNNER_TEMP/three/tests/node_modules"
+      - name: Measure the planets and the ride
+        working-directory: tests
+        run: |
+          timeout 240 node ../.github/iphone-trial/planets.mjs ../dist > "$RUNNER_TEMP/planets.txt" 2>&1 & planets=$!
+          timeout 240 node ../.github/iphone-trial/ride.mjs "$RUNNER_TEMP/three/dist" > "$RUNNER_TEMP/ride.txt" 2>&1 & ride=$!
+          wait $planets || echo "::warning title=planets stopped::$(tail -c 1500 "$RUNNER_TEMP/planets.txt" | tr '\n' ' ')"
+          wait $ride || echo "::warning title=ride stopped::$(tail -c 1500 "$RUNNER_TEMP/ride.txt" | tr '\n' ' ')"
+          cat "$RUNNER_TEMP/planets.txt" "$RUNNER_TEMP/ride.txt"
+      - name: The combination's own tests in the iPhone engine
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/three/tests
+        run: |
+          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
+          npx playwright test --config ../checks/iphone-home.config.mjs
