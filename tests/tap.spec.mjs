@@ -9,7 +9,7 @@ test.use({
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    // Leaves out the liquid scenes. They hold nothing to press and slow down every frame.
+    // Leaves out everything drawn with WebGL. It holds nothing to press and slows down every frame.
     HTMLCanvasElement.prototype.getContext = () => null;
     const draw = requestAnimationFrame.bind(window);
     const waiting = [];
