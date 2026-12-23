@@ -283,7 +283,7 @@ const OUT = 4.1, BACK = .75;          // where it is past the visitor, and how l
 const PUSH = 140, CRUISE = 14;        // the hand that sends it on: its strength, well above DRAG, and how fast it gets
 const HALT = 240;                     // and the hand that stops a drink nobody waits for any more
 
-export async function startBar({ canvas, tall, lost, ready }) {
+export async function startBar({ canvas, tall, wanted, lost, ready }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
   if (!gl) return null;
   const pictures = {}, wet = new Float32Array(48), light = { coolers: 0, second: 0, mist: 0, life: 0 };
@@ -356,6 +356,10 @@ export async function startBar({ canvas, tall, lost, ready }) {
     }
     SAMPLERS.forEach((name, slot) => gl.uniform1i(at[name], slot));
     for (const [name, box] of [['uBodyBox', 'body'], ['uFloorBox', 'floor'], ['uRunBox', 'run']]) gl.uniform4fv(at[name], drinks.flatMap(drink => BAR[drink.name][box]));
+    // The first run of a program takes many times longer than every other one, even for a single dot.
+    gl.viewport(0, 0, 1, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.flush();
   }
 
   // Loads a group of pictures once and keeps them at hand, in case the graphics context gets lost.
@@ -365,8 +369,8 @@ export async function startBar({ canvas, tall, lost, ready }) {
     await image.decode();
     return image;
   }));
-  const plates = () => (stage?.tall ?? tall) ? 'tall' : 'wide';
-  // Hands a group to the graphics chip. In the middle of a movement one picture per frame is enough.
+  const plates = () => (stage?.tall ?? tall()) ? 'tall' : 'wide';
+  // Hands a group to the graphics chip, one picture per frame, so that the page keeps moving.
   async function fill(name, gently) {
     const images = await load(name), slot = { glass: 3, can: 7 }[name] ?? 0;
     if (!slot && name !== plates()) return;
@@ -374,7 +378,10 @@ export async function startBar({ canvas, tall, lost, ready }) {
       if (slot) drinks.find(drink => drink.name === name).here = true;
       else shape = name;
     });
-    if (!gently || !on) finish();
+    while (due.length && (!gently || !on)) {
+      due.shift()();
+      if (due.length > 1) await new Promise(done => setTimeout(done, 16));
+    }
   }
   function finish() {
     while (due.length) due.shift()();
@@ -585,10 +592,11 @@ export async function startBar({ canvas, tall, lost, ready }) {
   }
 
   settle();
-  // The pictures can travel while the graphics chip gets its program.
-  [plates(), 'glass'].forEach(name => load(name).catch(() => {}));
+  // Once the bar comes near, the pictures travel, also while the graphics chip still gets its program.
+  wanted.then(() => [plates(), 'glass'].forEach(name => load(name).catch(() => {})));
   try {
     await prepare();
+    await wanted;
     await Promise.all([fill(plates()), fill('glass')]);
     if (gl.isContextLost()) throw new Error('The graphics chip was taken away.');
   } catch (error) {

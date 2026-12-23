@@ -140,12 +140,14 @@
 @media (min-width: 600px) and (max-aspect-ratio: 5/4) { .cooler.is-held { --soft: 3.4rem; } }
 @media (min-width: 1000px) {
   .cooler { --roomy: 1; }
-  /* The picture of the order section begins in the middle of its pour. */
-  .cooler::after {
-    content: ""; position: absolute; inset: 100% 0 auto; height: 6rem; pointer-events: none;
-    background: linear-gradient(var(--dark), #0b0402d9 14%, #0b040299 32%, #0b04024d 56%, #0b040214 80%, #0b040200);
-  }
 }
+/* What follows begins in the middle of a picture. The night of the bar fades out over it. */
+.cooler::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 6rem; pointer-events: none;
+  background: linear-gradient(var(--dark), #0b0402d9 14%, #0b040299 32%, #0b04024d 56%, #0b040214 80%, #0b040200);
+}
+/* At rest on narrow windows the next heading stands right there. */
+@media (max-width: 999.9px) { .cooler:not(.is-held)::after { content: none; } }
 
 /* Held: the bar stays put while the page scrolls on. Its stage is as high as the window without the browser's toolbar,
    and the words fit into what is left with it. Both drinks share one place. */
@@ -154,7 +156,7 @@
    already begins to cover the dark strip below the links, and its own empty top lets them shine through.
    A jump to that part goes 1.6rem further, so that the links are behind the header by then. */
 @media (max-width: 720px) {
-  .cooler.is-held { --over: calc(100lvh - var(--view) + 1.6rem); margin-bottom: calc(-1 * var(--over)); box-shadow: 0 7rem var(--dark); }
+  .cooler.is-held { --over: calc(100lvh - var(--view) + 1.6rem); margin-bottom: calc(-1 * var(--over)); }
   .cooler.is-held + .custom-order { scroll-margin-top: -1.6rem; z-index: 3; clip-path: inset(2.8rem 0 0); background: linear-gradient(#0b040200 2.8rem, #0b0402 7rem); }
 }
 @media (max-width: 599.9px) { .cooler.is-held { --foot: 3.05rem; } }

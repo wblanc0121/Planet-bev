@@ -1,6 +1,6 @@
 // The cooler picks. The bar stays put while the shop slides one drink after the other down to the visitor.
 // cooler.css says where everything is, cooler-bar.js draws the scene, and this file says what happens when.
-import { clamp, ease, set, whenNear } from './voyage.js';
+import { clamp, ease, set, whenNear, whenQuiet } from './voyage.js';
 
 const NUDGE = .1;         // the second drink comes once the visitor has looked at the first one and scrolls on by this much
 const NEXT = .48;         // or this far down the section at the latest
@@ -22,9 +22,11 @@ export function createCooler() {
   probe.className = 'cooler-probe';
   stage.append(probe);
 
-  let enabled = false, held = false, near = false, asked = false, lettered = false, queued = 0, laid = '';
+  let enabled = false, held = false, near = false, quiet = false, asked = false, lettered = false, queued = 0, laid = '';
   let bar = null, drawn = false, hope = true, waiting = 0;
-  let tries = 2;          // for the scene, because the graphics chip can be taken away while it loads
+  let tries = 3;          // for the scene, because the graphics chip can be taken away while it loads
+  let come = null;        // tells the scene that its pictures are needed
+  const wanted = new Promise(done => { come = done; });
   let drink = 0;          // what stands on the bar: nothing, the first or the second drink
   let along = 0, touched = 0, later = 0;    // how far the section has come, what holds a change back, and when to look again
   let began = 0, rested = 1, back = BACK;   // when the drink set off, where the visitor stopped to look at it, where the second one leaves again
@@ -120,7 +122,8 @@ export function createCooler() {
       else picks.forEach(pick => pick.toggleAttribute('inert', false));
       cover();
     }
-    if (held && near) load();
+    if (held && (near || quiet)) load();
+    if (held && near) come();
     place();
   }
   const isTall = () => Number(getComputedStyle(probe).getPropertyValue('--tall')) === 1;
@@ -149,7 +152,7 @@ export function createCooler() {
     try {
       const { startBar } = await import('./cooler-bar.js');
       bar = await startBar({
-        canvas, tall: isTall(),
+        canvas, tall: isTall, wanted,
         lost: () => { drawn = false; cover(); },
         ready: () => { drawn = true; cover(); },
       });
@@ -166,6 +169,7 @@ export function createCooler() {
     } else {
       canvas.remove();
       asked = false;
+      if (held && near) load();
     }
     // Behind the scene the still drink takes its place only once nobody can see it.
     setTimeout(() => { hope = false; still(); }, bar ? 500 : 0);
@@ -189,7 +193,8 @@ export function createCooler() {
   // pick to the other. A pick that is about to leave stays when it gets the focus.
   stage.addEventListener('focusin', event => {
     if (!held || !event.target.matches(':focus-visible')) return;
-    if (fresh || section.getBoundingClientRect().top > 0) section.scrollIntoView({ block: drink === 2 ? 'end' : 'start' });
+    const { top, bottom } = section.getBoundingClientRect();
+    if (fresh || top > 0 || bottom < innerHeight - 1) section.scrollIntoView({ block: drink === 2 ? 'end' : 'start' });
     else if (drink === 1 && due() && picks[0].contains(event.target)) {
       rested = 1;
       reach(0);
@@ -235,6 +240,11 @@ export function createCooler() {
     queued ||= requestAnimationFrame(() => { queued = 0; layout(); });
   });
   [probe, ...section.querySelectorAll('h2, h3, .category-link')].forEach(element => resized.observe(element));
+  // The first run of the scene's program can hold up the page. It gets a quiet moment long before the bar comes near.
+  whenQuiet(() => {
+    quiet = true;
+    if (held) load();
+  });
   whenNear(section, () => {
     near = true;
     layout();
@@ -247,11 +257,10 @@ export function createCooler() {
   return {
     measure({ height }) {
       const { top, bottom } = section.getBoundingClientRect(), mark = probe.getBoundingClientRect();
-      // The way ends where the next part begins. On phones the bar stays put a little longer than that.
-      const end = section.nextElementSibling.getBoundingClientRect().top;
       return {
         height, top, bottom,
-        run: Math.max(1, end - top - stage.offsetHeight),
+        // The way is 79svh long, see cooler.css. On phones the bar stays put a little longer than that.
+        run: Math.max(1, .79 * mark.height),
         ring: mark.top + 1.148 * mark.width,
         most: mark.top + .75 * mark.width,
         words: top + mark.height,

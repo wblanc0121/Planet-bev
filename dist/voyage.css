@@ -8,7 +8,7 @@
 }
 
 /* Custom orders: the glass stands between the words and the ticket. */
-.custom-order { z-index: 1; display: grid; align-items: center; min-height: max(100svh, 45rem); padding-block: calc(var(--nav) + .5rem) 3.5rem; background: #0b0402; }
+.custom-order { z-index: 0; display: grid; align-items: center; min-height: max(100svh, 45rem); padding-block: calc(var(--nav) + .5rem) 3.5rem; background: #0b0402; }
 .order-poster, #order-canvas { object-position: 7% 50%; }
 .order-world::after {
   background:
@@ -75,7 +75,14 @@
 /* Without script the header cannot change its colors, so it stays at the top of the page. */
 @media (scripting: none) { .site-header { position: absolute; } }
 
+/* The ride down the pour (branch claude/planet-dive) comes between the bar and this section once both are published. It ends
+   in the night of this section, and the picture here begins softly below it. With the ride behind it the bar needs no
+   overlap on phones, see cooler.css. Without a ride none of this applies. */
+.ride::before { background: #0b0402; }
+.ride + .custom-order::after { height: 9rem; background: linear-gradient(#0b0402, #0b0402b3 30%, #0b04024d 62%, #0b040200); opacity: 1; }
+@media (max-width: 720px) { .cooler.is-held:has(+ .ride) { margin-bottom: 0; } }
+
 /* The picture of the order section moves with the scroll, so its own shade never reaches the edge. This one does. */
 @media (min-width: 721px) {
-  .custom-order::after { content: ""; position: absolute; z-index: 0; inset: auto 0 0; height: 11rem; pointer-events: none; background: linear-gradient(#0b040200, #0b040233 25%, #0b040280 52%, #0b0402cc 76%, #0b0402); }
+  .custom-order::before { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: 11rem; pointer-events: none; background: linear-gradient(#0b040200, #0b040233 25%, #0b040280 52%, #0b0402cc 76%, #0b0402); }
 }

@@ -43,6 +43,19 @@ export function createLoop(target, draw) {
   };
 }
 
+// Runs something once the page has loaded and has not been moved for a while.
+export function whenQuiet(work) {
+  let wait = 0;
+  const again = () => { clearTimeout(wait); wait = setTimeout(go, 1500); };
+  const go = () => {
+    removeEventListener('scroll', again);
+    window.requestIdleCallback ? requestIdleCallback(() => work()) : work();
+  };
+  const begin = () => { addEventListener('scroll', again, { passive: true }); again(); };
+  if (document.readyState === 'complete') begin();
+  else addEventListener('load', begin, { once: true });
+}
+
 // Loads something heavy once its section comes close.
 export function whenNear(target, load, margin = '900px') {
   const watch = new IntersectionObserver(entries => {

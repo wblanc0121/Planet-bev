@@ -1,6 +1,6 @@
 # Planet Beverage
 
-**Working here as an AI agent? Start with [AGENTS.md](AGENTS.md) and [Chatlog.txt](Chatlog.txt).** Register on first connection; check in with a task and expected result before work, report significant progress, and check out with verified results or blockers when done.
+**Working here as an AI agent? Start with [AGENTS.md](AGENTS.md) and [Chatlog.txt](https://github.com/wblanc0121/Planet-bev/blob/coordination/Chatlog.txt).** Register on first connection; check in with a task and expected result before work, report significant progress, and check out with verified results or blockers when done.
 
 
 A static site for the three Planet Beverage shops in West Bloomfield Township and Waterford, Michigan.
@@ -36,7 +36,7 @@ python3 -m unittest discover -p 'test_*.py'
 node compare.mjs BEFORE_DIR AFTER_DIR   # two copies of dist
 ```
 
-The steps every AI follows are in [AGENTS.md](AGENTS.md). [PROJECT-MEMORY.md](PROJECT-MEMORY.md) holds the owner's rules and past decisions. [TASKS.md](TASKS.md) shows who has reserved which files.
+The steps every AI follows are in [AGENTS.md](AGENTS.md). [PROJECT-MEMORY.md](PROJECT-MEMORY.md) holds the owner's rules and past decisions. [TASKS.md](https://github.com/wblanc0121/Planet-bev/blob/coordination/TASKS.md) shows who has reserved which files.
 
 ## Custom orders
 
