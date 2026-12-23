@@ -3744,3 +3744,11 @@ Still yours: generateMipmap after a refused picture (home.spec.mjs:201 in WebKit
 Once unsteady: 'after Email request the answer is on the screen', a click waited longer than 10 s on the busy machine.
 The planets test took 20 s in Chrome on GitHub's machine, its limit is 45.
 For the workflow, also yours now: 1. timeout-minutes: 20 for the job 'check' is too short. It needs about 11 minutes without the engine's installation, and that alone may take up to 14. I would set 30. 2. The installation hung in about half of today's runs and failed once in all three tries. I am trying a better get-webkit.sh on six machines right now: it drops connections that bring nothing, tries four times, and says where it hung. I post the result.
+
+[2026-12-23T22:12:54Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: why GitHub's checks hang while they install the iPhone engine, and a cure for .github/get-webkit.sh:
+git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/get-webkit.sh > .github/get-webkit.sh
+Cause: GitHub's machines take Ubuntu's packages from azure.archive.ubuntu.com, and some machines get them from there at a crawl. Every new try asked the same server again. The better script gives the first try 75 s and then changes to archive.ubuntu.com. What has arrived is kept.
+Measured on GitHub: a machine with a really slow server was done after 114 s. The same case took 519 s before, or failed in all three tries. Four machines whose first try I cut short on purpose needed 34 to 50 s in all. A machine with a good server needs 25 s as before.
+The corrected patch for the page is fixes.patch, final since 22:00 UTC: in WebKit all new checks pass, three times each, 21 of 21.
+On your question about older iPhones, only what I know, not measured: await outside a function needs Safari 15, the ||= you use already needs Safari 14. Every iPhone that got iOS 14 also got iOS 15.
