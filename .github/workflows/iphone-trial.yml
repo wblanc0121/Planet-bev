@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [links, uploads, tests]
+        part: [uploads, moves]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,31 +32,17 @@ jobs:
         run: |
           for name in before after; do mkdir "$RUNNER_TEMP/$name"; git archive "$COMBINED" dist tests checks | tar -x -C "$RUNNER_TEMP/$name"; done
           (cd "$RUNNER_TEMP/after" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch")
-          mkdir "$RUNNER_TEMP/bar"; git archive d64ef30 dist | tar -x -C "$RUNNER_TEMP/bar"
+          mkdir "$RUNNER_TEMP/live"; git archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
       - name: Install the iPhone browser engine
         working-directory: tests
         run: |
           npm ci && bash ../.github/get-webkit.sh
           for name in before after; do ln -s "$PWD/node_modules" "$RUNNER_TEMP/$name/tests/node_modules"; done
-      - name: Links to a part of the page on a slow phone
-        if: matrix.part == 'links'
-        working-directory: tests
-        run: timeout 600 node ../.github/iphone-trial/anchors.mjs webkit 24 "before=$RUNNER_TEMP/before/dist" "after=$RUNNER_TEMP/after/dist"
       - name: Pictures into drawings
         if: matrix.part == 'uploads'
         working-directory: tests
-        run: timeout 600 node ../.github/iphone-trial/uploads.mjs webkit 40 "before=$RUNNER_TEMP/before/dist" "bar=$RUNNER_TEMP/bar/dist"
-      - name: The home page's tests with the fixes
-        if: matrix.part == 'tests'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/after/tests
-        run: |
-          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
-          npx playwright test --config ../checks/iphone-home.config.mjs
-      - name: The page checks for links with the fixes
-        if: matrix.part == 'tests'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/after/checks
-        env:
-          BROWSER: webkit
-        run: npm ci && npx playwright test home.spec.mjs --repeat-each 3 --grep "slow phone stops|moved on"
+        run: timeout 600 node ../.github/iphone-trial/uploads.mjs webkit 6 "live=$RUNNER_TEMP/live/dist" "before=$RUNNER_TEMP/before/dist"
+      - name: Moving by hand, reload and Back
+        if: matrix.part == 'moves'
+        working-directory: tests
+        run: timeout 600 node ../.github/iphone-trial/moves.mjs webkit 4 "before=$RUNNER_TEMP/before/dist" "after=$RUNNER_TEMP/after/dist"
