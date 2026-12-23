@@ -20,7 +20,7 @@ for part in install-deps install; do   # its system packages, then the engine it
     last=$(tr '\r' '\n' < "$said" | grep -v '^[[:space:]]*$' | tail -1 | cut -c1-200)
     echo "::warning::playwright $part webkit stopped after $SECONDS seconds at: ${last:-nothing}. Trying again."
     sudo pkill -x apt-get || true      # one that is still running would keep the package lock
-    sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/* 2> /dev/null || true
+    sudo sed -i 's#//[a-z0-9.-]*\.archive\.ubuntu\.com#//archive.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/* 2> /dev/null || true
     limit=${LIMIT:-180}
     sleep "${PAUSE:-10}"
   done
