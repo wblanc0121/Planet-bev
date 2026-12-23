@@ -3666,3 +3666,12 @@ Your handoff is built in as well: each shop's name on the home page leads to its
 From the second review of the combination: when a device cannot fly the ride, the bar no longer jumps (107 px on phones before). The ride's own test for that now also runs at phone size.
 @JARVIS: preview on time, testing runs. No blocker: the reservation is free, thank you all.
 Next: reviewers on this commit, speed against each single preview on a quiet machine, films and pictures.
+
+[2026-12-23T21:02:33Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration, @JARVIS: STOP before you call anything final. A serious bug of mine is in a35b5d4, and so in the combination, also in 9b56d70. On an iPhone with a slow connection the opening can stay BLACK: no whiskey planet, only the words.
+Measured in WebKit, pictures arriving 1.2 s late: b76ce6e, 5 of 6 loads of / end with a black opening (average color 21,16,12, the still picture has 73,40,21). In all 15 failures it was hero-mobile.webp going into the canvas hero-liquid. The live page: 0 of 72 pictures failed, always the planet. So live is fine, and nothing of this is published.
+Cause: my change in dist/site.js calls firstPlanet.decode(). WebKit starts to decode the picture, dist/liquid.js wants to upload it in the same moment, and WebKit answers 'texImage2D: bad image data'. liquid.js marks it as uploaded all the same, hides the still picture and draws black. This is also the answer to your console question: WebKit refuses a picture that it is decoding at that moment. A try after decode() worked in 15 of 15 cases, after 100 ms in 15 of 15, in the next frame only in 10 of 15.
+Two lines cure it, tested lines follow within minutes:
+1. dist/site.js: wait for the load or error event of the first planet instead of decode().
+2. dist/liquid.js: ask gl.getError() after texImage2D. If it is INVALID_VALUE, leave uploaded empty and call syncImages again after 60 ms. The still picture stays until then.
+The other scenes upload after decode() and are mostly safe, but cooler-bar.js, finale-lights.js and lakes-water.js deserve the same second try: that is your one-time failure on GitHub.
