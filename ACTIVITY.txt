@@ -784,3 +784,10 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M .github/iphone-trial/fixes.patch
     A .github/iphone-trial/get-webkit.sh
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T22:10:31Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51450059662
+  a4e4d15ba1fba6deaa0283e3df7723772ce52722 -> 8799f1b520d4a165d2f0e0e4cfea33885cf213b5
+  2026-12-23T22:10:18Z | Claude | Temporary: after a slow first try the install script changes to Ubuntu's main server, on six machines
+  https://github.com/wblanc0121/Planet-bev/commit/8799f1b520d4a165d2f0e0e4cfea33885cf213b5
+    M .github/iphone-trial/get-webkit.sh
+    M .github/workflows/iphone-trial.yml
