@@ -194,8 +194,13 @@ export function createCooler() {
 
   // With the keyboard: the section comes into its place first, from below with the second drink. Tab goes on from one
   // pick to the other. A pick that is about to leave stays when it gets the focus.
+  let focused = null;     // coming back to the window gives the same link its focus again. The page stays where it is then.
+  document.addEventListener('focusin', event => { if (!stage.contains(event.target)) focused = null; });
+  document.addEventListener('pointerdown', () => { focused = null; }, { passive: true });
   stage.addEventListener('focusin', event => {
-    if (!held || !event.target.matches(':focus-visible')) return;
+    const again = event.target === focused;
+    focused = event.target;
+    if (again || !held || !event.target.matches(':focus-visible')) return;
     const { top, bottom } = section.getBoundingClientRect();
     if (fresh || top > 0 || bottom < innerHeight - 1) section.scrollIntoView({ block: drink === 2 ? 'end' : 'start' });
     else if (drink === 1 && due() && picks[0].contains(event.target)) {

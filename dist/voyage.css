@@ -75,12 +75,14 @@
 /* Without script the header cannot change its colors, so it stays at the top of the page. */
 @media (scripting: none) { .site-header { position: absolute; } }
 
-/* The ride down the pour (branch claude/planet-dive) comes between the bar and this section once both are published. It ends
-   in the night of this section, and the picture here begins softly below it. With the ride behind it the bar needs no
-   overlap on phones, see cooler.css. Without a ride none of this applies. */
-.ride::before { background: #0b0402; }
+/* The ride down the pour comes between the bar and this section, see site.js. Its last part, where the amber opens, ends in
+   the night of this section, and the picture here begins softly below it. With the ride behind it the bar needs no overlap
+   on phones, see cooler.css. Without a ride none of this applies. */
+.ride::before { background: linear-gradient(#1b0f0b calc(100% - 50lvh), #0b0402 calc(100% - 36lvh)); }
 .ride + .custom-order::after { height: 9rem; background: linear-gradient(#0b0402, #0b0402b3 30%, #0b04024d 62%, #0b040200); opacity: 1; }
 @media (max-width: 720px) { .cooler.is-held:has(+ .ride) { margin-bottom: 0; } }
+/* The bar ends softly over the ride in every layout, also where it does not stay put. */
+[data-motion=on] .cooler:has(+ .ride)::after { content: ""; }
 
 /* The picture of the order section moves with the scroll, so its own shade never reaches the edge. This one does. */
 @media (min-width: 721px) {

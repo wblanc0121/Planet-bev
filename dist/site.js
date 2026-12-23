@@ -346,7 +346,7 @@ async function loadRide() {
   rideBlock.classList.add('is-near');
   const pause = () => calm(() => rideBlock.getBoundingClientRect().top < innerHeight * 1.4);
   for (const file of ['ride', 'ride-world', 'ride-liquor', 'ride-glass', 'assets/vendor/three.module.min', 'assets/vendor/three.core.min']) {
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `./${file}.js` }));
+    fetch(`./${file}.js`, { priority: 'low' }).catch(() => {});
   }
   try {
     await pause();
@@ -366,11 +366,14 @@ async function loadRide() {
 function removeRide() {
   const start = rideBlock.getBoundingClientRect().top;
   const end = sceneSection.getBoundingClientRect().top;
-  // The cooler stays where it is on the screen. Someone inside the ride arrives at the order section.
-  const place = start > 0 ? start : Math.min(end, header.offsetHeight);
   root.style.overflowAnchor = 'none';
   rideBlock.remove();
-  scrollBy({ top: sceneSection.getBoundingClientRect().top - place, behavior: 'instant' });
+  // Whatever stands above the ride stays where it is on the screen. Someone inside the ride arrives at the order section,
+  // at the place where a link to it leads.
+  if (start <= 0) {
+    const place = Math.min(end, header.offsetHeight + parseFloat(getComputedStyle(sceneSection).scrollMarginTop));
+    scrollBy({ top: sceneSection.getBoundingClientRect().top - place, behavior: 'instant' });
+  }
   root.style.overflowAnchor = '';
   updateScroll();
 }

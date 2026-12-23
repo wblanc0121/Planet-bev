@@ -169,15 +169,17 @@ export async function startLights(section, photo, calm, near) {
     for (const unit of [0, 1]) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     }
+    // The first use of a program takes many times longer than every other one, even for a single dot. Empty pictures of the
+    // same kind take the places of the real ones, otherwise WebKit translates it once more.
+    dress(new ImageData(3, 3));
+    spread(new ImageData(3, 3));
     drawn = '';
-    // The first use of a program takes many times longer than every other one, even for a single dot.
     gl.viewport(0, 0, 1, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const spread = () => texture(1, shares, gl.R8, gl.RED, gl.LINEAR);
+  function dress(picture) { texture(0, picture, gl.RGBA, gl.RGBA, gl.LINEAR_MIPMAP_LINEAR); }
+  function spread(picture = shares) { texture(1, picture, gl.R8, gl.RED, gl.LINEAR); }
 
   function fit() {
     if (gl.isContextLost()) return;
@@ -185,7 +187,7 @@ export async function startLights(section, photo, calm, near) {
     if (!photo.complete || !photo.naturalWidth) { hide(); return; }
     if (drawn !== photo.currentSrc) {
       drawn = photo.currentSrc;
-      texture(0, photo, gl.RGBA, gl.RGBA, gl.LINEAR_MIPMAP_LINEAR);
+      dress(photo);
     }
     const { edges, planet } = FRAMES[drawn.includes('tall') ? 'tall' : 'wide'];
     // The canvas has the same box as the picture, so both land on the same pixels in every browser.

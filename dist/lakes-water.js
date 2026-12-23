@@ -124,23 +124,24 @@ export async function createWater(board, level, calm, near) {
   let uniforms = null, textures = [], shape = '', shown = -1, lit = [0, 0, 0], goal = [0, 0, 0], scroll = .5;
   let time = 0, idle = 0;
 
+  function upload(image, unit) {
+    const texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, unit === 3 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    if (unit === 3) gl.generateMipmap(gl.TEXTURE_2D);
+    return texture;
+  }
   const files = (name = wide.matches ? 'wide' : 'tall') => [`lakes-${name}.webp`, `lakes-${name}-dry.webp`, `lakes-${name}-data.webp`, 'lakes-lights.webp'];
   async function fill() {
     const name = wide.matches ? 'wide' : 'tall';
     const images = await Promise.all(files(name).map(picture));
     if (gl.isContextLost()) return false;
     textures.forEach(texture => gl.deleteTexture(texture));
-    textures = images.map((image, unit) => {
-      const texture = gl.createTexture();
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, unit === 3 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-      if (unit === 3) gl.generateMipmap(gl.TEXTURE_2D);
-      return texture;
-    });
+    textures = images.map(upload);
     const view = views[name];
     gl.uniformMatrix3fv(uniforms.uMap, false, view.map);
     gl.uniform3fv(uniforms.uCam, view.cam);
@@ -161,14 +162,8 @@ export async function createWater(board, level, calm, near) {
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     // The first use of a program takes many times longer than every other one, even for a single dot.
-    textures = [0, 1, 2, 3].map(unit => {
-      const texture = gl.createTexture();
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      return texture;
-    });
+    // Empty pictures of the same kind take the places of the real ones, otherwise WebKit translates it once more.
+    textures = Array.from({ length: 4 }, () => new ImageData(3, 3)).map(upload);
     gl.viewport(0, 0, 1, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;

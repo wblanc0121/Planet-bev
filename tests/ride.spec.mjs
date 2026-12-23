@@ -286,10 +286,10 @@ for (const [what, isOld] of [['WebGL 2', false], ['the CSS unit lvh', true]]) {
   });
 }
 
-for (const [where, share] of [['at the cooler', -.2], ['inside the ride', .5]]) {
+for (const [where, share, ...size] of [['at the cooler', -.2], ['at the cooler on a phone', -.2, 390, 844], ['inside the ride', .5]]) {
   test(`a ride that cannot start steps aside ${where}`, async ({ page }) => {
     await page.route('**/ride.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const startRide = () => null;' }));
-    await openPaused(page);
+    await openPaused(page, ...size);
     // The answer may come before we look, so the place is noted in the page, right where the scroll ends.
     await rideTo(page, share);
     const cooler = () => page.evaluate(() => Math.round(document.querySelector('#shelves').getBoundingClientRect().bottom));

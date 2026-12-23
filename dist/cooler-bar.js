@@ -319,7 +319,10 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
     gl.useProgram(program);
     return program;
   }
-  function texture(slot, image, size = 1) {
+  // Until a picture is here, an empty one of the same kind takes its place: its sides are no powers of two either. In
+  // WebKit another kind of picture means that the program is translated once more, in the middle of the scene.
+  const EMPTY = 3;
+  function texture(slot, image, size = EMPTY) {
     gl.deleteTexture(textures[slot] || null);
     gl.activeTexture(gl.TEXTURE0 + slot);
     gl.bindTexture(gl.TEXTURE_2D, textures[slot] = gl.createTexture());
@@ -328,7 +331,7 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, image ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+    for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, size > EMPTY ? gl.REPEAT : gl.CLAMP_TO_EDGE);
     broad[slot] = image?.naturalWidth || size;
   }
   async function prepare() {
@@ -337,7 +340,7 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    SAMPLERS.forEach((name, slot) => texture(slot, null, name === 'uNoise' ? 512 : 1));
+    SAMPLERS.forEach((name, slot) => texture(slot, null, name === 'uNoise' ? 512 : EMPTY));
     gl.useProgram(clouds);
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[2], 0);
