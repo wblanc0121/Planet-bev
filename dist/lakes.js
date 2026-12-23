@@ -11,6 +11,7 @@ export function createLakes() {
   let chosen = '';       // the row under the pointer or with the keyboard focus
   let reading = '';      // otherwise the row that the scroll has reached
   let framed = 0;        // when the section came to rest below the header, 0 before that
+  let share = .5;        // how far the board has come through the window
 
   function light() {
     const store = chosen || reading;
@@ -65,6 +66,7 @@ export function createLakes() {
       water = await start() || await near.then(start);
       if (!water) return;
       water.run(enabled);
+      water.scroll(share);
       light();
     } catch (error) {
       console.warn('The store map stays still.', error);
@@ -91,7 +93,8 @@ export function createLakes() {
         reading = store;
         if (!chosen) light();
       }
-      water?.scroll((height - box.top) / (height + box.height));
+      share = (height - box.top) / (height + box.height);
+      water?.scroll(share);
     },
     enable(on) {
       enabled = on;

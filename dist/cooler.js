@@ -31,6 +31,7 @@ export function createCooler() {
   let along = 0, touched = 0, later = 0;    // how far the section has come, what holds a change back, and when to look again
   let began = 0, rested = 1, back = BACK;   // when the drink set off, where the visitor stopped to look at it, where the second one leaves again
   let seen = 0, moved = 0, pause = 0;       // where the page was last, since when, and when the visitor looks
+  let sight = [0, 0];     // how far the section has come into sight and along, also for a scene that gets ready while the page stands still
   let whole = false;      // all words are in the window, so the visitor can read them
   let close = false;      // most of the place where the first drink stops is in the window, but not the whole ring
   let fresh = true;       // out of sight since the last visit, so the first drink comes down the bar again
@@ -166,6 +167,7 @@ export function createCooler() {
       // It starts with what the pictures show, so nobody sees the change. A drink still awaited slides in now.
       const shown = Number(section.dataset.drink);
       place();
+      bar.enter(...sight);
       bar.show(shown, { now: true });
       if (drink !== shown) bar.show(drink, { now: false });
       clearTimeout(waiting);
@@ -308,7 +310,8 @@ export function createCooler() {
       set(section, '--rise', ease(enter / .6));
       close = false;
       if (!held) return;
-      bar?.enter(enter, innerWidth > 720 ? track : 0);
+      sight = [enter, innerWidth > 720 ? track : 0];
+      bar?.enter(...sight);
       if (top >= height || bottom <= 0) {
         // Out of sight. Who comes back from below finds the second drink standing there.
         const rest = top > 0 ? 0 : 2;

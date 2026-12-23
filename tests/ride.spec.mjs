@@ -145,7 +145,8 @@ test('the amber opens right on the glass in the picture', async ({ page }) => {
     // The picture loads only when it comes near.
     await expect.poll(() => page.locator('[data-stage] img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     await play(page, 0);
-    const bare = await page.addStyleTag({ content: '.ride-stage { opacity: 0 } .order-layout { visibility: hidden }' });
+    // Nothing else in the picture may be pink. The logo has a few such dots, where its red meets its blue.
+    const bare = await page.addStyleTag({ content: '.ride-stage { opacity: 0 } .order-layout, .site-header { visibility: hidden }' });
     const shot = await picture(page);
     await bare.evaluate(tag => tag.remove());
     const apart = await page.evaluate(async source => {

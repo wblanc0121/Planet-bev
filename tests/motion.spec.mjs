@@ -99,6 +99,26 @@ test('after the first swipe on a phone the words change before the bar begins', 
   await expect(page.getByRole('heading', { level: 1, name: scenes[1].words[0] })).toBeInViewport();
 });
 
+// The bar was told where the page stands only while it moved. Whoever stopped before the scene was ready looked at a dark bar.
+test('the bar is lit for somebody who stops where only its top is in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/ride.js', () => {});   // it never arrives. Once ready it sets the whole page going again, and the bar with it
+  await page.goto('/');
+  await page.evaluate(() => scrollTo({ top: document.querySelector('#shelves').getBoundingClientRect().top + scrollY - innerHeight * .4, behavior: 'instant' }));
+  await expect(page.locator('.cooler')).toHaveClass(/has-bar/, { timeout: 30_000 });
+  const light = async () => page.evaluate(async shot => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${shot}`;
+    await image.decode();
+    // The coolers at the far end of the bar shine in this strip.
+    const pen = new OffscreenCanvas(innerWidth, 100).getContext('2d');
+    pen.drawImage(image, 0, -document.querySelector('#shelves').getBoundingClientRect().top - 215);
+    const { data } = pen.getImageData(0, 0, innerWidth, 100);
+    return data.reduce((sum, value, i) => i % 4 < 3 ? sum + value : sum, 0) / data.length * 4 / 3;
+  }, (await page.screenshot()).toString('base64'));
+  await expect.poll(light, { timeout: 15_000 }).toBeGreaterThan(30);
+});
+
 test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
   // The narrowest phones break the lines differently, and the buttons below must still not move.
   await page.setViewportSize({ width: 320, height: 640 });
