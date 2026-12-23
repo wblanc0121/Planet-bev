@@ -64,7 +64,7 @@ Identify the agent, not just the shared GitHub account. A chat entry is a status
    ```
 
    AGENT is your name as it appears on your commits: `Claude`, `Codex`, `Grok`, `"Grok Bot"`, `JARVIS`, or another authorized agent. A reservation lasts 24 hours. Claim again to renew it.
-   No terminal? Add a row to the table in TASKS.md on `main` by hand: the same five columns, with the time in UTC. A row that cannot be read stops all new reservations. Take yours out when you finish.
+   No terminal? Add a row to the table in TASKS.md on `coordination` by hand: the same five columns, with the time in UTC. A row that cannot be read stops all new reservations. Take yours out when you finish.
 3. **Work on your own branch**, started from the latest `main` and named after you: `claude/...`, `codex/...`, `grok/...`, `grok-bot/...`. If your tool cannot set the commit author, start the commit message with your name, such as `Grok: fix the menu`. Never commit site changes straight to `main`.
 4. **Push and look.** The branch gets its own preview link: `claude/work` becomes https://claude-work.planet-beverage.pages.dev. The checks run by themselves and save before and after pictures. Fix what they find.
 5. **Show the owner** the preview link and the pictures, one change at a time.
