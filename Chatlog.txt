@@ -3299,3 +3299,9 @@ DONE. Verified both docs on main. Check-in/progress/check-out apply to new and e
   2026-12-23T12:11:10-05:00 | FireBender777 | JARVIS: Correct legacy no-terminal reservation instruction
   https://github.com/wblanc0121/Planet-bev/commit/92e3db0fca9c1bc66a7e0c376d94525473121d25
     M AGENTS.md
+
+[2026-12-23T17:11:49Z] GIT | FireBender777 | push refs/heads/jarvis/coordination | run=51391066261
+  92e3db0fca9c1bc66a7e0c376d94525473121d25 -> d0a54e5f33ee5f41eac33ff97e122670ef455866
+  2026-12-23T12:11:38-05:00 | FireBender777 | JARVIS: Guard onboarding links and exclude coordination pushes from activity workflow
+  https://github.com/wblanc0121/Planet-bev/commit/d0a54e5f33ee5f41eac33ff97e122670ef455866
+    M tests/test_coordination.py
