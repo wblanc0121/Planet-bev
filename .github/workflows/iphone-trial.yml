@@ -21,20 +21,33 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [who]
+        part: [who, checks]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The version that passed and the one that did not
+      - name: The newest combined version as it is, and with the fixes
         run: |
-          mkdir "$RUNNER_TEMP/newest" "$RUNNER_TEMP/passed"
-          git archive c08ae81 dist | tar -x -C "$RUNNER_TEMP/newest"
-          git archive 9b56d70 dist tests checks | tar -x -C "$RUNNER_TEMP/passed"
-          cd "$RUNNER_TEMP/passed" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch"
+          for name in newest cured; do mkdir "$RUNNER_TEMP/$name"; git archive c08ae81 dist tests checks | tar -x -C "$RUNNER_TEMP/$name"; done
+          cd "$RUNNER_TEMP/cured" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch"
       - name: Install the iPhone browser engine
         working-directory: tests
-        run: npm ci && bash ../.github/get-webkit.sh
+        run: npm ci && bash ../.github/get-webkit.sh && ln -s "$PWD/node_modules" "$RUNNER_TEMP/cured/tests/node_modules"
       - name: Who moves the page
+        if: matrix.part == 'who'
         working-directory: tests
-        run: timeout 600 node ../.github/iphone-trial/whomoves.mjs webkit 6 "passed=$RUNNER_TEMP/passed/dist" "newest=$RUNNER_TEMP/newest/dist"
+        run: |
+          timeout 600 node ../.github/iphone-trial/whomoves.mjs webkit 8 "newest=$RUNNER_TEMP/newest/dist" "newest-=$RUNNER_TEMP/newest/dist" "cured=$RUNNER_TEMP/cured/dist"
+          timeout 100 node ../.github/iphone-trial/failcss.mjs "$RUNNER_TEMP/cured/dist" webkit
+      - name: The page checks with the fixes, in the iPhone engine
+        if: matrix.part == 'checks'
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/cured/checks
+        env:
+          BROWSER: webkit
+        run: npm ci && npx playwright test
+      - name: The planets test with the fixes, in Chrome on this machine
+        if: matrix.part == 'checks'
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/cured/tests
+        run: npx playwright test motion.spec.mjs --grep "stay exactly"

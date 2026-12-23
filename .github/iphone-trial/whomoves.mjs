@@ -15,7 +15,7 @@ const watch = selector => {
   const by = () => new Error().stack.split('\n').slice(2, 4).map(line => line.replace(/https?:\/\/[^/]+\//, '').trim()).join(' < ');
   for (const name of ['scrollTo', 'scrollBy', 'scroll']) { const real = window[name]; window[name] = function (...rest) { note(`SCRIPT ${name} ${JSON.stringify(rest[0])} ${by()}`); return real.apply(this, rest); }; }
   const into = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (...rest) { note(`SCRIPT scrollIntoView ${this.id || this.className} ${by()}`); return into.apply(this, rest); };
-  addEventListener('load', () => note('LOAD')); document.addEventListener('DOMContentLoaded', () => { note('READY'); document.fonts.addEventListener('loadingdone', event => note(`FONTS ${event.fontfaces.map(face => `${face.family} ${face.weight} ${face.style}`).join(', ')}`)); });
+  addEventListener('load', () => note('LOAD')); document.addEventListener('DOMContentLoaded', () => { window.bare = [...document.querySelectorAll('link[rel=stylesheet]')].filter(link => !link.sheet).length; note(`READY, ${bare} style files missing`); document.fonts.addEventListener('loadingdone', event => note(`FONTS ${event.fontfaces.map(face => `${face.family} ${face.weight} ${face.style}`).join(', ')}`)); });
   const heights = new Map(); let last = '';
   (function look() {
     for (const part of document.querySelectorAll('main > *, #shelves > *, #shelves > .wrap > *, .custom-order > *, .ride, .cooler, .cooler > *')) { const h = Math.round(part.getBoundingClientRect().height); if (heights.has(part) && heights.get(part) !== h) note(`grows ${part.id ? '#' + part.id : '.' + part.className.toString().split(' ')[0]} ${heights.get(part)}>${h}`); heights.set(part, h); }
@@ -28,14 +28,16 @@ const rows = {}, details = [];
 const work = async () => { for (let job; (job = jobs.shift());) {
   const { site, address, selector } = job, context = await browser.newContext({ ...iPhone, viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' }), page = await context.newPage();
   let arrive; const late = new Promise(done => { arrive = done; });
-  await page.route('**/*', async route => { const { pathname } = new URL(route.request().url()); if (/\.(webp|jpg|png)$/.test(pathname)) await late; else await new Promise(done => setTimeout(done, /\.css$/.test(pathname) ? 500 : /\.js$/.test(pathname) ? 300 : /woff2$/.test(pathname) ? 1200 : 0)); await route.continue(); });
+  // A name that ends in - gets the page without its early loading of scripts.
+  if (site.name.endsWith('-')) await page.route(url => url.pathname === '/', async route => { const answer = await route.fetch(); await route.fulfill({ contentType: 'text/html', body: (await answer.text()).replace(/ *<link rel="modulepreload"[^>]*>\n/g, '') }); });
+  await page.route(url => url.pathname !== '/', async route => { const { pathname } = new URL(route.request().url()); if (/\.(webp|jpg|png)$/.test(pathname)) await late; else await new Promise(done => setTimeout(done, /\.css$/.test(pathname) ? 500 : /\.js$/.test(pathname) ? 300 : /woff2$/.test(pathname) ? 1200 : 0)); await route.continue(); });
   await page.addInitScript(watch, selector); await page.goto(`http://127.0.0.1:${site.port}/${address}`, { waitUntil: 'commit' });
   await page.locator('html[data-motion=on]').waitFor({ timeout: 20000 }); await page.waitForTimeout(1500); arrive(); await page.waitForLoadState('load'); await page.waitForTimeout(700);
   const log = await page.evaluate(() => window.log.slice()), off = await page.evaluate(css => { const here = scrollY; document.querySelector(css).scrollIntoView({ behavior: 'instant' }); return Math.round(here - scrollY); }, selector);
-  (rows[`${site.name} ${selector}`] ||= []).push(off);
+  const bare = await page.evaluate(() => window.bare); (rows[`${site.name} ${selector}`] ||= []).push(`${off}${bare ? '*' : ''}`);
   if (Math.abs(off) > 12) details.push(`${site.name} ${selector} ${off}px off: ${log.slice(-26).join(' | ')}`);
   await context.close();
 } };
 try { await Promise.all(Array.from({ length: 3 }, work)); } finally { await browser.close(); servers.forEach(server => server.kill()); }
-console.log(`::notice title=who moves the page in ${engine}::${Object.entries(rows).map(([key, values]) => `${key}: ${values.filter(value => Math.abs(value) > 12).length} of ${values.length} wrong (${values.join(' ')})`).join('%0A')}`);
+console.log(`::notice title=who moves the page in ${engine} (* the scripts ran before the styles were there)::${Object.entries(rows).map(([key, values]) => `${key}: ${values.filter(value => Math.abs(parseInt(value)) > 12).length} of ${values.length} wrong (${values.join(' ')})`).join('%0A')}`);
 for (const [i, line] of details.slice(0, 5).entries()) console.log(`::notice title=who moves the page ${i}::${line.slice(0, 3900)}`);

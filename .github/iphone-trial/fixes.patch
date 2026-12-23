@@ -1,165 +1,30 @@
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index d8b54c3..9ee5ec2 100644
+index 5667535..116ecd8 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
-@@ -69,6 +69,70 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
-   }
+@@ -133,6 +133,13 @@ test.describe('opened at one of its parts, with motion on', () => {
+   });
  });
  
-+// Files come late here, as on a slow phone.
-+const comeLate = (page, waits) => page.route('**/*', async route => {
-+  const { pathname } = new URL(route.request().url());
-+  const [, wait = 0] = waits.find(([files]) => files.test(pathname)) || [];
-+  await (wait instanceof Promise ? wait : new Promise(done => setTimeout(done, wait)));
-+  await route.continue();
-+});
-+// Waits until the page has not moved for three looks in a row.
-+const standsStill = async page => {
-+  for (let same = 0, last = NaN; same < 3;) {
-+    await page.waitForTimeout(150);
-+    const now = await page.evaluate(() => scrollY);
-+    same = now === last ? same + 1 : 0;
-+    last = now;
-+  }
-+};
-+const offBy = page => page.evaluate(() => {
-+  const here = scrollY;
-+  document.querySelector(':target').scrollIntoView({ behavior: 'instant' });
-+  return Math.abs(scrollY - here);
-+});
-+// A page opened at one of its parts still grows while it loads. In WebKit it glided to where the part was at first and stopped
-+// there, up to a screen away.
-+test.describe('opened at one of its parts, with motion on', () => {
-+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
-+  const behavior = page => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
-+  for (const address of ['/#visit', '/?pickup=hiller#pickup-request', '/#shelves']) {
-+    test(`a slow phone stops in the right place for ${address}`, async ({ page }) => {
-+      let arrive;
-+      const late = new Promise(done => { arrive = done; });
-+      await comeLate(page, [[/\.css$/, 500], [/\.js$/, 300], [/\.woff2$/, 1200], [/\.(webp|jpg|png)$/, late]]);
-+      await page.goto(address, { waitUntil: 'commit' });
-+      await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
-+      expect(await behavior(page), 'while it loads it jumps').toBe('auto');
-+      await page.waitForTimeout(1500);
-+      arrive();
-+      await page.waitForLoadState('load');
-+      await page.waitForTimeout(700);
-+      expect(await behavior(page), 'then links glide again').toBe('smooth');
-+      expect(await offBy(page), 'pixels away from the right place').toBeLessThan(13);
-+    });
-+  }
-+  test.describe('and scrolled by hand', () => {
-+    test.use({ isMobile: false, hasTouch: false });   // on a phone WebKit's test browser has no wheel
-+    test('whoever has moved on is left alone', async ({ page }) => {
-+      let arrive;
-+      const late = new Promise(done => { arrive = done; });
-+      await comeLate(page, [[/\.(webp|jpg|png)$/, late]]);
-+      await page.goto('/#visit', { waitUntil: 'commit' });
-+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
-+      await standsStill(page);
-+      await page.mouse.move(200, 400);
-+      await page.mouse.wheel(0, -1500);
-+      await standsStill(page);
-+      const chosen = await page.evaluate(() => scrollY);
-+      expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
-+      arrive();
-+      await page.waitForLoadState('load');
-+      await standsStill(page);
-+      expect(Math.abs(await page.evaluate(() => scrollY) - chosen), 'pixels moved when the page had loaded').toBeLessThan(80);
-+    });
-+  });
++// WebKit runs the scripts before the style sheets are here. The script waits for them, but never for one that has failed.
++test('a style sheet that fails does not take the order form with it', async ({ page }) => {
++  await page.route(/\/(finale|lakes)\.css$/, route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'not a style sheet' }));
++  await page.goto('/');
++  await expect(page.locator('[data-order-form]')).toBeVisible();
 +});
 +
  // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
  test('the drink guide shows its button on the smallest phones', async ({ page }) => {
    await page.goto('/');
-@@ -85,6 +149,53 @@ test('the drink guide shows its button on the smallest phones', async ({ page })
- 
- test.describe('with the planets moving', () => {
-   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
-+  // How bright the opening is below its words, as a share of the still picture. Black where a planet is missing.
-+  const brightness = async page => {
-+    const seen = await page.screenshot();
-+    const tag = await page.addStyleTag({ content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }' });
-+    const still = await page.screenshot();
-+    await tag.evaluate(style => style.remove());
-+    return page.evaluate(async shots => {
-+      const [drawn, picture] = await Promise.all(shots.map(async shot => {
-+        const image = new Image();
-+        image.src = `data:image/png;base64,${shot}`;
-+        await image.decode();
-+        const { width, height } = image, pen = new OffscreenCanvas(width, height).getContext('2d');
-+        pen.drawImage(image, 0, 0);
-+        return pen.getImageData(0, height * .35, width, height * .55).data.reduce((sum, value, i) => i % 4 < 3 ? sum + value : sum, 0);
-+      }));
-+      return drawn / picture;
-+    }, [seen, still].map(shot => shot.toString('base64')));
-+  };
-+  // WebKit refuses a picture that it is decoding at that moment. The opening stayed black then, on slow phones nearly always.
-+  test('pictures that arrive late still get into the planet', async ({ page }) => {
-+    await comeLate(page, [[/\.(webp|jpg|png)$/, 1200]]);
-+    await page.goto('/');
-+    await expect(page.locator('.hero-visual')).toHaveClass(/has-liquid/, { timeout: 30_000 });
-+    await page.waitForTimeout(300);
-+    expect(await brightness(page)).toBeGreaterThan(.8);
-+  });
-+  test('a picture the browser refuses at first gets into the planet with a later try', async ({ page }) => {
-+    await page.addInitScript(() => {
-+      const { texImage2D, getError } = WebGLRenderingContext.prototype, refused = new Set();
-+      let error = 0;
-+      WebGLRenderingContext.prototype.texImage2D = function (...rest) {
-+        const { currentSrc } = rest.at(-1) || {};
-+        if (!currentSrc || refused.has(currentSrc)) return texImage2D.apply(this, rest);
-+        refused.add(currentSrc);
-+        error = this.INVALID_VALUE;
-+      };
-+      WebGLRenderingContext.prototype.getError = function () {
-+        const first = error || getError.call(this);
-+        error = 0;
-+        return first;
-+      };
-+    });
-+    await page.goto('/');
-+    await expect(page.locator('.hero-visual')).toHaveClass(/has-liquid/, { timeout: 30_000 });
-+    await page.waitForTimeout(300);
-+    expect(await brightness(page)).toBeGreaterThan(.8);
-+  });
-   // The drawing kept the upright picture until the wide one had arrived, and pulled it into an egg.
-   test('a phone turned sideways shows a still planet until the wide picture is there', async ({ page }) => {
-     test.setTimeout(90_000);
-diff --git a/dist/liquid.js b/dist/liquid.js
-index eadfda3..46b6fb0 100644
---- a/dist/liquid.js
-+++ b/dist/liquid.js
-@@ -140,7 +140,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
-       for (const parameter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) {
-         gl.texParameteri(gl.TEXTURE_2D, parameter, gl.LINEAR);
-       }
--      return { texture, uploaded: '' };
-+      return { texture, uploaded: '', tries: 0 };
-     });
-     const names = ['uBefore', 'uAfter', 'uFrom', 'uFade', 'uTimes', 'uCover', 'uAnchor', 'uPointer', 'uScroll', 'uPointerWake', 'uMobile'];
-     state = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]));
-@@ -158,7 +158,10 @@ export function startPlanets({ visual, canvas, images, moving }) {
-       gl.activeTexture(gl.TEXTURE0);
-       gl.bindTexture(gl.TEXTURE_2D, planet.texture);
-       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
--      planet.uploaded = image.currentSrc;
-+      // WebKit refuses a picture that it is decoding at this moment. The page keeps its still one until a later try works.
-+      const refused = gl.getError() === gl.INVALID_VALUE;
-+      planet.uploaded = refused ? '' : image.currentSrc;
-+      if (refused && planet.tries++ < 50) setTimeout(syncImages, 60);
-     });
-     // All three pictures have the same shape.
-     const ready = images.find(image => image.naturalWidth);
 diff --git a/dist/site.js b/dist/site.js
-index b17e095..57475a2 100644
+index 57475a2..1e1f9df 100644
 --- a/dist/site.js
 +++ b/dist/site.js
-@@ -500,6 +500,14 @@ addEventListener('popstate', () => jumpPast());
- for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
- if (location.hash) watchJump();
- 
+@@ -1,6 +1,23 @@
+ import {createStory} from './story.js';
+ import {alone, calm} from './voyage.js';
+ const root = document.documentElement;
++
 +// Opened at one of its parts, as in /#visit, the page still grows while it loads. A glide aims at where the part was at first,
 +// and Safari takes it for a scroll by hand and lets go of the part, up to a screen away. So nothing glides until all is loaded:
 +// then the browser holds the part in its place by itself, until the visitor moves on.
@@ -168,97 +33,67 @@ index b17e095..57475a2 100644
 +  addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
 +}
 +
++// WebKit runs this file as soon as it is here, even before the style sheets, and everything below measures the page.
++// The load event of the page ends the wait for a sheet that has failed before this line.
++const unstyled = [...document.querySelectorAll('link[rel=stylesheet]')].filter(link => !link.sheet);
++if (document.readyState !== 'complete') await Promise.all(unstyled.map(link => new Promise(done => {
++  for (const end of ['load', 'error']) link.addEventListener(end, done, { once: true });
++  addEventListener('load', done, { once: true });
++})));
++
+ const header = document.querySelector('[data-header]');
+ const menu = document.querySelector('.menu-toggle');
+ const hero = document.querySelector('.hero');
+@@ -500,14 +517,6 @@ addEventListener('popstate', () => jumpPast());
+ for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
+ if (location.hash) watchJump();
+ 
+-// Opened at one of its parts, as in /#visit, the page still grows while it loads. A glide aims at where the part was at first,
+-// and Safari takes it for a scroll by hand and lets go of the part, up to a screen away. So nothing glides until all is loaded:
+-// then the browser holds the part in its place by itself, until the visitor moves on.
+-if (location.hash) {
+-  root.style.scrollBehavior = 'auto';
+-  addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
+-}
+-
  // The Tab key never ends up on something the ride is covering.
  let tabKey = false;
  document.addEventListener('keydown', event => {
-@@ -573,12 +581,17 @@ canvas.remove();
- // not on the screen yet wait until the first one is there.
- const workshop = document.implementation.createHTMLDocument('');
- const firstPlanet = frames[0].querySelector('img');
-+// Not with decode(): while WebKit decodes a picture it refuses to hand it to the drawing.
-+const firstIsHere = new Promise(done => {
-+  if (firstPlanet.complete) done();
-+  else for (const end of ['load', 'error']) firstPlanet.addEventListener(end, done, { once: true });
-+});
- for (const key of keys.slice(1)){
-   const layer = workshop.importNode(frames[0], true);
-   const [wide, tall] = [layer.querySelector('img'), layer.querySelector('source')];
-   for (const name of ['src', 'fetchpriority']) wide.removeAttribute(name);
-   tall.removeAttribute('srcset');
--  firstPlanet.decode().catch(() => {}).then(() => {
-+  firstIsHere.then(() => {
-     tall.srcset = './assets/'+key+'-world-mobile.webp';
-     wide.src = './assets/'+key+'-world.webp';
-   });
 diff --git a/tests/clock.mjs b/tests/clock.mjs
-index 589a8f7..5d3ebf8 100644
+index 5d3ebf8..4284a38 100644
 --- a/tests/clock.mjs
 +++ b/tests/clock.mjs
 @@ -20,10 +20,10 @@ export const playUntil = (page, selector, name) => expect.poll(async () => {
  // Slides made in CSS follow the real clock, so they are finished before each picture.
  // It pictures the whole window: one of a larger element would resize the page and restart its drawing.
  export const picture = page => page.screenshot({ animations: 'disabled' });
--export async function play(page, steps) {
-+export async function play(page, steps, pace = 200) {
+-export async function play(page, steps, pace = 200) {
++export async function play(page, steps) {
    const pictures = [];
    for (let step = 0; step < 4 + steps; step++) {
--    await page.clock.fastForward(200);
-+    await page.clock.fastForward(pace);
+-    await page.clock.fastForward(pace);
++    await page.clock.fastForward(200);
      pictures.push(await picture(page));
    }
    return pictures.slice(4);
-@@ -35,17 +35,25 @@ export async function moves(page) {
-   return later.some(picture => !picture.equals(first));
- }
- 
--// How much two pictures differ on average, from 0 to 255. They are made tiny first: that evens out the wobble of the
--// liquid, but not a planet that moved, grew or has the wrong color.
-+// How much the first picture differs from the others on average, from 0 to 255. They are made tiny first, and the others are
-+// averaged: that evens out the wobble of the liquid, but not a planet that moved, grew or has the wrong color.
-+// Made tiny by hand, because every browser shrinks pictures in its own way, and WebKit leaves out most of the pixels.
- export const difference = (page, ...pictures) => page.evaluate(async sources => {
--  const [one, two] = await Promise.all(sources.map(async source => {
-+  const [one, ...others] = await Promise.all(sources.map(async source => {
-     const image = new Image();
-     image.src = `data:image/png;base64,${source}`;
-     await image.decode();
--    const context = new OffscreenCanvas(40, 30).getContext('2d');
--    context.imageSmoothingQuality = 'high';
--    context.drawImage(image, 0, 0, 40, 30);
--    return [...context.getImageData(0, 0, 40, 30).data];
-+    const { width, height } = image;
-+    const context = new OffscreenCanvas(width, height).getContext('2d');
-+    context.drawImage(image, 0, 0);
-+    const { data } = context.getImageData(0, 0, width, height);
-+    const tiny = new Float64Array(40 * 30 * 3);
-+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-+      const place = (Math.floor(y * 30 / height) * 40 + Math.floor(x * 40 / width)) * 3;
-+      for (let color = 0; color < 3; color++) tiny[place + color] += data[(y * width + x) * 4 + color] * 40 * 30 / (width * height);
-+    }
-+    return tiny;
-   }));
--  return one.reduce((sum, value, index) => sum + Math.abs(value - two[index]), 0) / (40 * 30 * 3);
-+  const average = one.map((_, index) => others.reduce((sum, other) => sum + other[index], 0) / others.length);
-+  return one.reduce((sum, value, index) => sum + Math.abs(value - average[index]), 0) / one.length;
- }, pictures.map(picture => picture.toString('base64')));
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index fe0dadd..4cb7c03 100644
+index 4cb7c03..e85301e 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
-@@ -50,13 +50,14 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
+@@ -50,8 +50,14 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
    expect(await page.evaluate(() => document.querySelector('.journey').offsetHeight / innerHeight)).toBeCloseTo(2.55, 1);
    for (const share of [0, .28, .39, .5, .6, .72, 1]) {
      await playSection(page, '#top', share);
--    const [drawn] = await play(page, 1);
-+    // One whole swing of the wine, the slowest movement. A single picture would hang on the moment it is taken.
-+    const drawn = await play(page, 8, 470);
+-    // One whole swing of the wine, the slowest movement. A single picture would hang on the moment it is taken.
+-    const drawn = await play(page, 8, 470);
++    for (let step = 0; step < 4; step++) await page.clock.fastForward(200);
++    await picture(page);
++    // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
++    const drawn = [];
++    for (let moment = 0; moment < 4; moment++) {
++      await page.clock.fastForward(940);
++      drawn.push(await picture(page));
++    }
      const stills = await page.addStyleTag({
        content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
      });
-     const still = await picture(page);
-     await stills.evaluate(tag => tag.remove());
--    expect(await difference(page, drawn, still), `${Math.round(share * 100)}% down the opening`).toBeLessThan(3.3);
-+    expect(await difference(page, still, ...drawn), `${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
-   }
- });
- 
