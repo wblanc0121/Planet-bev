@@ -1,6 +1,19 @@
 @font-face{font-family:Barlow Condensed;src:url("./assets/barlow-800.woff2") format("woff2");font-weight:800;font-display:swap}
 @font-face{font-family:Instrument Serif;src:url("./assets/instrument-italic.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
 @font-face{font-family:DM Sans;src:url("./assets/dm-sans.woff2") format("woff2");font-weight:400 700;font-display:swap}
+/* Stand-ins: fonts already on the phone, sized to fill the same room as ours, so the page does not jump when ours arrive.
+   The first of each pair is for iPhones and computers (Arial, Times New Roman), the second for Android (Roboto, Noto Serif). */
+/* Safari before 17 cannot size these four, which would make its headings jump more. It does not know plain "hyphens" either. */
+@supports (hyphens: none) {
+  @font-face{font-family:Barlow stand-in;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold");font-weight:800;size-adjust:70%;ascent-override:143%;descent-override:29%;line-gap-override:0%;font-display:swap}
+  @font-face{font-family:Barlow stand-in A;src:local("Roboto Bold"),local("Roboto-Bold"),local("Roboto");font-weight:800;size-adjust:76%;ascent-override:132%;descent-override:26%;line-gap-override:0%;font-display:swap}
+}
+@font-face{font-family:Instrument stand-in;src:local("Times New Roman Italic"),local("TimesNewRomanPS-ItalicMT"),local("Liberation Serif Italic");font-style:italic;size-adjust:98%;ascent-override:101%;descent-override:32%;line-gap-override:0%;font-display:swap}
+@font-face{font-family:Instrument stand-in A;src:local("Noto Serif Italic"),local("NotoSerif-Italic");font-style:italic;size-adjust:86%;ascent-override:115%;descent-override:36%;line-gap-override:0%;font-display:swap}
+@font-face{font-family:DM Sans stand-in;src:local("Arial"),local("ArialMT"),local("Liberation Sans");font-weight:400;size-adjust:103%;ascent-override:96%;descent-override:30%;line-gap-override:0%;font-display:swap}
+@font-face{font-family:DM Sans stand-in;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold");font-weight:700;size-adjust:103%;ascent-override:96%;descent-override:30%;line-gap-override:0%;font-display:swap}
+@font-face{font-family:DM Sans stand-in A;src:local("Roboto"),local("Roboto-Regular");font-weight:400;size-adjust:103.5%;ascent-override:96%;descent-override:30%;line-gap-override:0%;font-display:swap}
+@font-face{font-family:DM Sans stand-in A;src:local("Roboto Bold"),local("Roboto-Bold"),local("Roboto");font-weight:700;size-adjust:108%;ascent-override:92%;descent-override:29%;line-gap-override:0%;font-display:swap}
 
 :root {
   color-scheme: dark;
@@ -11,9 +24,9 @@
   --sand: #efe1d0;
   --amber: #f3a96e;
   --gutter: clamp(1.25rem, 5vw, 5.5rem);
-  --display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
-  --script: "Instrument Serif", Georgia, serif;
-  font-family: "DM Sans", system-ui, sans-serif;
+  --display: "Barlow Condensed", "Barlow stand-in", "Barlow stand-in A", "Arial Narrow", Impact, sans-serif;
+  --script: "Instrument Serif", "Instrument stand-in", "Instrument stand-in A", Georgia, serif;
+  font-family: "DM Sans", "DM Sans stand-in", "DM Sans stand-in A", system-ui, sans-serif;
   color: var(--cream);
   background: var(--night);
   scroll-padding-top: 5.5rem;

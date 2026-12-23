@@ -55,8 +55,9 @@ export const addScene = scene => { scenes.add(scene); };
 // Each calm moment belongs to one step of one scene, with a breath in between.
 // hurry: this scene is about to be seen, so it cannot wait any longer.
 export async function calm(hurry = () => false, still = 350) {
-  const wait = () => performance.now() - Math.max(touched + still, last + 40) < 0 || [...scenes].some(scene => scene.busy);
-  while (!hurry() && wait()) await new Promise(done => setTimeout(done, 40));
+  const breath = () => new Promise(done => setTimeout(done, 16));
+  const wait = () => performance.now() - Math.max(touched + still, last + 16) < 0 || [...scenes].some(scene => scene.busy);
+  do await breath(); while (!hurry() && wait());
   last = performance.now();
 }
 
@@ -67,6 +68,16 @@ export async function alone(work) {
   pause(true);
   addEventListener('scroll', free, { once: true, passive: true });
   try { return await work(); } finally { removeEventListener('scroll', free); free(); }
+}
+
+// WebKit, the engine of every iPhone browser, refuses a picture that it is decoding at that moment, also for the page
+// itself, and the scene would stay black there. So a refused picture is handed over again a little later. Only WebKit is
+// asked, because the question holds up the page.
+const picky = /AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)/.test(navigator.userAgent);
+export function refused(gl) {
+  let answer = false;
+  if (picky) for (let error = gl.getError(); error && error !== gl.CONTEXT_LOST_WEBGL; error = gl.getError()) answer ||= error === gl.INVALID_VALUE;
+  return answer;
 }
 
 // Loads something heavy once its section comes close.

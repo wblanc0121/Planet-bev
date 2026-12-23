@@ -1,4 +1,4 @@
-import { clamp, createLoop } from './voyage.js';
+import { clamp, createLoop, refused } from './voyage.js';
 
 // Living whiskey on the still picture of the store map. The still, a dry copy and one strip of data come from
 // the same 3D scene, so every wave lies flat on the board and mirrors the lights above the bar.
@@ -141,7 +141,15 @@ export async function createWater(board, level, calm, near) {
     const images = await Promise.all(files(name).map(picture));
     if (gl.isContextLost()) return false;
     textures.forEach(texture => gl.deleteTexture(texture));
-    textures = images.map(upload);
+    textures = [];
+    for (const [unit, image] of images.entries()) {
+      textures[unit] = upload(image, unit);
+      for (let tries = 0; refused(gl) && tries < 50; tries++) {
+        await new Promise(done => setTimeout(done, 60));
+        gl.deleteTexture(textures[unit]);
+        textures[unit] = upload(image, unit);
+      }
+    }
     const view = views[name];
     gl.uniformMatrix3fv(uniforms.uMap, false, view.map);
     gl.uniform3fv(uniforms.uCam, view.cam);

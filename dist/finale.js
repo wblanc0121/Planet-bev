@@ -22,7 +22,11 @@ export function createFinale() {
       console.warn('The shop stays lit without its light show.', error);
     }
   }
-  whenNear(section, () => { ahead = true; start(); }, '3800px');
+  whenNear(section, () => {
+    document.documentElement.classList.add('near-end');
+    ahead = true;
+    start();
+  }, '3800px');
   whenNear(section, () => arrive(), '1600px');
 
   return {

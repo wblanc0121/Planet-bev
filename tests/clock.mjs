@@ -20,10 +20,10 @@ export const playUntil = (page, selector, name) => expect.poll(async () => {
 // Slides made in CSS follow the real clock, so they are finished before each picture.
 // It pictures the whole window: one of a larger element would resize the page and restart its drawing.
 export const picture = page => page.screenshot({ animations: 'disabled' });
-export async function play(page, steps) {
+export async function play(page, steps, pace = 200) {
   const pictures = [];
   for (let step = 0; step < 4 + steps; step++) {
-    await page.clock.fastForward(200);
+    await page.clock.fastForward(pace);
     pictures.push(await picture(page));
   }
   return pictures.slice(4);
@@ -35,17 +35,25 @@ export async function moves(page) {
   return later.some(picture => !picture.equals(first));
 }
 
-// How much two pictures differ on average, from 0 to 255. They are made tiny first: that evens out the wobble of the
-// liquid, but not a planet that moved, grew or has the wrong color.
+// How much the first picture differs from the others on average, from 0 to 255. They are made tiny first, and the others are
+// averaged: that evens out the wobble of the liquid, but not a planet that moved, grew or has the wrong color.
+// Made tiny by hand, because every browser shrinks pictures in its own way, and WebKit leaves out most of the pixels.
 export const difference = (page, ...pictures) => page.evaluate(async sources => {
-  const [one, two] = await Promise.all(sources.map(async source => {
+  const [one, ...others] = await Promise.all(sources.map(async source => {
     const image = new Image();
     image.src = `data:image/png;base64,${source}`;
     await image.decode();
-    const context = new OffscreenCanvas(40, 30).getContext('2d');
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, 40, 30);
-    return [...context.getImageData(0, 0, 40, 30).data];
+    const { width, height } = image;
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    const tiny = new Float64Array(40 * 30 * 3);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const place = (Math.floor(y * 30 / height) * 40 + Math.floor(x * 40 / width)) * 3;
+      for (let color = 0; color < 3; color++) tiny[place + color] += data[(y * width + x) * 4 + color] * 40 * 30 / (width * height);
+    }
+    return tiny;
   }));
-  return one.reduce((sum, value, index) => sum + Math.abs(value - two[index]), 0) / (40 * 30 * 3);
+  const average = one.map((_, index) => others.reduce((sum, other) => sum + other[index], 0) / others.length);
+  return one.reduce((sum, value, index) => sum + Math.abs(value - average[index]), 0) / one.length;
 }, pictures.map(picture => picture.toString('base64')));

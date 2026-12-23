@@ -1,7 +1,7 @@
 // The sliding bar: a drink comes down the rails, stops in the ring, and leaves past the visitor.
 // The finished pictures are the source. With a drink at rest the drawing equals their sum.
 // 1 unit is 10 cm. Page coordinates start at the vanishing point, y runs down, 1 is the foot of a standing drink.
-import { clamp, ease, createLoop } from './voyage.js';
+import { clamp, createLoop, ease, refused } from './voyage.js';
 
 // Where each picture lies and which frames it holds. The camera itself (6.2 away, 1.6 up, .25 aside) also stands as plain
 // numbers in the shader below and in cooler.css.
@@ -377,7 +377,13 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
   async function fill(name, gently) {
     const images = await load(name), slot = { glass: 3, can: 7 }[name] ?? 0;
     if (!slot && name !== plates()) return;
-    due.push(...images.map((image, i) => () => texture(slot + i, image)), () => {
+    due.push(...images.map((image, i) => {
+      let tries = 0;
+      return function hand() {
+        texture(slot + i, image);
+        if (refused(gl) && tries++ < 50) due.unshift(hand);
+      };
+    }), () => {
       if (slot) drinks.find(drink => drink.name === name).here = true;
       else shape = name;
     });

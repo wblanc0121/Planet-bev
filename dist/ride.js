@@ -347,12 +347,16 @@ export async function startRide({ canvas, stage, pause, alone }) {
     // Without a size, somebody has taken the ride out of the page in the meantime.
     if (!fly) return true;
     let cost = 0;
+    // From this cost on only the cheapest level is left, whatever the other frames take. So a slow device draws no more of them.
+    const enough = 14 * COSTS[level] / COSTS.at(-2);
     for (trip of [.35, .6]) {
+      if (cost >= enough) continue;
       render(0);
       await drawn();
       let spent = 0;
       // One frame at a time, so the page can move in between.
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 2 && spent < 2 * enough; i++) {
+        await pause();
         const start = performance.now();
         render(0);
         await drawn();
@@ -360,6 +364,7 @@ export async function startRide({ canvas, stage, pause, alone }) {
       }
       cost = Math.max(cost, spent / 2);
     }
+    await pause();
     const full = cost / COSTS[level];
     // If the middle of the glass is black, this device cannot draw it.
     const middle = new Uint8Array(16 * 16 * 4);

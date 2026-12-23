@@ -1,6 +1,6 @@
 // Draws the shop at night with its lights on or off. The finished picture is the source: every light only
 // takes its own share of the brightness away, so with all of them on the drawing equals the picture.
-import { clamp, between, createLoop } from './voyage.js';
+import { between, clamp, createLoop, refused } from './voyage.js';
 
 // The two pictures: their edges in widths of the shop (roof line at 0), and how the planet sits in them.
 const FRAMES = {
@@ -130,7 +130,7 @@ export async function startLights(section, photo, calm, near) {
 
   let at = {}, drawn = '', ready = false, on = false;
   let shown = SHOW, goal = SHOW, life = 0, clock = 0, before = 0;
-  let steady = true, slow = 0;
+  let steady = true, slow = 0, tries = 0;
 
   function compile(type, source) {
     const shader = gl.createShader(type);
@@ -188,6 +188,12 @@ export async function startLights(section, photo, calm, near) {
     if (drawn !== photo.currentSrc) {
       drawn = photo.currentSrc;
       dress(photo);
+      if (refused(gl) && tries++ < 50) {
+        drawn = '';
+        hide();
+        setTimeout(fit, 60);
+        return;
+      }
     }
     const { edges, planet } = FRAMES[drawn.includes('tall') ? 'tall' : 'wide'];
     // The canvas has the same box as the picture, so both land on the same pixels in every browser.
@@ -258,6 +264,10 @@ export async function startLights(section, photo, calm, near) {
   await calm();
   if (gl.isContextLost()) return null;
   spread();
+  for (let again = 0; refused(gl) && again < 50; again++) {
+    await new Promise(done => setTimeout(done, 60));
+    spread();
+  }
   photo.closest('picture').after(canvas);
   const loop = createLoop(canvas, draw);
   photo.addEventListener('load', fit);

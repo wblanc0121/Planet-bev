@@ -143,7 +143,7 @@ test('the amber opens right on the glass in the picture', async ({ page }) => {
     await page.setViewportSize({ width, height });
     await rideTo(page, .84);
     // The picture loads only when it comes near.
-    await page.locator('[data-stage] img').evaluate(image => image.decode());
+    await expect.poll(() => page.locator('[data-stage] img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     await play(page, 0);
     const bare = await page.addStyleTag({ content: '.ride-stage { opacity: 0 } .order-layout { visibility: hidden }' });
     const shot = await picture(page);

@@ -18,7 +18,8 @@
 .has-lights .arrival-shop canvas { visibility: visible; }
 .arrival::before, .arrival::after, main ~ .site-footer::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
 .arrival::before { background: linear-gradient(var(--above), #0b080700 calc(var(--nav) + 4rem)), linear-gradient(0deg, #0b0807, #0b080700 3.5rem); }
-.arrival::after, main ~ .site-footer::after { background: url("./assets/finale-grain.webp") 0 0 / 7rem; }
+/* The grain travels once the end of the page comes near, see finale.js. */
+.near-end :is(.arrival, main ~ .site-footer)::after { background: url("./assets/finale-grain.webp") 0 0 / 7rem; }
 .arrival::after { -webkit-mask: linear-gradient(transparent, #000 12rem); mask: linear-gradient(transparent, #000 12rem); }
 
 .arrival-sky p {

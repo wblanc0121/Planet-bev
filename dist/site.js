@@ -500,6 +500,14 @@ addEventListener('popstate', () => jumpPast());
 for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
 if (location.hash) watchJump();
 
+// Opened at one of its parts, as in /#visit, the page still grows while it loads. A glide aims at where the part was at first,
+// and Safari takes it for a scroll by hand and lets go of the part, up to a screen away. So nothing glides until all is loaded:
+// then the browser holds the part in its place by itself, until the visitor moves on.
+if (location.hash) {
+  root.style.scrollBehavior = 'auto';
+  addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
+}
+
 // The Tab key never ends up on something the ride is covering.
 let tabKey = false;
 document.addEventListener('keydown', event => {
@@ -573,12 +581,17 @@ canvas.remove();
 // not on the screen yet wait until the first one is there.
 const workshop = document.implementation.createHTMLDocument('');
 const firstPlanet = frames[0].querySelector('img');
+// Not with decode(): while WebKit decodes a picture it refuses to hand it to the drawing.
+const firstIsHere = new Promise(done => {
+  if (firstPlanet.complete) done();
+  else for (const end of ['load', 'error']) firstPlanet.addEventListener(end, done, { once: true });
+});
 for (const key of keys.slice(1)){
   const layer = workshop.importNode(frames[0], true);
   const [wide, tall] = [layer.querySelector('img'), layer.querySelector('source')];
   for (const name of ['src', 'fetchpriority']) wide.removeAttribute(name);
   tall.removeAttribute('srcset');
-  firstPlanet.decode().catch(() => {}).then(() => {
+  firstIsHere.then(() => {
     tall.srcset = './assets/'+key+'-world-mobile.webp';
     wide.src = './assets/'+key+'-world.webp';
   });

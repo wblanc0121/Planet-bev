@@ -259,8 +259,8 @@ export function createCooler() {
     if (held) load();
   });
   addEventListener('scroll', () => ready(250), { once: true, passive: true });
-  if (document.readyState === 'complete') ready(4000);
-  else addEventListener('load', () => ready(4000), { once: true });
+  if (document.readyState === 'complete') ready(2500);
+  else addEventListener('load', () => ready(2500), { once: true });
   addScene({
     get busy() { return !!bar?.busy; },
     pause(on) { paused = on; run(); },
