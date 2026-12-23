@@ -21,30 +21,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [links, pictures, walk phone, walk sideways, walk tablet, both phone, both computer, lag 1, lag 2, lag 3, dive quick, dive slow]
+        part: [black tablet, black phone, home tests]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The version that is filmed
-        run: mkdir "$RUNNER_TEMP/new" && git archive 06b4171 dist | tar -x -C "$RUNNER_TEMP/new"
+      - name: The version of today, and the same with the cooler lights
+        run: |
+          for one in now fixed; do mkdir "$RUNNER_TEMP/$one"; git archive 06b4171 | tar -x -C "$RUNNER_TEMP/$one"; done
+          cd "$RUNNER_TEMP/fixed" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/lights.patch"
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
       - name: Measure
         working-directory: tests
-        env:
-          NEW: ${{ runner.temp }}/new/dist
         run: |
           t=../.github/iphone-trial
           case "${{ matrix.part }}" in
-            links) timeout 500 node $t/whomoves.mjs webkit 12 "06b4171=$NEW"; timeout 500 node $t/anchors.mjs webkit 12 "06b4171=$NEW"; timeout 100 node $t/failcss.mjs "$NEW" webkit;;
-            pictures) timeout 900 node $t/uploads.mjs webkit 10 "06b4171=$NEW";;
-            "walk phone") timeout 900 node $t/walk.mjs webkit "$NEW" 390x664;;
-            "walk sideways") timeout 900 node $t/walk.mjs webkit "$NEW" 844x390;;
-            "walk tablet") timeout 900 node $t/walk.mjs webkit "$NEW" 820x1180;;
-            "both phone") timeout 1000 node $t/both.mjs webkit "$NEW" 390x664 230;;
-            "both computer") timeout 1000 node $t/both.mjs webkit "$NEW" 1280x800 300;;
-            lag*) timeout 300 node $t/lag.mjs webkit 500,1500 "06b4171=$NEW";;
-            dive*) for size in 390x664 1280x800; do timeout 200 node $t/dive.mjs webkit "$NEW" $size $(echo "${{ matrix.part }}" | cut -d" " -f2) 2>&1 | sed 's/^ *//'; done;;
+            "black tablet") timeout 300 node $t/black.mjs webkit 820x1180 "06b4171=$RUNNER_TEMP/now/dist" "fixed=$RUNNER_TEMP/fixed/dist";;
+            "black phone") timeout 300 node $t/black.mjs webkit 390x664 "06b4171=$RUNNER_TEMP/now/dist" "fixed=$RUNNER_TEMP/fixed/dist";;
+            "home tests")
+              ln -s "$PWD/node_modules" "$RUNNER_TEMP/fixed/tests/node_modules"; ln -s "$PWD/node_modules" "$RUNNER_TEMP/fixed/checks/node_modules"; cd "$RUNNER_TEMP/fixed/tests"
+              sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
+              npx playwright test --forbid-only --config ../checks/iphone-home.config.mjs --reporter=list 2>&1 | tee "$RUNNER_TEMP/log" | tail -5
+              echo "::notice title=home tests::$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" | grep -E "[0-9]+ (passed|failed|flaky)|Error:|coolers go on|^ +[0-9]+\)" | cut -c1-220 | head -30 | sed ':a;N;$!ba;s/\n/%0A/g')";;
           esac

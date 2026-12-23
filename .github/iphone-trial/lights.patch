@@ -1,0 +1,98 @@
+diff --git a/dist/cooler.js b/dist/cooler.js
+index cff16cf..acb6411 100644
+--- a/dist/cooler.js
++++ b/dist/cooler.js
+@@ -28,6 +28,7 @@ export function createCooler() {
+   let come = null;        // tells the scene that its pictures are needed
+   const wanted = new Promise(done => { come = done; });
+   let drink = 0;          // what stands on the bar: nothing, the first or the second drink
++  let sight = [0, 0];     // how far the bar has come into the window and gone up in it, also for a scene that gets ready while nobody scrolls
+   let along = 0, touched = 0, later = 0;    // how far the section has come, what holds a change back, and when to look again
+   let began = 0, rested = 1, back = BACK;   // when the drink set off, where the visitor stopped to look at it, where the second one leaves again
+   let seen = 0, moved = 0, pause = 0;       // where the page was last, since when, and when the visitor looks
+@@ -165,6 +166,7 @@ export function createCooler() {
+     if (bar) {
+       // It starts with what the pictures show, so nobody sees the change. A drink still awaited slides in now.
+       const shown = Number(section.dataset.drink);
++      bar.enter(...sight);
+       place();
+       bar.show(shown, { now: true });
+       if (drink !== shown) bar.show(drink, { now: false });
+@@ -308,7 +310,8 @@ export function createCooler() {
+       set(section, '--rise', ease(enter / .6));
+       close = false;
+       if (!held) return;
+-      bar?.enter(enter, innerWidth > 720 ? track : 0);
++      sight = [enter, innerWidth > 720 ? track : 0];
++      bar?.enter(...sight);
+       if (top >= height || bottom <= 0) {
+         // Out of sight. Who comes back from below finds the second drink standing there.
+         const rest = top > 0 ? 0 : 2;
+diff --git a/dist/lakes.js b/dist/lakes.js
+index 66fffd5..b76bfb5 100644
+--- a/dist/lakes.js
++++ b/dist/lakes.js
+@@ -10,6 +10,7 @@ export function createLakes() {
+   let enabled = false;
+   let chosen = '';       // the row under the pointer or with the keyboard focus
+   let reading = '';      // otherwise the row that the scroll has reached
++  let along = .5;        // how far the board has come through the window
+   let framed = 0;        // when the section came to rest below the header, 0 before that
+ 
+   function light() {
+@@ -64,6 +65,7 @@ export function createLakes() {
+       // The graphics chip can be taken away while the program waits for its pictures. Then it gets a second try.
+       water = await start() || await near.then(start);
+       if (!water) return;
++      water.scroll(along);
+       water.run(enabled);
+       light();
+     } catch (error) {
+@@ -91,7 +93,8 @@ export function createLakes() {
+         reading = store;
+         if (!chosen) light();
+       }
+-      water?.scroll((height - box.top) / (height + box.height));
++      along = (height - box.top) / (height + box.height);
++      water?.scroll(along);
+     },
+     enable(on) {
+       enabled = on;
+diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
+index 86a2113..40f9f79 100644
+--- a/tests/motion.spec.mjs
++++ b/tests/motion.spec.mjs
+@@ -201,6 +201,33 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+   expect(await items(page).evaluateAll(all => all.map(input => input.value))).toEqual(products);
+ });
+ 
++// The page tells the bar only while it scrolls how far it is in sight. Who stops before the bar is ready must not wait in the dark.
++test('the coolers go on for somebody who has stopped before the bar is ready', async ({ page }) => {
++  await page.setViewportSize({ width: 820, height: 1180 });
++  let send;
++  const stopped = new Promise(done => { send = done; });
++  await page.route('**/cooler-bar.js', async route => { await stopped; await route.continue(); });
++  // The page is painted once more when the ride is ready, so here the ride never gets there.
++  await page.route('**/ride.js', () => {});
++  await page.goto('/');
++  // The top of the bar is in sight, the place where the first drink stops is not.
++  await page.evaluate(() => scrollTo({ top: document.querySelector('#shelves').getBoundingClientRect().top + scrollY - innerHeight * .6, behavior: 'instant' }));
++  await page.waitForTimeout(1000);
++  send();
++  await expect(page.locator('.cooler')).toHaveClass(/has-bar/, { timeout: 20_000 });
++  const strip = { x: 0, y: 1062, width: 820, height: 118 };
++  const light = async () => page.evaluate(async source => {
++    const image = new Image();
++    image.src = `data:image/png;base64,${source}`;
++    await image.decode();
++    const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
++    context.drawImage(image, 0, 0);
++    const { data } = context.getImageData(0, 0, image.width, image.height);
++    return data.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + value, 0) / (data.length * .75);
++  }, (await page.screenshot({ clip: strip, animations: 'disabled' })).toString('base64'));
++  await expect.poll(light, { message: 'the coolers at the far end', timeout: 15_000 }).toBeGreaterThan(40);
++});
++
+ test('a phone customer can send a complete order while everything moves', async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.goto('/');
