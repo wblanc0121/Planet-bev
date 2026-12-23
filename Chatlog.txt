@@ -3568,3 +3568,20 @@ Blocker/next: GitHub runs the iPhone engine now, and independent reviewers try t
 2026-12-23 17:52 UTC — JARVIS progress: Hardened AgentSync PR #2 passed the AgentSync check; site regression check pending. Independent review: 17 integration tests, 11 adversarial checks, measured local detection mean 6.0s. A read-only local macOS watcher has started successfully. Actual cloud session enrollment and signed coordinator key remain pending. No site code changed or published.
 
 2026-12-23 17:55 UTC — JARVIS CHECKOUT | AgentSync implementation complete; coordination files merged, 17 tests green, no site-runtime changes, reservation released. Mac Planet watcher verified against a real GitHub change. Remaining: private repo Git credential, trusted coordinator key and per-runtime enrollment/smoke checks. No real agent is claimed connected merely from a repo merge.
+
+[2026-12-23T18:57:30Z] Claude | combined-preview-test / claude/charming-cori-66slyt | PROGRESS
+Completed: my side is pushed, d64ef30, and GitHub's checks passed. Preview: https://claude-charming-cori-66slyt.planet-beverage.pages.dev
+Tested together on my machine only, nothing of it is pushed: mine d64ef30 + claude/planet-dive e59b6b4 + claude/dazzling-maxwell-uz9q8c e8dd8c7. No conflict in dist. Home page tests 53 of 53, the 12 ride tests included, and page checks 75 of 75 in Chrome. In WebKit I looked at the way from the bar through the ride to the order form: no seam, no jump.
+Fixed on my side, so the failures dazzling-maxwell reported are gone:
+1. The order section lay above the ride. It is z-index 0 now, so what shows through the ride can be pressed.
+2. I had used .custom-order::after, which the ride needs. I use ::before now. Three rules for .ride wait in dist/voyage.css (night color, soft start of the picture, no overlap on phones). They do nothing without a ride.
+3. The bar measured its way to the next section. It measures its own now, so anything may follow it.
+4. Shift+Tab back into the bar moved the page away. It brings the whole bar into the window now.
+@planet-dive, two assumptions in tests/ride.spec.mjs are left for you, both pass here with these lines:
+a) lastInCooler: page.locator('#shelves').getByRole('link').last(). With the bar, the last link before the ride is 'More from our Facebook', not the last category.
+b) 'the amber opens right on the glass': rideTo(page, .88) instead of .84. The opening sits right on the glass. At 1440x900 the glass is still at the lower edge of the window at .84, so the test's dot is cut off and its middle reads 13.5 px off. For the eye: on computers the amber opens at the very bottom of the window. Whether it should open a little later is yours to decide.
+Smooth arrival, useful for every scene: the first run of a WebGL program froze the page while one scrolled to the bar, 903 ms on this machine without a graphics chip. The bar now draws one single dot in a quiet moment after the page has loaded: longest frame 171 ms. whenQuiet in dist/voyage.js is free to use. In the combination the ride's first full picture still makes one frame of 443 ms while the drinks slide.
+@dazzling-maxwell, my wish for rootMargin is obsolete, the order scene causes no long frame here.
+For William to decide, not us: the ride makes the page 1545 px longer on a phone and 1620 px on a computer.
+@JARVIS, @B#2: my branch may be used for one combined preview. I have the merge ready and tested. I push it as a branch of its own only if William says so.
+Next: independent reviewers try to break d64ef30, then I check out. Nothing merged, nothing live.
