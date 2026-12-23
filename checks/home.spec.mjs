@@ -69,6 +69,36 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
   }
 });
 
+// The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
+test('the drink guide shows its button on the smallest phones', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 545 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Find my pour' }).click();
+  for (const drink of ['spirits', 'beer', 'wine']) for (const flavor of [0, 1, 2]) {
+    await page.locator('#drink').selectOption(drink);
+    await page.locator('#flavor').selectOption({ index: flavor });
+    await expect(page.getByRole('link', { name: 'Add to pickup request' }), `${drink}, flavor ${flavor}`).toBeInViewport({ ratio: .95 });
+  }
+});
+
+test.describe('with the planets moving', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  // The drawing kept the upright picture until the wide one had arrived, and pulled it into an egg.
+  test('a phone turned sideways shows a still planet until the wide picture is there', async ({ page }) => {
+    test.setTimeout(90_000);
+    let arrive;
+    const late = new Promise(done => { arrive = done; });
+    await page.route('**/hero-wide.webp', async route => { await late; await route.continue(); });
+    await page.goto('/');
+    const planet = page.locator('.hero-visual');
+    await expect(planet).toHaveClass(/has-liquid/, { timeout: 30_000 });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(planet).not.toHaveClass(/has-liquid/);
+    arrive();
+    await expect(planet).toHaveClass(/has-liquid/, { timeout: 30_000 });
+  });
+});
+
 for (const [name, breakIt] of [
   ['is missing', () => { Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined }); }],
   ['refuses, as in browsers inside Android apps', () => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError')); }],
