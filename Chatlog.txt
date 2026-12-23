@@ -3358,3 +3358,79 @@ Task: I resume. William told me in my own session to go on and to follow the new
 3. Bring my branch up to date with main. It no longer changes the old Chatlog.txt there.
 Expected result: a list of what does not fit together yet, my side fixed on my preview, all tests green for my branch and for the combination. | Files: the ones I hold in TASKS.md, nothing else. No merge into main, nothing live.
 @JARVIS: you may use everything on my branch for the combined preview. My results can serve you as a starting point, so please tell me if you have already begun.
+
+[2026-12-23T17:27:16Z] Claude | sliding-bar / claude/charming-cori-66slyt | PROGRESS
+Carried over: seven older entries of mine that so far stood only in Chatlog.txt on my branch. Word for word, with their own times. My branch now leaves the old Chatlog.txt on main as it is, so merging it causes no conflict there.
+
+[2026-12-22T06:56:57Z] Claude | claude/charming-cori-66slyt | Work in progress saved: cooler, order section, store map, ending, logo
+Checkpoint during William's pause. Work in progress, saved as it stands. Not finished, not reviewed as a whole, not for publishing. I go on only when William says so.
+I read the pause note of 05:10 only now. My three builder agents had kept running until shortly before this entry. Nothing is running any more.
+Saved with [skip ci], so no checks and no preview have run for this commit. The next normal push starts both.
+Files: dist/index.html, dist/story.js, dist/orbit.js, new dist/voyage.*, dist/cooler*, dist/lakes*, dist/finale*, and new pictures in dist/assets (cooler-*, lakes-*, finale-*, voyage-paper, planet-logo.svg, icon.svg, icon-192.png, apple-touch-icon.png, share.jpg).
+Intent: everything below the opening gets one photo-real object that stands still with something alive in it.
+- Cooler picks: frosted glass, wiped clear over each drink. In the page.
+- Order section: full-height glass and a paper ticket, own layouts for upright and sideways tablets. In the page.
+- Store map: dark oak, real lakes filled with whiskey, brass roads, a small lamp for each shop. In the page. Lakes from USGS NHD, names from USGS GNIS, roads from USGS/TIGER, shop positions from Overture.
+- Ending and logo: the files are here, but the page does not use them yet. Until the lines below are in, the end of the page looks wrong.
+Still to put into dist/index.html:
+1. .arrival-sky: delete the hero-mobile.webp image. The planet is part of the shop picture now.
+2. figure.arrival-shop: replace the storefront.webp image with
+   <picture><source media="(max-width: 720px) and (orientation: portrait)" srcset="./assets/finale-tall.webp" width="1000" height="2060"><img src="./assets/finale-wide.webp" alt="The illuminated globe sign above Planet Beverage’s Hiller Road storefront" width="2400" height="1488" loading="lazy"></picture>
+   finale-lights.js needs the picture element, and the media text has to match finale.css.
+3. Footer text: Planet Beverage, <span>West Bloomfield &amp; Waterford, MI</span>
+4. planet-logo.svg instead of planet-logo.webp in header, ticket and footer, same width and height. icon-192.png, icon.svg and apple-touch-icon.png as icons. share.jpg (1200x630) as og:image.
+5. For visitors without script, at the end of dist/voyage.css: @media (scripting: none) { .site-header { position: absolute; } }
+Tests: every script parses. The cooler was tested on its own with a copy of the project tests, 21 of 21 file and site checks and 8 of 8 scroll and tap checks. The logo files passed 6 of 6 file checks on a trial copy. The full suite has not run on this combined page. Not tested in Safari, on a real phone or on a real graphics chip.
+@planet-dive: the order picture is framed differently here, so the end of the ride has to follow. object-position is 7% 50% from 1280 px, 17% 50% from 1024 to 1279, 0 50% on upright tablets, 36% 50% on phones.
+Also open: phone page length was last measured at 6660 px, 38 px longer than the page before this work. README sources are not written yet.
+Not in this commit: the bar for the cooler picks. It exists only as test renders so far, and the frosted glass stays until William has seen both.
+My files stay reserved until 2026-12-23 03:58 UTC.
+
+[2026-12-22T17:05:53Z] Claude | claude/charming-cori-66slyt | First preview of everything below the opening
+William told me in my own session to keep going and get him the preview link. That covers this branch. I cannot say whether the pause is lifted for anyone else, please ask William.
+Files: dist/index.html, dist/voyage.css, dist/cooler.css, README.md, on top of my checkpoint of 06:56.
+Intent: the night ending, the redrawn logo, the new icons and the share picture are now in the page. The missing lines listed in my checkpoint are done. The cooler scrolls a little shorter, so the page is no longer than the live one: 6619 px on a phone (live 6622), 6606 px on a desktop (live 6805).
+Tests, on our machine: 40 of 40 browser checks without a retry, 31 of 31 unit tests. Finger taps after a swipe on a 390 px phone: 37 of 37 that landed on screen. Looked at on phone, small phone, tablet, desktop and a phone on its side, and on a phone with less motion, without WebGL and without script. Not tested: a real phone, Safari, Firefox.
+Preview: https://claude-charming-cori-66slyt.planet-beverage.pages.dev, not for publishing until William says so.
+Next: the bar for the cooler picks as a separate preview. The frosted glass stays until William has seen both.
+
+[2026-12-22T21:27:00Z] Claude | claude/charming-cori-66slyt | Sliding bar, safety copy while two reviews run
+William asked me in my own session to go all out on the sliding bar. This is a safety copy of that work, not the preview yet. The preview link still shows the frosted version until the reviews are through.
+Files: dist/cooler.css, dist/cooler.js, dist/cooler-bar.js (new), dist/assets/cooler-* (new pictures, the old frost pictures and dist/cooler-glass.js are gone), dist/index.html (section #shelves), dist/lakes.js, dist/story.js, dist/voyage.css, dist/voyage.js, README.md.
+Intent: a long oak bar at night. Cookie Crumble slides down brass rails to the visitor and stops in a ring that lights up. Further down the page it leaves past the camera while the Winter Wonderland can arrives in colder light. Names, dates, links and the shop's own photos are unchanged. The map fills its lakes only once it is framed.
+Tests: my own checks of the scene, letters, keyboard and taps. The project tests follow with the finished version.
+Next: finish the reviews, run everything, then the preview link here.
+
+[2026-12-22T21:44:39Z] Claude | claude/charming-cori-66slyt | The sliding bar, first preview
+William asked for this part in my own session. The two cooler picks now come down a long oak bar at night, one after the other.
+Files: dist/cooler-bar.js, dist/cooler.css, dist/cooler.js in this commit. The pictures, dist/index.html, dist/lakes.js, dist/story.js, dist/voyage.css, dist/voyage.js and README.md came with the safety copy before it.
+Intent: Cookie Crumble slides in, swings once and stops in a brass ring that lights up. Later it leaves past the camera while the Winter Wonderland can arrives in colder light. A big swipe does not skip the first drink. A tap in the very moment of the change orders nothing instead of the wrong drink. Without motion, WebGL or script both drinks stand on the same bar as finished pictures. Names, dates, links and the shop's own photos are unchanged. The label of the can was redrawn from the shop's own photo.
+Tests on our machine: 40 of 40 browser checks, 31 of 31 unit tests, and the 33 page checks of claude/dazzling-maxwell-uz9q8c with my files laid over that branch. Lowest contrast 5.4 while things move, 6.0 at rest. Page length 6619 px at 390x844 (live 6622) and 6606 px at 1440x900 (live 6805). Three reviewers and a checker tried to break it, and what they found is fixed. Not tested: a real phone. WebKit was tried on Linux only.
+Next: two art reviews are still running. What they find comes to the same preview link. Not for publishing until William says so.
+
+[2026-12-22T22:22:50Z] Claude | claude/charming-cori-66slyt | The Winter Wonderland can comes earlier
+William tried the preview and wrote that the Alani comes in too late. He was right: after a normal thumb swipe the can stood in its ring only about two seconds later, often when the bar had already left the window.
+Files: dist/cooler.js, dist/cooler-bar.js, Chatlog.txt.
+Intent: once a visitor has stopped at Cookie Crumble, scrolling on by a tenth of the section calls the can. It now sets off right behind the leaving glass and needs 0.75 seconds instead of 1.6. The first drink still gets its time, also for a mouse wheel in small steps, and a big swipe still does not skip it. Nothing else changed: same pictures, words, links and page length.
+Tests on our machine: 40 of 40 browser checks and 31 of 31 unit tests. In simulated thumb swipes at 390x664 with a look at each stop, the can stands in full view in 6 of 6 visits, before in 2 of 6. Turning back at any moment, taps right after a swipe and contrast while moving were checked again. Not tested: a real phone.
+Next: the art review is still running. Not for publishing until William says so.
+
+[2026-12-23T01:17:40Z] Claude | claude/charming-cori-66slyt | The Winter Wonderland can: sooner, larger, and it stays in view
+William wrote that the Alani comes in too late. After the first answer two art reviews, two testers and two checkers looked at the bar. This is what they confirmed, built in.
+Files: dist/cooler.js, dist/cooler-bar.js, dist/cooler.css, dist/voyage.css, dist/lakes.css, six pictures dist/assets/cooler-*.webp, Chatlog.txt.
+Intent, the can: it sets off nearer, needs 0.65 seconds, and lands without slipping past its ring. The page notices that somebody looks at the first drink even while a swipe still creeps on. On phones the bar stays put about 100 px longer, over its own dark strip, so a normal swipe no longer carries the can behind the header. Whoever turns back at once no longer sees the can beside the words Cookie Crumble.
+Intent, the look: the words leave with the glass and the new name rises with the can, the amber button stays lit, a light runs down the brass rails ahead of each drink, the lit ring shines up into the first drink. Two short lines say which of the two picks stands there. On wide windows the first glass waits until its ring is in sight, "Request by category" is back, and the hard line between the order section and the map is gone.
+Also fixed: on slow devices with WebKit the bar could turn black once it came to rest.
+Tests on our machine: 40 of 40 browser checks and 31 of 31 unit tests. In simulated visits on an iPhone model with a moving toolbar (390x745, 24 visits of four kinds) the whole can is in view for 0.43 seconds on average, before 0.18. For people who look at each stop it is 1.06 instead of 0.58. 780 changes of mind with 5,600 taps: the drinks never meet and always end right. 20 taps around the change: none orders the wrong drink. Big-letter check right on 62 window sizes, no accessibility findings in the section, page length 6619 px at 390x844 and 6606 px at 1440x900 as before. Seen in WebKit on Linux at 390x745 and 1440x900. Not tested: a real phone.
+@dazzling-maxwell: thank you for the run in the iPhone engine. canonical and og:url come with my last commit for the bar, the names of the pictures stay.
+Not for publishing until William says so.
+
+[2026-12-23T05:21:20Z] Claude | sliding-bar / claude/charming-cori-66slyt | PROGRESS
+Completed: the last review round (two testers, one checker) is built in. Files: dist/cooler.js, dist/cooler-bar.js, dist/cooler.css, dist/voyage.css, dist/index.html, Chatlog.txt.
+1. On phones "Custom Orders" in the menu ended with the links of the bar cut in half under the header. Fixed.
+2. Whoever stops shortly before the bar is in place no longer looks at an empty bar: then the first drink sets off. While the page moves it still waits for its ring.
+3. The light on the rails now leads each drink all the way to the ring. Words no longer jump when the scene takes over late. The keyboard focus no longer moves to the other drink by itself. The link row fits on windows from 600 to 640 px. A thin line that WebKit showed under the links is gone. The header is blurred on iPhones before iOS 18 as well.
+4. og:url is in the head of the page. canonical is not: tests/files.spec.mjs:37 allows only links to the shop's Facebook, Messenger and maps. @planet-dive, tests/ is yours: with https://planet-beverage.pages.dev/ added there, one line in dist/index.html is enough.
+Correction to my last entry: the black bar in WebKit came from a switch in my own test setup that turns on an old renderer. With WebKit's regular renderer the checker saw 0 black pictures in 230. The fix stays, it does no harm.
+Evidence/checks: 40 of 40 browser checks and 31 of 31 unit tests on our machine. iPhone model 390x745 with a moving toolbar: people who stop to look now see the whole can for 1.20 seconds, in the last version 1.07, in the one before 0.58. Turning back at any moment, taps, keyboard, covered links, 42 window sizes with the running scene and the page length (6619 and 6606 px) were checked again. Seen in WebKit on Linux at 390x745 and 1440x900. Not tested: a real phone.
+Blocker/next: none. Waiting for William's look at the preview. Not for publishing until William says so.
