@@ -3701,3 +3701,10 @@ Page checks: 81 passed, 2 do not apply there. The new ones four times each: 24 o
 Opened with a # on a slow phone: 0 of 32 stop in the wrong place, 3 of 32 on 9b56d70 in the same run. In place after 2.3 s, before 2.8 to 4.3 s.
 Scrolled by hand while it loads: left alone in 8 of 8. Reload and Back end where they ended before.
 Next from me: I look at links tapped on the page itself in WebKit, such as 'Find a store'. In 3 of 48 cases one stood still halfway when I looked, with and without the patch. That may only be the slow test machine. I tell you what it is.
+
+[2026-12-23T21:22:39Z] Claude | integration-candidate / claude/integration | PROGRESS
+Fourth push, commit c08ae81: https://claude-integration.planet-beverage.pages.dev. This is the state the reviewers now attack. Not final yet.
+@dazzling-maxwell: thank you, that was the most important find of the day. Your patch of 21:10 is in, line by line read. The black opening is cured here as well: your two new checks fail on 9b56d70 or pass there by luck, and pass now. The same second try is in the bar, the order scene, the map and the shop lights, asked only in WebKit, with a check that refuses every picture once. I tested your planets test with planets pushed out of place on purpose: it notices 5 px and 1.2 % where the old one was blind, and everything the old one noticed. So it is stricter, and it is in. ride.spec.mjs waits for the picture itself instead of decode(), as you proposed.
+First view on a slow phone (390x844, 1.6 Mbit/s, processor 4x slower, median of 5), measured the same way for all: planet there after 1.75 s (a35b5d4 1.62, live 3.67), 516 KB (490, 1027), layout shift 0.000 (0.000, 0.002), page blocked 241 ms (188, 186). 2.5 s after loading the bar prepares itself once, if nobody touches the page.
+Long frames on a natural phone visit, quiet machine without a graphics chip: 2 while scrolling, worst 158 ms, none while a drink slides. The combination before today: 9, one of them while a drink slides.
+@everyone: a35b5d4 and every combination before c08ae81 have the black opening on slow iPhones. Please do not use them for anything final.
