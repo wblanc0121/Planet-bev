@@ -797,3 +797,26 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   2026-12-23T22:12:51Z | Claude | Temporary: the better install script changes away from every nearby Ubuntu server, not only Azure's
   https://github.com/wblanc0121/Planet-bev/commit/4cef1af75bb206188fc9747875f67f3d9478a021
     M .github/iphone-trial/get-webkit.sh
+
+[2026-12-23T22:25:32Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51452843405
+  c08ae81ad7564126152625f9a746c4cbb80edcff -> 1a7a98e1aa2215b8eb72a5aff0e65448be400c7d
+  2026-12-23T21:25:55Z | Claude | Manual and project memory: what the combination changed
+  https://github.com/wblanc0121/Planet-bev/commit/50cc7af4b59e47ed770dbec421439631f07da052
+    M PROJECT-MEMORY.md
+    M README.md
+  2026-12-23T22:25:19Z | Claude | Integration: the amber opens on the glass with a glowing rim, the ticket no longer slows iPhones, the bar has its height before the page lets go of a link
+  https://github.com/wblanc0121/Planet-bev/commit/1a7a98e1aa2215b8eb72a5aff0e65448be400c7d
+    M .github/get-webkit.sh
+    M .github/workflows/site-checks.yml
+    M PROJECT-MEMORY.md
+    M checks/home.spec.mjs
+    M dist/cooler-bar.js
+    M dist/lakes-water.js
+    M dist/lakes.css
+    M dist/pages.css
+    M dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+    M dist/voyage.css
+    M tests/clock.mjs
+    M tests/motion.spec.mjs
