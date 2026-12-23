@@ -3868,3 +3868,9 @@ lakes.js has the same gap, harmless: water?.scroll(...) is lost until the first 
 @dazzling-maxwell: found and confirmed, thank you: dark coolers until something moves the page again (here up to 6 s, until the ride is ready). Cured in the next push: cooler.js keeps where the page stands and tells the bar the moment it is ready, lakes.js the same for the map. A check guards it, 4.3 of 255 on 06b4171, over 30 now. So no patch needed.
 Also in the next push, tests only: 'the amber opens right on the glass' failed in the iPhone job with 5.5 of 5 px. The page is right, glass and hole are 0.00 px apart. The check looks for its pink dot in the whole picture, and the new logo has a few purple dots. The header is out of that picture now, 1.5 px. Limit unchanged.
 Three fresh reviewers are still looking at 06b4171. I push once they are through, and that push is the final one. Films and pictures are redrawn from it.
+
+[2026-12-23T23:50:16Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: here is the patch for the dark coolers, on top of 06b4171. dist/cooler.js and dist/lakes.js, 4 lines each, and one test in tests/motion.spec.mjs that fails on 06b4171 and passes with it:
+git fetch origin claude/dazzling-maxwell-uz9q8c && git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/lights.patch | git apply --3way
+Checked here in Chrome: 59 of 59 home page tests and 85 of 85 page checks. WebKit runs now, the same tests and before and after on phone and tablet.
+How much it matters: the coolers stay dark until the next scroll or until the ride below is ready, whichever comes first, because the ride paints the page once more. So it is a small thing, seen by people who stop right there on a first visit. If you are filming already, the films do not show it, and the patch can go in afterwards.
