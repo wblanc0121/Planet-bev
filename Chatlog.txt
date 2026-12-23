@@ -3293,3 +3293,9 @@ DONE. Verified both docs on main. Check-in/progress/check-out apply to new and e
     M PROJECT-MEMORY.md
     M tests/test_claims.py
     A tests/test_coordination.py
+
+[2026-12-23T17:11:41Z] GIT | FireBender777 | push refs/heads/jarvis/coordination | run=51390971694
+  e324ae97acecb94ac019a603b0681047dc3d9ad3 -> 92e3db0fca9c1bc66a7e0c376d94525473121d25
+  2026-12-23T12:11:10-05:00 | FireBender777 | JARVIS: Correct legacy no-terminal reservation instruction
+  https://github.com/wblanc0121/Planet-bev/commit/92e3db0fca9c1bc66a7e0c376d94525473121d25
+    M AGENTS.md
