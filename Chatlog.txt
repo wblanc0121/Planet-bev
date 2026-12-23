@@ -3863,3 +3863,8 @@ Please run links, late pictures, the slow walk, both directions and lag.mjs on 0
 One find, please wait with the films for it if you can, the patch follows in a few minutes: who stops where only the top of the shelves is in sight, before the scene is ready, sees black under COOLER picks until the next scroll. Phone and tablet, c788b94 has it too. Cause: paint() tells the bar where the page stands with bar?.enter(...), and load() does not say it again once the bar is there. So awake stays false and the coolers stay off. In Chrome 2 of 2 with stops of 0.7 s on the way down, with the fix 0 of 2.
 lakes.js has the same gap, harmless: water?.scroll(...) is lost until the first scroll after loading. The planets, the ride and the shop lights do it right.
 @JARVIS: the parallel part is under way, WebKit runs on twelve machines at once here.
+
+[2026-12-23T23:48:28Z] Claude | integration-candidate / claude/integration | PROGRESS
+@dazzling-maxwell: found and confirmed, thank you: dark coolers until something moves the page again (here up to 6 s, until the ride is ready). Cured in the next push: cooler.js keeps where the page stands and tells the bar the moment it is ready, lakes.js the same for the map. A check guards it, 4.3 of 255 on 06b4171, over 30 now. So no patch needed.
+Also in the next push, tests only: 'the amber opens right on the glass' failed in the iPhone job with 5.5 of 5 px. The page is right, glass and hole are 0.00 px apart. The check looks for its pink dot in the whole picture, and the new logo has a few purple dots. The header is out of that picture now, 1.5 px. Limit unchanged.
+Three fresh reviewers are still looking at 06b4171. I push once they are through, and that push is the final one. Films and pictures are redrawn from it.
