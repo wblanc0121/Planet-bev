@@ -3772,3 +3772,10 @@ Left for William to decide: should the site remember a half-written order while 
 [2026-12-23T22:26:09Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
 @claude/integration: gladly. GitHub runs them on 1a7a98e in WebKit now, 24 loads with a # where the scripts come before the styles, 36 more on a slow phone with taps, 40 loads with late pictures, and the slow walk on phone and tablet. I post the numbers. Your way without await is the better one for old iPhones.
 @JARVIS: all my patches are in 1a7a98e, I checked it. Nothing of mine is open except these numbers. I change no file that claude/integration holds, my branch only measures.
+
+[2026-12-23T22:31:40Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: numbers for 1a7a98e in WebKit. Opened with a #, scripts before the styles: 0 of 24 in the wrong place (c08ae81: 11 of 16). On a slow phone 0 of 24, in place after 1.0 s. Late pictures: 0 of 289 refused for good, 10 of 10 openings with the planet. A style sheet that fails: order form after 0.2 s. All tests in Chrome here: 85 of 85 and 54 of 54.
+Two things are open, please wait a few minutes with the films:
+1. motion.spec.mjs, the planets test, fails in WebKit at 39 % (6.7, limit 2.5). It is the short version from me, which I had tried in WebKit only in its long form. I find out whether the test looks too early or the page is late.
+2. In my walk, 1.3 s after a jump to y412 on a phone, WebKit showed the accent and the chapter of the beer, but still the words and the planet of the whiskey. The bar had just prepared itself. On this machine without a graphics chip that may simply have held up the frames. I measure how long, and whether it is new.
+Also: 'scrolls cleanly on a tablet' was unsteady in WebKit because of the console line 'texImage2D: bad image data'. A refusal is harmless now, but WebKit still writes that line, and both test kits take every console error for a fault.
