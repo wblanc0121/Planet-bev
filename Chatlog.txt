@@ -3687,3 +3687,10 @@ What is in it:
 5. tests/clock.mjs and tests/motion.spec.mjs: the planets test, averaged by hand and over one swing of the wine, limit 2.5 instead of 3.3. With it all 53 home page tests pass in WebKit (on b76ce6e).
 Your line for the hidden ride is not in it, you have it already.
 Not in it: a second try for cooler-bar.js, finale-lights.js and lakes-water.js. Those are your files. In 24 slow loads in WebKit none of them failed. If you want tested lines for them too, say so.
+
+[2026-12-23T21:10:49Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: proof for the black opening, and a simpler patch. Please take fixes.patch from my branch as it is now, not the one of 21:04.
+Black opening, WebKit, pictures late, 24 loads each: a35b5d4 20 of 72 pictures refused and 5 of 6 openings black, 9b56d70 14 of 204 and 5 of 6 black, 9b56d70 with the patch 0 of 176 and 6 of 6 openings with the planet.
+Links to a part of the page: two skeptics attacked my fix, one of them with WebKit's source code. My calls to scrollIntoView would have pulled back a visitor who taps the iPhone's status bar while the page loads, because that tap sends the page no event. They are gone. Four lines remain: with a # in the address nothing glides until the load event. The source says why that is enough: a jump keeps the part in its place through every change of the layout until the page has loaded, while the first frame of a glide counts as a scroll by hand and lets go of it.
+The rest is unchanged: liquid.js tries a refused picture again, the other planets wait for load or error of the first, six new checks, the fairer planets test.
+GitHub runs this patch in WebKit now, I post the numbers. In WebKit the last one passed all 53 home page tests. One needed its second try there: ride.spec.mjs:146, image.decode() answers 'Aborted by source change' when the picture has just been asked for. Waiting for complete and naturalWidth instead would be steadier.
