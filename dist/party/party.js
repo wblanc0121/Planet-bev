@@ -81,17 +81,34 @@ function render() {
   email.href = email.dataset.long ? subject : full;
 }
 
+// The older way to copy. A browser inside another app may lack the newer way, or refuse it.
+// If this fails too, the list stays on the page, selected, to be copied by hand.
+function oldCopy() {
+  const before = document.activeElement;
+  preview.value = message;
+  preview.hidden = false;
+  preview.select();
+  preview.setSelectionRange(0, message.length);   // iPhones select only this way
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch {}
+  preview.hidden = copied;
+  if (copied) before?.focus();
+  return copied;
+}
+
 // Start the copy inside the tap itself: iPhones refuse the clipboard and new tabs after a wait.
 function copy(done, failed) {
-  const current = revision;
-  const written = navigator.clipboard ? navigator.clipboard.writeText(message) : Promise.reject();
-  written.then(() => current === revision && (status.textContent = done), () => {
-    if (current !== revision) return;
-    status.textContent = failed;
-    preview.value = message;
-    preview.hidden = false;
-    preview.select();
-  });
+  const current = ++revision;
+  const say = copied => {
+    status.textContent = copied ? done : failed;
+    preview.hidden = copied;
+    (copied ? status : preview).scrollIntoView({ block: 'nearest' });
+  };
+  // A refusal comes after the tap, when a link has already used it up. Browsers inside Android apps, the likely
+  // ones to refuse, do not know "permissions", so there the older way goes first.
+  if (!(navigator.clipboard && navigator.permissions) && oldCopy()) return say(true);
+  if (!navigator.clipboard) return say(false);
+  navigator.clipboard.writeText(message).then(() => current === revision && say(true), () => current === revision && say(oldCopy()));
 }
 
 form.addEventListener('input', render);
@@ -118,8 +135,9 @@ const untouched = [...form.elements].every(field => field.options
   : field.type === 'radio' ? field.checked === field.defaultChecked : field.value === field.defaultValue);
 if (!cameBack && untouched && [...form.elements.pickup.options].some(option => option.value === wanted)) form.elements.pickup.value = wanted;
 
+// Build the first list before showing the planner: a browser that cannot build it keeps the contact links.
+render();
 form.hidden = ticket.hidden = false;
 document.querySelector('[data-fallback]')?.remove();
-render();
 // After Back, browsers put the earlier answers in the form later, and without saying so.
 window.addEventListener('pageshow', () => { if (answers() !== shown) render(); });

@@ -16,8 +16,26 @@ test('the amounts follow the rules printed on the page', async ({ page }) => {
   for (const bad of [{ guests: 0, hours: 3 }, { guests: 1001, hours: 3 }, { guests: 2.5, hours: 3 }, { guests: 20, hours: 0 }, { guests: 20, hours: 9 }, { guests: '', hours: 3 }]) {
     expect(await plan(page, bad), JSON.stringify(bad)).toBeNull();
   }
-  // The split is printed too, so the page and the sums cannot drift apart.
-  const mixes = await page.evaluate(async () => (await import('/party/plan.js')).mixes);
+  // The rules, the limits and the split are printed too, so the page and the sums cannot drift apart.
+  const { crowds, mixes, sizes } = await page.evaluate(async () => { const { crowds, mixes, sizes } = await import('/party/plan.js'); return { crowds, mixes, sizes }; });
+  const half = n => n % 1 === .5 ? `${Math.floor(n) || ''}½` : String(n);
+  const rules = await page.locator('.how').textContent();
+  for (const rule of [
+    `easygoing is ${half(crowds.easy.first)} in the first hour and ${half(crowds.easy.after)} in each hour after.`,
+    `Steady is ${half(crowds.steady.first)}, then ${half(crowds.steady.after)}.`,
+    `Lively is ${half(crowds.lively.first)}, then ${half(crowds.lively.after)}.`,
+    `about ${sizes.glassesPerBottle} glasses of wine or ${sizes.mixedPerBottle} mixed drinks`,
+    `cases of ${sizes.perCase}, plus six-packs when ${sizes.sixPacksUpTo} or fewer are left over`,
+    `Allow ${sizes.icePerGuest} lb of ice per guest who drinks and about ${sizes.mixerOz} oz of mixer per mixed drink`,
+  ]) expect(rules).toContain(rule);
+  for (const [name, other] of [['guests', { hours: 1 }], ['hours', { guests: 1 }]]) {
+    const [min, max] = await page.locator(`[name=${name}]`).evaluate(field => [Number(field.min), Number(field.max)]);
+    await page.locator(`[name=${name}]`).fill('0');   // the message names the limits too
+    await expect(page.getByRole('status')).toContainText(`${min} to ${max} ${name}`);
+    for (const [value, fits] of [[min - 1, false], [min, true], [max, true], [max + 1, false]]) {
+      expect(Boolean(await plan(page, { ...other, [name]: value })), `${value} ${name}`).toBe(fits);
+    }
+  }
   const printed = await page.locator('[data-split]').textContent();
   for (const [name, { beer, wine, spirits }] of Object.entries(mixes)) {
     const choice = await page.locator(`.chips label:has([value=${name}])`).textContent();
@@ -139,11 +157,31 @@ test('the list can be copied, and shows itself when the phone refuses to copy', 
   await page.getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByRole('status')).toHaveText('Copied.');
   await expectCopied(page, 'Preferred pickup');
-  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')); });
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')); document.execCommand = () => false; });
   await page.getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByLabel('Your list')).toBeVisible();
   await expect(page.getByLabel('Your list')).toHaveValue(/Preferred pickup/);
+  await expect(page.getByRole('status')).toHaveText('Select and copy the list below.');   // and no longer "Copied."
 });
+
+// Browsers inside other apps: some lack the newer clipboard, some refuse it. The older way has to step in, inside the tap.
+const keep = () => { window.realClipboard = navigator.clipboard; };
+for (const [name, button, breakIt] of [
+  ['is missing', 'Use Messenger', () => { Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined }); }],
+  ['only refuses once Messenger has opened, as in Android apps', 'Use Messenger', () => { delete Navigator.prototype.permissions; navigator.clipboard.writeText = () => new Promise(() => {}); }],
+  ['refuses at once', 'Copy', () => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError')); }],
+]) {
+  test(`"${button}" still copies the list when the newer clipboard ${name}`, async ({ page, context }) => {
+    await allowClipboard(context);
+    await page.addInitScript(keep);
+    await page.addInitScript(breakIt);
+    await page.goto('/party/');
+    await page.getByRole('link', { name: button }).or(page.getByRole('button', { name: button })).click();
+    await expect(page.getByRole('status')).toContainText('Copied.');
+    await expect(page.getByLabel('Your list')).toBeHidden();
+    expect(await page.evaluate(() => Clipboard.prototype.readText.call(window.realClipboard))).toContain('3 cases of beer');
+  });
+}
 
 test('a very long note is still sent in full', async ({ page }) => {
   await page.goto('/party/');
@@ -173,6 +211,13 @@ plain('if the planner script does not arrive, the shop can still be reached', as
   await page.route('**/party/party.js', route => route.abort());
   await page.goto('/party/');
   await expect(page.getByRole('link', { name: 'Email the shop' })).toBeVisible({ timeout: 8000 });
+});
+
+plain('a browser that cannot build the list keeps the links to the shop', async ({ page }) => {
+  await page.addInitScript(() => { delete Element.prototype.replaceChildren; });
+  await page.goto('/party/');
+  await expect(page.getByRole('link', { name: 'Email the shop' })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('link', { name: 'Email this list' })).toBeHidden();
 });
 
 test.describe('without JavaScript', () => {

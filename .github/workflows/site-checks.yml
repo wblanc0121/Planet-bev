@@ -70,8 +70,9 @@ jobs:
       - name: Install the iPhone browser engine
         id: install_iphone
         if: ${{ !cancelled() && steps.install_pages.outcome == 'success' }}
+        timeout-minutes: 14   # leaves the rest of this job its time
         working-directory: checks
-        run: npx playwright install --with-deps webkit
+        run: bash ../.github/get-webkit.sh
       - name: The same pages as an iPhone shows them
         id: iphone
         if: ${{ !cancelled() && steps.install_iphone.outcome == 'success' }}
@@ -94,7 +95,13 @@ jobs:
           IPHONE: ${{ steps.iphone.outcome }}
           PICTURES: ${{ steps.pictures.outcome }}
         run: |
-          line() { if [ "$2" = success ]; then echo "- ✅ $1"; else echo "- ❌ $1"; fi; }
+          line() {
+            case "$2" in
+              success) echo "- ✅ $1" ;;
+              skipped) echo "- ❌ $1: not done, because an earlier step failed. That says nothing about the site: run the checks again." ;;
+              *) echo "- ❌ $1" ;;
+            esac
+          }
           {
             echo "## Is this version safe to publish?"
             line "No clash with files another AI has reserved" "$RESERVATIONS"
@@ -125,99 +132,62 @@ jobs:
           path: checks/results
           if-no-files-found: ignore
 
-  # One-time trial: the home page in WebKit, the engine iPhones use. It cannot fail the run. Remove after one run.
-  home_on_iphone:
+  # The home page's own tests in the iPhone engine. This only reports: it does not hold up or stop a publish.
+  iphone_home:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the browser tests and the iPhone browser engine
+        working-directory: tests
+        run: npm ci && bash ../.github/get-webkit.sh
+      - name: The home page as the iPhone browser engine shows it
+        id: home
+        continue-on-error: true
+        working-directory: tests
+        run: |
+          # This engine has no permission named clipboard-write: a tap may copy without asking.
+          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
+          npx playwright test --forbid-only --config ../checks/iphone-home.config.mjs
+      - name: Summary
+        env:
+          HOME_PAGE: ${{ steps.home.outcome }}
+        run: |
+          {
+            echo "## The home page in the iPhone browser engine"
+            if [ "$HOME_PAGE" = success ]; then echo "- ✅ All its tests pass there too"
+            else echo "- ⚠️ Some of its tests fail there. The list is on this page. This does not stop a publish."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # One-time: the other two home pages under my security policy, in the iPhone engine. It cannot fail the run. Remove after one run.
+  policy_trial:
     if: github.ref == 'refs/heads/claude/dazzling-maxwell-uz9q8c'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        branch: [live, claude/charming-cori-66slyt, claude/planet-dive]
+        branch: [claude/charming-cori-66slyt, claude/planet-dive]
     steps:
+      - uses: actions/checkout@v7
+        with:
+          path: mine
       - uses: actions/checkout@v7
         with:
           ref: ${{ matrix.branch }}
           path: other
-      - uses: actions/checkout@v7
-        with:
-          path: mine
+      - name: Lay my files over the other branch
+        run: for name in 404.html pages.css robots.txt sitemap.xml _headers _redirects stores party privacy; do cp -r "mine/dist/$name" other/dist/; done
       - name: Install
-        run: |
-          (cd other/tests && npm ci && npx playwright install --with-deps webkit)
-          (cd mine/checks && npm ci && npx playwright install --with-deps webkit)
-      - name: The home page's own tests in WebKit
-        continue-on-error: true
-        working-directory: other/tests
-        run: |
-          # Same tests and settings, other engine. WebKit knows no permission for writing to the clipboard.
-          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
-          cat > webkit.config.mjs <<'EOF'
-          import base from './playwright.config.mjs';
-          const { channel, launchOptions, ...use } = base.use;
-          export default { ...base, reporter: [['list'], ['json', { outputFile: 'results/webkit.json' }]], use: { ...use, browserName: 'webkit' } };
-          EOF
-          npx playwright test --config webkit.config.mjs
-      - name: Report the home page's own tests
-        if: ${{ always() }}
-        env:
-          WHAT: ${{ matrix.branch }} in WebKit
-          REPORT: other/tests/results/webkit.json
-        run: |
-          node --input-type=commonjs - <<'EOF'
-          const fs = require('node:fs');
-          const report = JSON.parse(fs.readFileSync(process.env.REPORT, 'utf8'));
-          const rows = [];
-          const walk = (suite, trail) => {
-            for (const spec of suite.specs || []) for (const test of spec.tests || []) {
-              if (test.status === 'expected' || test.status === 'skipped') continue;
-              const last = test.results[test.results.length - 1] || {};
-              const error = ((last.error && last.error.message) || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').slice(0, 7).join(' / ').slice(0, 700);
-              rows.push(test.status + ' | ' + trail.concat(spec.title).join(' > ') + ' | ' + error);
-            }
-            for (const child of suite.suites || []) walk(child, trail.concat(child.title));
-          };
-          for (const suite of report.suites) walk(suite, [suite.title]);
-          const enc = text => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
-          const s = report.stats;
-          console.log('::notice title=' + process.env.WHAT + ' - ' + s.expected + ' passed - ' + s.unexpected + ' failed - ' + s.flaky + ' flaky - ' + s.skipped + ' skipped::' + enc(rows.slice(0, 10).join('\n') || 'nothing failed'));
-          for (let i = 10; i < rows.length && i < 80; i += 10) console.log('::notice title=' + process.env.WHAT + ' - more from ' + i + '::' + enc(rows.slice(i, i + 10).join('\n')));
-          EOF
-      - name: The home page under my security policy in WebKit
+        working-directory: mine/checks
+        run: npm ci && bash ../.github/get-webkit.sh
+      - name: That home page under my policy, and all page checks, in the iPhone engine
         continue-on-error: true
         working-directory: mine/checks
         env:
           BROWSER: webkit
-          PLAYWRIGHT_JSON_OUTPUT_NAME: results/policy.json
-        run: |
-          for name in 404.html pages.css robots.txt sitemap.xml _headers _redirects stores party privacy; do cp -r "../dist/$name" ../../other/dist/; done
-          sed -i '/test.skip(webkit, .the planets/d' pages.spec.mjs
-          SITE_DIR=../../other/dist npx playwright test --reporter=list,json --grep "under the security policy"
-      - name: Report the policy check
-        if: ${{ always() }}
-        env:
-          WHAT: ${{ matrix.branch }} under the policy in WebKit
-          REPORT: mine/checks/results/policy.json
-        run: |
-          node --input-type=commonjs - <<'EOF'
-          const fs = require('node:fs');
-          const report = JSON.parse(fs.readFileSync(process.env.REPORT, 'utf8'));
-          const rows = [];
-          const walk = (suite, trail) => {
-            for (const spec of suite.specs || []) for (const test of spec.tests || []) {
-              if (test.status === 'expected' || test.status === 'skipped') continue;
-              const last = test.results[test.results.length - 1] || {};
-              const error = ((last.error && last.error.message) || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').slice(0, 7).join(' / ').slice(0, 700);
-              rows.push(test.status + ' | ' + trail.concat(spec.title).join(' > ') + ' | ' + error);
-            }
-            for (const child of suite.suites || []) walk(child, trail.concat(child.title));
-          };
-          for (const suite of report.suites) walk(suite, [suite.title]);
-          const enc = text => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
-          const s = report.stats;
-          console.log('::notice title=' + process.env.WHAT + ' - ' + s.expected + ' passed - ' + s.unexpected + ' failed - ' + s.flaky + ' flaky - ' + s.skipped + ' skipped::' + enc(rows.slice(0, 10).join('\n') || 'nothing failed'));
-          for (let i = 10; i < rows.length && i < 80; i += 10) console.log('::notice title=' + process.env.WHAT + ' - more from ' + i + '::' + enc(rows.slice(i, i + 10).join('\n')));
-          EOF
+          SITE_DIR: ../../other/dist
+        run: npx playwright test --reporter=list,github
 
   publish:
     needs: check

@@ -12,6 +12,9 @@ export const mixes = {
   cocktails: { beer: .2, wine: .2, spirits: .6 },
 };
 
+// The numbers printed under "How the amounts are worked out". The checks compare them with that text.
+export const sizes = { perCase: 24, sixPacksUpTo: 12, glassesPerBottle: 5, mixedPerBottle: 16, mixerOz: 5, icePerGuest: 1 };
+
 const whole = (value, min, max) => {
   const n = String(value).trim() ? Number(value) : NaN;
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
@@ -27,18 +30,18 @@ export function plan({ guests, hours, crowd = 'steady', mix = 'balanced' }) {
   const share = mixes[mix] || mixes.balanced;
   const drinks = people * (first + after * (time - 1));
   const beers = up(drinks * share.beer);
-  const loose = beers % 24;                  // what whole cases leave over
+  const loose = beers % sizes.perCase;       // what whole cases leave over
   const mixed = drinks * share.spirits;
   return {
     drinks: up(drinks),
     beer: {
       count: beers,
-      cases: Math.floor(beers / 24) + (loose > 12 ? 1 : 0),
-      sixPacks: loose > 12 ? 0 : up(loose / 6),
+      cases: Math.floor(beers / sizes.perCase) + (loose > sizes.sixPacksUpTo ? 1 : 0),
+      sixPacks: loose > sizes.sixPacksUpTo ? 0 : up(loose / 6),
     },
-    wine: up(drinks * share.wine / 5),       // 750 ml: about 5 glasses of 5 oz
-    spirits: up(mixed / 16),                 // 750 ml: about 16 drinks of 1.5 oz
-    ice: people,                             // pounds
-    mixers: up(mixed * 5 / 33.814),          // liters, at 5 oz a drink
+    wine: up(drinks * share.wine / sizes.glassesPerBottle),   // 750 ml: glasses of 5 oz
+    spirits: up(mixed / sizes.mixedPerBottle),               // 750 ml: drinks of 1.5 oz
+    ice: people * sizes.icePerGuest,                         // pounds
+    mixers: up(mixed * sizes.mixerOz / 33.814),              // liters
   };
 }

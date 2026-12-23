@@ -22,6 +22,7 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}/`,
     viewport: { width: 390, height: 844 },
     screenshot: 'only-on-failure',
+    actionTimeout: 10_000,   // a renamed button fails in 10 seconds, not in 45
     contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: {
