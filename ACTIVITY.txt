@@ -634,3 +634,12 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M tests/ride.spec.mjs
 
 [2026-12-23T20:19:29Z] GIT | wblanc0121 | create branch claude/integration | run=51429138559
+
+[2026-12-23T20:25:37Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51430324846
+  ff7fecde60b59680b8033041c0d2b348c801e397 -> 0c32b59f9e6524f0599fab9cc769740deda9e856
+  2026-12-23T20:25:23Z | Claude | Temporary: measure where links to a part of the page stop in the iPhone browser engine
+  https://github.com/wblanc0121/Planet-bev/commit/0c32b59f9e6524f0599fab9cc769740deda9e856
+    A .github/iphone-trial/anchors.mjs
+    M .github/iphone-trial/planets.mjs
+    M .github/iphone-trial/ride.mjs
+    M .github/workflows/iphone-trial.yml
