@@ -1,18 +1,17 @@
 #!/bin/bash
 # Gets the iPhone browser engine (WebKit) for Playwright. Run it in a folder that has @playwright/test installed.
-# Each part takes half a minute at most, but on GitHub's machines the system packages have hung for eight minutes and
-# then came in 18 seconds on the next try. That says nothing about the site, so each part gets four tries of 2.5 minutes.
-# A note tells which part was slow, and a warning the last thing it said before it hung.
+# Each part takes half a minute. But the Ubuntu server that GitHub's machines use first is at times so slow that the system
+# packages needed more than eight minutes. That says nothing about the site, so a part that is not done after 75 seconds
+# starts again, now with Ubuntu's main server. What has arrived by then is kept. A warning names the last thing it said.
 said=$(mktemp)
+limit=${FIRST:-75}
 get() {
   local code
-  timeout --kill-after=10 "${LIMIT:-150}" npx playwright "$1" webkit > "$said" 2>&1
+  timeout --kill-after=10 "$limit" npx playwright "$1" webkit > "$said" 2>&1
   code=$?
   cat "$said"
   return $code
 }
-# A connection that brings nothing for 20 seconds is dropped and tried again, instead of waiting two minutes each time.
-echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-no-long-waits > /dev/null || true
 for part in install-deps install; do   # its system packages, then the engine itself
   SECONDS=0
   for try in 1 2 3 4; do
@@ -21,6 +20,8 @@ for part in install-deps install; do   # its system packages, then the engine it
     last=$(tr '\r' '\n' < "$said" | grep -v '^[[:space:]]*$' | tail -1 | cut -c1-200)
     echo "::warning::playwright $part webkit stopped after $SECONDS seconds at: ${last:-nothing}. Trying again."
     sudo pkill -x apt-get || true      # one that is still running would keep the package lock
+    sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/* 2> /dev/null || true
+    limit=${LIMIT:-180}
     sleep "${PAUSE:-10}"
   done
   if (( SECONDS > ${SLOW:-60} )); then echo "::notice::playwright $part webkit took $SECONDS seconds."; fi

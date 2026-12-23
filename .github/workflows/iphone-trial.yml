@@ -21,26 +21,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, install1, install2, install3, install4, install5]
+        part: [usual1, usual2, switched1, switched2, switched3, switched4]
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: The newest combined version with the fixes
-        run: |
-          mkdir "$RUNNER_TEMP/cured"; git archive c08ae81 dist tests checks | tar -x -C "$RUNNER_TEMP/cured"
-          cd "$RUNNER_TEMP/cured" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch"
       - name: Install the iPhone browser engine with the better script
         working-directory: tests
         run: |
           npm ci
           start=$SECONDS
-          bash ../.github/iphone-trial/get-webkit.sh
-          echo "::notice title=the better install script::took $((SECONDS - start)) seconds"
-      - name: The new checks, three times each
-        if: matrix.part == 'checks'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/cured/checks
-        env:
-          BROWSER: webkit
-        run: npm ci && npx playwright test home.spec.mjs --repeat-each 3 --grep "style sheet that fails|slow phone stops|moved on|get into the planet|gets into the planet"
+          # "switched" cuts the first try short on purpose, so that the main server has to do it.
+          if [[ "${{ matrix.part }}" = switched* ]]; then export FIRST=6 PAUSE=1; fi
+          bash ../.github/iphone-trial/get-webkit.sh | tee "$RUNNER_TEMP/said.txt"
+          echo "::notice title=${{ matrix.part }}::took $((SECONDS - start)) seconds, servers: $(grep -oE '(Get|Hit):[0-9]+ https?://[^/ ]+' "$RUNNER_TEMP/said.txt" | awk '{print $2}' | sort | uniq -c | tr '\n' ' ')"
