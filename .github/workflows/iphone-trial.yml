@@ -21,21 +21,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [final1, calmer1, live1, final2, calmer2, live2, final3, calmer3]
+        part: [phone, computer]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The final candidate, the same with the calmer start, and the live site
+      - name: The final candidate with the calmer start
         run: |
-          for name in final calmer; do mkdir "$RUNNER_TEMP/$name"; git archive c788b94 dist | tar -x -C "$RUNNER_TEMP/$name"; done
-          (cd "$RUNNER_TEMP/calmer" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/calmer.patch")
-          mkdir "$RUNNER_TEMP/live"; git archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
+          mkdir "$RUNNER_TEMP/new"; git archive c788b94 dist | tar -x -C "$RUNNER_TEMP/new"
+          cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/calmer.patch"
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
-      - name: What the screen shows after the first swipe, on a fresh machine
+      - name: Down and up again, twice, with flings and turns
         working-directory: tests
         run: |
-          part=${{ matrix.part }}; name=${part%[0-9]}
-          timeout 300 node ../.github/iphone-trial/lag.mjs webkit 500,1500,500 "$name=$RUNNER_TEMP/$name/dist"
+          case ${{ matrix.part }} in phone) size=390x664; step=230;; computer) size=1280x800; step=300;; esac
+          timeout 1000 node ../.github/iphone-trial/both.mjs webkit "$RUNNER_TEMP/new/dist" $size $step
