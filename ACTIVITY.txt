@@ -657,3 +657,16 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/98ed4f51f577e9bad249a1e523b41ff0be49b130
     M .github/iphone-trial/anchors.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T20:39:17Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51432948070
+  b76ce6e35545cf9e911374a72895d0609f85f6dd -> 3e1ee8cf6efae3fdb389626a6cf4c01cdef96012
+  2026-12-23T20:39:02Z | Claude | Integration: what independent reviewers and GitHub found, each fixed at its source
+  https://github.com/wblanc0121/Planet-bev/commit/3e1ee8cf6efae3fdb389626a6cf4c01cdef96012
+    M dist/cooler-bar.js
+    M dist/cooler.css
+    M dist/cooler.js
+    M dist/finale-lights.js
+    M dist/lakes-water.js
+    M dist/site.js
+    M dist/voyage.css
+    M tests/ride.spec.mjs
