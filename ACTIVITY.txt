@@ -690,3 +690,11 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M dist/lakes.css
     M dist/site.js
     M dist/voyage.css
+
+[2026-12-23T20:58:35Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51436595276
+  51476a36fc82b6a8aa67beaa01bfb6c5a88b8e2b -> 1dcbbe0983ebd7b59551267f73d5127209a94695
+  2026-12-23T20:58:22Z | Claude | Temporary: late pictures and moving by hand in the iPhone browser engine
+  https://github.com/wblanc0121/Planet-bev/commit/1dcbbe0983ebd7b59551267f73d5127209a94695
+    A .github/iphone-trial/moves.mjs
+    M .github/iphone-trial/uploads.mjs
+    M .github/workflows/iphone-trial.yml
