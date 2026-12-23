@@ -670,3 +670,12 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M dist/site.js
     M dist/voyage.css
     M tests/ride.spec.mjs
+
+[2026-12-23T20:43:45Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51433804476
+  98ed4f51f577e9bad249a1e523b41ff0be49b130 -> 51476a36fc82b6a8aa67beaa01bfb6c5a88b8e2b
+  2026-12-23T20:43:33Z | Claude | Temporary: try the fixes for claude/integration in the iPhone browser engine, and look for the picture that fails to load
+  https://github.com/wblanc0121/Planet-bev/commit/51476a36fc82b6a8aa67beaa01bfb6c5a88b8e2b
+    M .github/iphone-trial/anchors.mjs
+    A .github/iphone-trial/fixes.patch
+    A .github/iphone-trial/uploads.mjs
+    M .github/workflows/iphone-trial.yml
