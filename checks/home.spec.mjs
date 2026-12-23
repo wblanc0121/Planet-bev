@@ -16,7 +16,8 @@ for (const [width, height] of [[390, 844], [820, 1180], [1440, 900], [844, 390]]
     await page.route('**/site.js', async route => { await late; await route.continue(); });
     await page.goto('/', { waitUntil: 'commit' });
     await page.locator('#visit').waitFor({ state: 'attached' });
-    await page.evaluate(async () => { document.body.offsetWidth; await document.fonts.ready; });
+    // Not document.fonts.ready: WebKit keeps that waiting until the page, and so the late script, has loaded.
+    await page.evaluate(() => Promise.all(['800 1em "Barlow Condensed"', 'italic 1em "Instrument Serif"', '1em "DM Sans"'].map(font => document.fonts.load(font))));
     const places = () => page.evaluate(() => Object.fromEntries(['.hero', '#shelves'].map(name => {
       const box = document.querySelector(name).getBoundingClientRect();
       return [name, { top: Math.round(box.top), height: name === '.hero' ? Math.round(box.height) : 0 }];
@@ -49,22 +50,22 @@ for (const [name, words] of [['Email request', 'Send the draft from your mail ap
 test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
   await page.goto('/');
   expect(await page.evaluate(() => [...document.querySelectorAll('input, select, textarea')].filter(field => parseFloat(getComputedStyle(field).fontSize) < 16).map(field => field.name || field.id))).toEqual([]);
-  // Bigger words must still fit their fields, also on the smallest phones.
+  // Bigger words must still fit their fields, with 20px for the arrow, also on the smallest phones.
   for (const width of [320, 344, 360, 390]) {
     await page.setViewportSize({ width, height: 640 });
-    const cut = await page.evaluate(() => {
+    const cut = await page.evaluate(async () => {
       const dialog = document.querySelector('#pair');
       if (!dialog.open) dialog.showModal();
-      return [...dialog.querySelectorAll('select')].filter(select => {
-        const twin = select.cloneNode(true);
-        twin.style.cssText = 'width:auto;position:absolute;visibility:hidden';
-        select.after(twin);
-        const need = twin.getBoundingClientRect().width;
-        twin.remove();
-        return select.getBoundingClientRect().width < need - 1;
-      }).map(select => select.id);
+      await document.fonts.ready;
+      return [...dialog.querySelectorAll('select')].map(select => {
+        const shown = getComputedStyle(select), pen = document.createElement('canvas').getContext('2d');
+        pen.font = `${shown.fontWeight} ${shown.fontSize} ${shown.fontFamily}`;
+        const words = Math.max(...[...select.options].map(option => pen.measureText(option.textContent).width));
+        const room = select.clientWidth - parseFloat(shown.paddingLeft) - parseFloat(shown.paddingRight) - 20;
+        return words > room + 1 ? `${select.id} needs ${Math.ceil(words)}px and has ${Math.floor(room)}px` : '';
+      }).filter(Boolean);
     });
-    expect(cut, `cut off at ${width}px`).toEqual([]);
+    expect(cut, `at ${width}px`).toEqual([]);
   }
 });
 
