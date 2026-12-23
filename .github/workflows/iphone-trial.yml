@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [uploads, tests, checks]
+        part: [links, moves, checks]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,17 +38,14 @@ jobs:
         run: |
           npm ci && bash ../.github/get-webkit.sh
           for name in before after; do ln -s "$PWD/node_modules" "$RUNNER_TEMP/$name/tests/node_modules"; done
-      - name: Pictures into drawings
-        if: matrix.part == 'uploads'
+      - name: Links to a part of the page on a slow phone
+        if: matrix.part == 'links'
         working-directory: tests
-        run: timeout 600 node ../.github/iphone-trial/uploads.mjs webkit 6 "mine=$RUNNER_TEMP/mine/dist" "before=$RUNNER_TEMP/before/dist" "after=$RUNNER_TEMP/after/dist"
-      - name: The home page's tests with the fixes
-        if: matrix.part == 'tests'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/after/tests
-        run: |
-          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
-          npx playwright test --config ../checks/iphone-home.config.mjs
+        run: timeout 900 node ../.github/iphone-trial/anchors.mjs webkit 16 "before=$RUNNER_TEMP/before/dist" "after=$RUNNER_TEMP/after/dist" "after+=$RUNNER_TEMP/after/dist"
+      - name: Moving by hand, reload and Back
+        if: matrix.part == 'moves'
+        working-directory: tests
+        run: timeout 600 node ../.github/iphone-trial/moves.mjs webkit 4 "before=$RUNNER_TEMP/before/dist" "after=$RUNNER_TEMP/after/dist"
       - name: The page checks with the fixes
         if: matrix.part == 'checks'
         continue-on-error: true

@@ -1,24 +1,34 @@
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index d8b54c3..d931f18 100644
+index d8b54c3..9ee5ec2 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
-@@ -69,6 +69,65 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
+@@ -69,6 +69,70 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
    }
  });
  
-+// A page opened at one of its parts still grows while it loads. In WebKit it glided to where the part was at first and stopped
-+// there, up to a screen away. Files come late here, as on a slow phone.
++// Files come late here, as on a slow phone.
 +const comeLate = (page, waits) => page.route('**/*', async route => {
 +  const { pathname } = new URL(route.request().url());
 +  const [, wait = 0] = waits.find(([files]) => files.test(pathname)) || [];
 +  await (wait instanceof Promise ? wait : new Promise(done => setTimeout(done, wait)));
 +  await route.continue();
 +});
++// Waits until the page has not moved for three looks in a row.
++const standsStill = async page => {
++  for (let same = 0, last = NaN; same < 3;) {
++    await page.waitForTimeout(150);
++    const now = await page.evaluate(() => scrollY);
++    same = now === last ? same + 1 : 0;
++    last = now;
++  }
++};
 +const offBy = page => page.evaluate(() => {
 +  const here = scrollY;
 +  document.querySelector(':target').scrollIntoView({ behavior: 'instant' });
 +  return Math.abs(scrollY - here);
 +});
++// A page opened at one of its parts still grows while it loads. In WebKit it glided to where the part was at first and stopped
++// there, up to a screen away.
 +test.describe('opened at one of its parts, with motion on', () => {
 +  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 +  const behavior = page => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
@@ -40,27 +50,22 @@ index d8b54c3..d931f18 100644
 +  }
 +  test.describe('and scrolled by hand', () => {
 +    test.use({ isMobile: false, hasTouch: false });   // on a phone WebKit's test browser has no wheel
-+    test('whoever has moved on is left alone', async ({ page, browserName }) => {
++    test('whoever has moved on is left alone', async ({ page }) => {
 +      let arrive;
 +      const late = new Promise(done => { arrive = done; });
 +      await comeLate(page, [[/\.(webp|jpg|png)$/, late]]);
 +      await page.goto('/#visit', { waitUntil: 'commit' });
 +      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
-+      await page.waitForTimeout(600);
++      await standsStill(page);
 +      await page.mouse.move(200, 400);
 +      await page.mouse.wheel(0, -1500);
-+      await page.waitForTimeout(600);
++      await standsStill(page);
 +      const chosen = await page.evaluate(() => scrollY);
-+      const moved = async () => Math.abs(await page.evaluate(() => scrollY) - chosen);
++      expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
 +      arrive();
 +      await page.waitForLoadState('load');
-+      await page.waitForTimeout(500);
-+      expect(await moved(), 'pixels moved when the page had loaded').toBeLessThan(80);
-+      // Chrome goes back to that place after a reload. WebKit goes to the part again by itself.
-+      if (browserName !== 'chromium') return;
-+      await page.reload();
-+      await page.waitForTimeout(700);
-+      expect(await moved(), 'pixels moved after a reload').toBeLessThan(80);
++      await standsStill(page);
++      expect(Math.abs(await page.evaluate(() => scrollY) - chosen), 'pixels moved when the page had loaded').toBeLessThan(80);
 +    });
 +  });
 +});
@@ -68,7 +73,7 @@ index d8b54c3..d931f18 100644
  // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
  test('the drink guide shows its button on the smallest phones', async ({ page }) => {
    await page.goto('/');
-@@ -85,6 +144,53 @@ test('the drink guide shows its button on the smallest phones', async ({ page })
+@@ -85,6 +149,53 @@ test('the drink guide shows its button on the smallest phones', async ({ page })
  
  test.describe('with the planets moving', () => {
    test.use({ contextOptions: { reducedMotion: 'no-preference' } });
@@ -148,44 +153,25 @@ index eadfda3..46b6fb0 100644
      // All three pictures have the same shape.
      const ready = images.find(image => image.naturalWidth);
 diff --git a/dist/site.js b/dist/site.js
-index b17e095..ce9a801 100644
+index b17e095..57475a2 100644
 --- a/dist/site.js
 +++ b/dist/site.js
-@@ -273,8 +273,8 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
- // A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
- // That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
- const wanted = new URLSearchParams(location.search).get('pickup');
--const cameBack = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
--if (!cameBack && !pickup.selectedIndex && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
-+const arrival = performance.getEntriesByType?.('navigation')[0]?.type;
-+if (arrival !== 'back_forward' && !pickup.selectedIndex && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
- // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
- orderForm.hidden = false;
- for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {
-@@ -500,6 +500,22 @@ addEventListener('popstate', () => jumpPast());
+@@ -500,6 +500,14 @@ addEventListener('popstate', () => jumpPast());
  for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
  if (location.hash) watchJump();
  
-+// Opened at one of its parts, as in /#visit, the page still grows while it loads. Safari glides to where the part was at
-+// first and stops there, up to a screen away. So until it has loaded the page jumps instead of gliding, and it looks again
-+// when the letters and the pictures have their size. Whoever moves by hand is left alone. After Back or a reload the
-+// browser knows the place itself.
-+if (location.hash && (arrival ?? 'navigate') === 'navigate') {
-+  let byHand = false;
-+  const arrive = () => { if (!byHand) document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' }); };
-+  for (const sign of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(sign, () => { byHand = true; }, { once: true, passive: true });
++// Opened at one of its parts, as in /#visit, the page still grows while it loads. A glide aims at where the part was at first,
++// and Safari takes it for a scroll by hand and lets go of the part, up to a screen away. So nothing glides until all is loaded:
++// then the browser holds the part in its place by itself, until the visitor moves on.
++if (location.hash) {
 +  root.style.scrollBehavior = 'auto';
-+  document.fonts.ready.then(arrive);
-+  addEventListener('load', () => {
-+    arrive();
-+    root.style.scrollBehavior = '';
-+  }, { once: true });
++  addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
 +}
 +
  // The Tab key never ends up on something the ride is covering.
  let tabKey = false;
  document.addEventListener('keydown', event => {
-@@ -573,12 +589,17 @@ canvas.remove();
+@@ -573,12 +581,17 @@ canvas.remove();
  // not on the screen yet wait until the first one is there.
  const workshop = document.implementation.createHTMLDocument('');
  const firstPlanet = frames[0].querySelector('img');
