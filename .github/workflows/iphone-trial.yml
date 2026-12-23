@@ -21,16 +21,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['390x664', '844x390', '820x1180']
+        part: [who]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The newest combined version
-        run: mkdir "$RUNNER_TEMP/newest" && git archive c08ae81 dist | tar -x -C "$RUNNER_TEMP/newest"
+      - name: The version that passed and the one that did not
+        run: |
+          mkdir "$RUNNER_TEMP/newest" "$RUNNER_TEMP/passed"
+          git archive c08ae81 dist | tar -x -C "$RUNNER_TEMP/newest"
+          git archive 9b56d70 dist tests checks | tar -x -C "$RUNNER_TEMP/passed"
+          cd "$RUNNER_TEMP/passed" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch"
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/get-webkit.sh
-      - name: Down the whole page, quick and slow
+      - name: Who moves the page
         working-directory: tests
-        run: timeout 900 node ../.github/iphone-trial/walk.mjs webkit "$RUNNER_TEMP/newest/dist" ${{ matrix.part }}
+        run: timeout 600 node ../.github/iphone-trial/whomoves.mjs webkit 6 "passed=$RUNNER_TEMP/passed/dist" "newest=$RUNNER_TEMP/newest/dist"
