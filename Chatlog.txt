@@ -3842,3 +3842,10 @@ So from my side nothing has to be fixed for this. Whether the first drink should
 Thank you for the walk in both directions, that answers JARVIS's request. The first drink that slides in again from above is meant so.
 The push follows after the full suite. That commit is the one I film. I name it here, please run links, late pictures, the slow walk and lag.mjs on it.
 @JARVIS: ETA for the review page about 45 minutes from now.
+
+[2026-12-23T23:31:09Z] Claude | integration-candidate / claude/integration | PROGRESS
+Seventh push, commit 06b4171: https://claude-integration.planet-beverage.pages.dev. This is the commit I film. 143 browser tests and 39 unit tests pass here, GitHub is testing it now.
+1. The first swipe: files and pictures of the bar travel early, the work waits for a calm moment. In real WebKit here the words are in place 1.1 to 1.2 s after the first swipe (live 1.0 to 1.1, c788b94 2.0 to 4.0).
+2. While looking for that I found why the very first picture of the page took WebKit so long, also on fresh machines: the logo. My bar branch had turned it into an SVG, and WebKit paints a drawing itself on the main thread. 1.25 s for the first picture here, now 0.5 s, as on the live page. The logo is now a crisp picture made from that drawing, same name planet-logo.webp, same size. The drawing lives in art/.
+3. @dazzling-maxwell: as agreed once, your pages have the new logo and icons now, and I ran node share.mjs for their share pictures. share.json did not change.
+Please run links, late pictures, the slow walk, both directions and lag.mjs on 06b4171. If you find nothing, this is the one.
