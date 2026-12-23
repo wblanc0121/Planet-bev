@@ -124,7 +124,6 @@
 @media (min-width: 600px) {
   .cooler { --title: max(2.9rem, min(9.2vw, 13svh, 5.6rem)); --title-top: calc(var(--nav) + 2svh); }
   .cooler.is-held { --roomy: 1; --foot: 4.4rem; }
-  .cooler-foot nav::before { content: "Request by category"; content: "Request by category" / ""; align-self: center; margin-right: .35rem; color: var(--sand); font-size: .95rem; }
 
   /* At rest on everything wider the two views stand side by side, each with its own light, and night between them. */
   .cooler:not(.is-held, .is-loose) { --wide: min(50vw, 44rem + var(--gutter)); --small: clamp(.8rem, .036 * var(--wide), 1.05rem); --view: clamp(max(36rem, min(1.1 * var(--wide), 44rem)), min(100svh - var(--nav), 1.85 * var(--wide)), 56rem); }
@@ -133,6 +132,9 @@
   .cooler:not(.is-held, .is-loose) .feature-card + .feature-card { --side: 1.6rem; --hush: .4; }
   .cooler:not(.is-held, .is-loose) .feature-copy p { right: 0; }
   .cooler:not(.is-held, .is-loose) .feature-card + .feature-card .feature-copy p { right: .75rem; }
+}
+@media (min-width: 640px) {
+  .cooler-foot nav::before { content: "Request by category"; content: "Request by category" / ""; align-self: center; margin-right: .35rem; color: var(--sand); font-size: .95rem; }
 }
 /* On an upright tablet the leaving drink passes behind the sentence. The shade there begins without an edge. */
 @media (min-width: 600px) and (max-aspect-ratio: 5/4) { .cooler.is-held { --soft: 3.4rem; } }
@@ -149,10 +151,11 @@
    and the words fit into what is left with it. Both drinks share one place. */
 .cooler.is-held { height: calc(100lvh + 79svh + var(--over, 0rem)); --view: 100svh; }
 /* One swipe on a phone carries the page past the end of that way. There the bar stays put a little longer: the next part
-   already begins to cover the dark strip below the links, and its own empty top lets them shine through. */
+   already begins to cover the dark strip below the links, and its own empty top lets them shine through.
+   A jump to that part goes 1.6rem further, so that the links are behind the header by then. */
 @media (max-width: 720px) {
   .cooler.is-held { --over: calc(100lvh - var(--view) + 1.6rem); margin-bottom: calc(-1 * var(--over)); box-shadow: 0 7rem var(--dark); }
-  .cooler.is-held + .custom-order { z-index: 3; clip-path: inset(2.8rem 0 0); background: linear-gradient(#0b040200 2.8rem, #0b0402 7rem); }
+  .cooler.is-held + .custom-order { scroll-margin-top: -1.6rem; z-index: 3; clip-path: inset(2.8rem 0 0); background: linear-gradient(#0b040200 2.8rem, #0b0402 7rem); }
 }
 @media (max-width: 599.9px) { .cooler.is-held { --foot: 3.05rem; } }
 .is-held .cooler-stage { position: sticky; top: 0; height: 100lvh; overflow: hidden; overflow: clip; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -213,8 +216,9 @@
 .is-held .bar :not(.bar-wood) { transition: opacity .6s; }
 .is-held[data-drink="0"] .bar :is(.bar-cold, .bar-floor, .bar-drink, .bar-glow) { opacity: 0; }
 .is-held:not([data-drink="2"]) .feature-card + .feature-card .bar { opacity: 0; }
-/* The moving scene lies exactly on them. They go once it covers them. */
-.cooler-canvas { display: none; position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: 0; }
+/* The moving scene lies exactly on them. They go once it covers them. It ends 1px earlier than the stage, because WebKit
+   would show its last row as a thin line below the shade. */
+.cooler-canvas { display: none; position: absolute; z-index: 1; inset: 0; width: 100%; height: calc(100% - 1px); opacity: 0; }
 .is-held .cooler-canvas { display: block; }
 .has-bar .cooler-canvas { opacity: 1; transition: opacity .35s; }
 .is-held.has-bar .bar { visibility: hidden; transition: opacity .5s, visibility 0s .4s; }

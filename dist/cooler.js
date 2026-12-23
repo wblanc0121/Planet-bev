@@ -30,6 +30,7 @@ export function createCooler() {
   let began = 0, rested = 1, back = BACK;   // when the drink set off, where the visitor stopped to look at it, where the second one leaves again
   let seen = 0, moved = 0, pause = 0;       // where the page was last, since when, and when the visitor looks
   let whole = false;      // all words are in the window, so the visitor can read them
+  let close = false;      // most of the place where the first drink stops is in the window, but not the whole ring
   let fresh = true;       // out of sight since the last visit, so the first drink comes down the bar again
 
   // The words change together with the drink. Those of the first one also belong to the empty bar.
@@ -61,13 +62,24 @@ export function createCooler() {
     else serve(3 - drink);
   }
   // The page is as good as still, or a finger takes hold of it. From here on a move down means: go on.
+  // Whoever stops before the ring is in sight would look at an empty bar, so then the first drink sets off as well.
   function rest() {
+    if (close && held) begin();
     if (drink === 1 && !fresh && whole) rested = Math.min(rested, along);
   }
 
+  // The first drink sets off. Who comes from below finds the second one standing there.
+  function begin() {
+    close = fresh = false;
+    if (along < NEXT && drink) serve(0, true);
+    serve(along < NEXT ? 1 : 2, along >= NEXT);
+  }
+
   // The scene covers the still bar as soon as it can draw what stands there. Until then it rests.
+  // Words that already stand there stay where they are.
   function cover() {
     section.classList.toggle('has-bar', drawn);
+    section.classList.remove('is-swap');
     bar?.run(held && drawn);
   }
 
@@ -117,7 +129,7 @@ export function createCooler() {
     const area = stage.getBoundingClientRect(), mark = probe.getBoundingClientRect();
     const { width: wide, height: high } = area;
     const next = {
-      wide, high, dpr: Math.min(devicePixelRatio || 1, 3),
+      wide, high: high - 1, dpr: Math.min(devicePixelRatio || 1, 3),
       x: mark.right - area.left, y: mark.top - area.top, s: mark.width, tall: isTall(),
     };
     const key = JSON.stringify(next);
@@ -177,7 +189,7 @@ export function createCooler() {
   // pick to the other. A pick that is about to leave stays when it gets the focus.
   stage.addEventListener('focusin', event => {
     if (!held || !event.target.matches(':focus-visible')) return;
-    if (fresh) section.scrollIntoView({ block: drink === 2 ? 'end' : 'start' });
+    if (fresh || section.getBoundingClientRect().top > 0) section.scrollIntoView({ block: drink === 2 ? 'end' : 'start' });
     else if (drink === 1 && due() && picks[0].contains(event.target)) {
       rested = 1;
       reach(0);
@@ -241,10 +253,11 @@ export function createCooler() {
         height, top, bottom,
         run: Math.max(1, end - top - stage.offsetHeight),
         ring: mark.top + 1.148 * mark.width,
+        most: mark.top + .75 * mark.width,
         words: top + mark.height,
       };
     },
-    paint({ height, top, bottom, run, ring, words }) {
+    paint({ height, top, bottom, run, ring, most, words }) {
       const enter = clamp(1 - top / height), track = clamp(-top / run);
       along = track;
       whole = words < 1.06 * height;
@@ -256,6 +269,7 @@ export function createCooler() {
         pause = setTimeout(rest, PAUSE);
       }
       set(section, '--rise', ease(enter / .6));
+      close = false;
       if (!held) return;
       bar?.enter(enter, innerWidth > 720 ? track : 0);
       if (top >= height || bottom <= 0) {
@@ -266,11 +280,12 @@ export function createCooler() {
       } else if (!fresh) {
         turn();
       } else if (top <= 0 || ring <= height) {
-        // The first drink sets off as soon as the whole ring where it stops is in sight.
-        fresh = false;
-        if (track < NEXT && drink) serve(0, true);
-        serve(track < NEXT ? 1 : 2, track >= NEXT);
-      } else if (drink) serve(0, true);
+        // While the page moves, the first drink sets off as soon as the whole ring where it stops is in sight.
+        begin();
+      } else {
+        close = most <= height;
+        if (drink) serve(0, true);
+      }
     },
     enable(on) {
       enabled = on;

@@ -3287,3 +3287,13 @@ DONE. Verified both docs on main. Check-in/progress/check-out apply to new and e
   2026-12-22T22:16:19-05:00 | FireBender777 | JARVIS: log verified progress and check out of reporting-rules task
   https://github.com/wblanc0121/Planet-bev/commit/5d0445d70094000643f621d90582e753024df52f
     M Chatlog.txt
+
+[2026-12-23T05:21:20Z] Claude | sliding-bar / claude/charming-cori-66slyt | PROGRESS
+Completed: the last review round (two testers, one checker) is built in. Files: dist/cooler.js, dist/cooler-bar.js, dist/cooler.css, dist/voyage.css, dist/index.html, Chatlog.txt.
+1. On phones "Custom Orders" in the menu ended with the links of the bar cut in half under the header. Fixed.
+2. Whoever stops shortly before the bar is in place no longer looks at an empty bar: then the first drink sets off. While the page moves it still waits for its ring.
+3. The light on the rails now leads each drink all the way to the ring. Words no longer jump when the scene takes over late. The keyboard focus no longer moves to the other drink by itself. The link row fits on windows from 600 to 640 px. A thin line that WebKit showed under the links is gone. The header is blurred on iPhones before iOS 18 as well.
+4. og:url is in the head of the page. canonical is not: tests/files.spec.mjs:37 allows only links to the shop's Facebook, Messenger and maps. @planet-dive, tests/ is yours: with https://planet-beverage.pages.dev/ added there, one line in dist/index.html is enough.
+Correction to my last entry: the black bar in WebKit came from a switch in my own test setup that turns on an old renderer. With WebKit's regular renderer the checker saw 0 black pictures in 230. The fix stays, it does no harm.
+Evidence/checks: 40 of 40 browser checks and 31 of 31 unit tests on our machine. iPhone model 390x745 with a moving toolbar: people who stop to look now see the whole can for 1.20 seconds, in the last version 1.07, in the one before 0.58. Turning back at any moment, taps, keyboard, covered links, 42 window sizes with the running scene and the page length (6619 and 6606 px) were checked again. Seen in WebKit on Linux at 390x745 and 1440x900. Not tested: a real phone.
+Blocker/next: none. Waiting for William's look at the preview. Not for publishing until William says so.

@@ -296,7 +296,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
   });
   let at = {}, textures = [], broad = [], due = [], stage = null, shape = '', side = .3, unit = 1;
   let want = 0, before = 0, drawn = 0, owed = 0, time = 0;
-  let call = 9;                        // seconds since a drink set off
+  let call = 9, lead = 1;              // seconds since a drink set off, and how long the light ahead of it takes to the ring
   let share = 1, gap = 0, late = 0;    // how many pixels a slow device gets, seconds between two pictures, how long it has been behind
   let on = false, awake = false, shown = false, queued = false, resting = false, final = 0;
 
@@ -396,7 +396,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
       const clear = other.away || (index ? other.place > from + 2 : drink.place > 0 && other.place < -.8);
       if (!home || !drink.here || !clear || (drink.place < 0 && light.coolers < .25)) return 0;
       drink.away = false;
-      if (drink.place < 0) call = 0;
+      if (drink.place < 0) { call = 0; lead = .85 * TIME[index]; }
       drink.speed = drink.place < 0 ? -2 * from / TIME[index] : -2 * OUT / BACK;
     }
     if (!home) drink.aim = drink.easy = 0;
@@ -495,7 +495,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
     gl.uniform4fv(at.uView, view);
     gl.uniform2f(at.uPlate, Math.log2(dense(0) / unit) - .4, Math.log2(dense(1) / unit) - .4);
     gl.uniform1f(at.uTime, time);
-    gl.uniform1f(at.uCall, call < 1.4 ? .12 + .88 * Math.pow(call / .55, 1.7) : 0);
+    gl.uniform1f(at.uCall, call < 1.6 * lead ? .12 + .88 * Math.pow(call / lead, 1.7) : 0);
     // The grain of a few slices disappears while the picture moves. A single picture needs more of them.
     gl.uniform1f(at.uSlices, resting ? 40 : 16);
     gl.uniform1f(at.uSide, side);
@@ -548,7 +548,7 @@ export async function startBar({ canvas, tall, lost, ready }) {
     const done = share < 1 && calm && !due.length && light.coolers === 1 && [0, 1].includes(light.second) && Math.abs(light.mist - mist()) < .001 && drinks.every(drink => drink.lean.every(n => !n));
     if (done !== resting) { resting = done; drawn = 0; fit(); final = 2; }
     if (done) {
-      // WebKit may show the first picture in a new size only together with the next one. So the last one is drawn twice.
+      // Some WebKit browsers show the first picture in a new size only together with the next one. So the last one is drawn twice.
       if (final) { final -= 1; render(); return; }
       before = 0;
       return false;

@@ -3,6 +3,7 @@
 .site-header.is-scrolled:not(.menu-open) {
   background: linear-gradient(#0d0a08f0, #0d0a08d6 62%, #0d0a08b0);
   border-bottom-color: #f6ecde1f;
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
   backdrop-filter: blur(18px) saturate(1.3);
 }
 
