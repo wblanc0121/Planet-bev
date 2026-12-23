@@ -329,10 +329,12 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     if (image) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    if (image && refused(gl)) return false;
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, size > EMPTY ? gl.REPEAT : gl.CLAMP_TO_EDGE);
     broad[slot] = image?.naturalWidth || size;
+    return true;
   }
   async function prepare() {
     const clouds = await link(cloudShader), program = await link(fragment), buffer = gl.createBuffer(), frame = gl.createFramebuffer();
@@ -380,8 +382,7 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
     due.push(...images.map((image, i) => {
       let tries = 0;
       return function hand() {
-        texture(slot + i, image);
-        if (refused(gl) && tries++ < 50) due.unshift(hand);
+        if (!texture(slot + i, image) && tries++ < 50) due.unshift(hand);
       };
     }), () => {
       if (slot) drinks.find(drink => drink.name === name).here = true;

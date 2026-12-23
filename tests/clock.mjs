@@ -20,10 +20,10 @@ export const playUntil = (page, selector, name) => expect.poll(async () => {
 // Slides made in CSS follow the real clock, so they are finished before each picture.
 // It pictures the whole window: one of a larger element would resize the page and restart its drawing.
 export const picture = page => page.screenshot({ animations: 'disabled' });
-export async function play(page, steps, pace = 200) {
+export async function play(page, steps) {
   const pictures = [];
   for (let step = 0; step < 4 + steps; step++) {
-    await page.clock.fastForward(pace);
+    await page.clock.fastForward(200);
     pictures.push(await picture(page));
   }
   return pictures.slice(4);

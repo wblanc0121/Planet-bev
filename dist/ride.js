@@ -256,8 +256,9 @@ function makeLens() {
   return { mesh, uniforms };
 }
 
-// pause waits for a moment in which a preparation disturbs nobody. alone keeps other scenes still while it runs.
-export async function startRide({ canvas, stage, pause, alone }) {
+// pause waits for a moment in which a preparation disturbs nobody. alone keeps other scenes still while it runs. cut gives
+// the stage the hole that the picture has just been drawn with.
+export async function startRide({ canvas, stage, pause, alone, cut }) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' });
   if (!context) return null;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: true });
@@ -271,7 +272,7 @@ export async function startRide({ canvas, stage, pause, alone }) {
   const screen = new THREE.Scene().add(lens.mesh);
   const parts = [];
   let fly, tall;
-  let trip = 0, target = 0, speed = 0, open = 0;
+  let trip = 0, target = 0, speed = 0, open = 0, spot = [.5, .5];
   let under, plunge = 0;
   let visible = false, moving = true, lost = false, frame = 0, last = 0;
   let level = 0, settled = false, before = 0, gaps = [];
@@ -409,6 +410,7 @@ export async function startRide({ canvas, stage, pause, alone }) {
       trip += speed * step;
     }
     render(seconds);
+    cut(spot, open);
     stage.classList.add('has-ride');
     request();
   }
@@ -463,7 +465,10 @@ export async function startRide({ canvas, stage, pause, alone }) {
   new ResizeObserver(() => {
     resize();
     // A new size empties the canvas, so fill it before the page is painted.
-    if (visible && moving && !lost && fly) render(0);
+    if (visible && moving && !lost && fly) {
+      render(0);
+      cut(spot, open);
+    }
   }).observe(stage);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -473,9 +478,12 @@ export async function startRide({ canvas, stage, pause, alone }) {
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : request());
 
   return {
+    // While it draws, it also cuts the hole, in the same frame as the glowing rim around it.
+    get cuts() { return visible && moving && !lost && stage.classList.contains('has-ride'); },
     // place: where on the flight the scroll is, from 0 to 1. parted: how far the amber has opened at the end,
     // around the point x, y of the stage, counted from its top left corner as 0 to 1.
     setTrip(place, parted, x = .5, y = .5) {
+      spot = [x, y];
       lens.uniforms.uSpot.value.set(2 * x - 1, 1 - 2 * y).multiply(lens.uniforms.uShape.value);
       const jumped = Math.abs(place - target) > .2;
       target = place;

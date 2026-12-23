@@ -232,6 +232,14 @@ async function handoffOrder(event) {
 root.classList.add('enhanced');
 motionToggle.hidden = false;
 setMotion(savedMotion ? savedMotion === 'on' : !reducedMotion.matches);
+// WebKit runs this file as soon as it is here, even before the style sheets, and measures a page without styles then. So
+// everything takes its measures again the moment they have arrived. That has to be before the load event: until then Safari
+// holds a part that the address names, as in /#visit, in its place while the bar above it takes its height.
+const unstyled = [...document.querySelectorAll('link[rel=stylesheet]')].filter(link => !link.sheet);
+if (unstyled.length) Promise.all(unstyled.map(link => new Promise(done => {
+  for (const end of ['load', 'error']) link.addEventListener(end, done, { once: true });
+  addEventListener('load', done, { once: true });   // for one that has failed before this line
+}))).then(() => setMotion(moving));
 reducedMotion.addEventListener('change', () => {
   if (!savedMotion) setMotion(!reducedMotion.matches);
 });
@@ -352,7 +360,7 @@ async function loadRide() {
   try {
     await pause();
     const { startRide } = await import('./ride.js');
-    ride = await startRide({ stage: rideStage, canvas: rideCanvas, pause, alone });
+    ride = await startRide({ stage: rideStage, canvas: rideCanvas, pause, alone, cut });
   } catch (error) {
     console.warn('Planet Beverage is leaving out the ride down the pour.', error);
   }
@@ -399,18 +407,22 @@ function findGlass() {
 // The picture behind the ride starts close to the glass and moves back as the amber opens.
 const zoom = open => 1 + .9 * (1 - open) ** 2;
 
+// It comes from the glass, wherever that stands in the picture. The stage by itself would grow from its .36, the
+// transform-origin in order-motion.css.
 // On wide screens the glass would still be below the window when the amber begins to open. So the picture starts as much
 // higher as it takes to see the glass, which holds its place for a moment and then goes along with the page. On phones
 // it would slide under the words, and there it is in sight anyway. way is how far the page scrolls while the amber opens.
-function liftGlass(open, way) {
-  if (!open || innerWidth <= 720) return 0;
-  const height = stage.offsetHeight;
-  const glass = glassIn({ left: 0, top: 0, width: stage.offsetWidth, height })[1] - height / 2;
-  // Where it would stand on the screen at the beginning and at the end of the opening.
-  const middle = sceneSection.getBoundingClientRect().top + stage.offsetTop + height / 2;
-  const first = middle + open * way + glass * zoom(0);
-  const last = middle - (1 - open) * way + glass;
-  return Math.max(0, first - Math.max(.78 * innerHeight, last)) * (1 - open) ** 2 * (1 + open);
+function followGlass(open, way) {
+  const { offsetWidth: width, offsetHeight: height, offsetTop } = stage;
+  const [across, down] = glassIn({ left: 0, top: 0, width, height });
+  let lift = 0;
+  if (open && innerWidth > 720) {
+    const middle = sceneSection.getBoundingClientRect().top + offsetTop + height / 2, glass = down - height / 2;
+    // Where it stands on the screen at the beginning and at the end of the opening.
+    const last = middle - (1 - open) * way + glass, first = Math.max(.78 * innerHeight, last);
+    lift = Math.max(0, middle + glass * zoom(open) - first - (last - first) * open ** 2);
+  }
+  return `translate(${(1 - zoom(open)) * (across - .36 * width)}px, ${-lift}px) scale(${zoom(open)})`;
 }
 
 function paintRide() {
@@ -425,12 +437,11 @@ function paintRide() {
   const flying = shown && open < 1 && !passing;
   if (flying && start < innerHeight * 3.2 && !rideLoading) loadRide();
   rideStage.style.visibility = flying ? '' : 'hidden';
-  stage.style.transform = flying ? `translateY(${-liftGlass(open, (lead + end - start) * .16)}px) scale(${zoom(open)})` : '';
+  stage.style.transform = flying ? followGlass(open, (lead + end - start) * .16) : '';
   sceneSection.style.setProperty('--veil', flying ? 1 - open : 0);
   const opening = flying && open > 0;
   const glass = opening ? findGlass() : [.5, .5];
-  // The same hole is cut out of the stage: what shows through can be pressed, and nothing else.
-  rideStage.style.clipPath = opening ? hole(glass, open) : '';
+  if (!ride?.cuts) cut(glass, opening ? open : 0);
   // A phone never prepares or draws two scenes at once.
   const waits = shown && start < 0 && open < 1;
   if (waits !== sceneWaits) {
@@ -447,6 +458,11 @@ function paintRide() {
     ride?.setMotion(flying);
   }
   if (!passing) ride?.setTrip(trip, open, ...glass);
+}
+
+// The hole in the amber is cut out of the stage: what shows through can be pressed, and nothing else.
+function cut(glass, open) {
+  rideStage.style.clipPath = open ? hole(glass, open) : '';
 }
 
 // Everything but the hole in the amber. Its edge has the same waves as in ride.js, without the last trembling 2%.

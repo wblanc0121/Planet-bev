@@ -129,6 +129,10 @@ export async function createWater(board, level, calm, near) {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    if (refused(gl)) {
+      gl.deleteTexture(texture);
+      return null;
+    }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, unit === 3 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
@@ -144,9 +148,8 @@ export async function createWater(board, level, calm, near) {
     textures = [];
     for (const [unit, image] of images.entries()) {
       textures[unit] = upload(image, unit);
-      for (let tries = 0; refused(gl) && tries < 50; tries++) {
+      for (let tries = 0; !textures[unit] && tries < 50; tries++) {
         await new Promise(done => setTimeout(done, 60));
-        gl.deleteTexture(textures[unit]);
         textures[unit] = upload(image, unit);
       }
     }

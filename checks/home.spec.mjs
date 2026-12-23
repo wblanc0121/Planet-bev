@@ -133,6 +133,20 @@ test.describe('opened at one of its parts, with motion on', () => {
   });
 });
 
+// WebKit runs the scripts before the style sheets are here. The script waits for them, but never for one that has failed.
+// The plain test, because a file that fails is reported in the console, and ours takes that for a fault.
+plain('a style sheet that fails does not take the order form with it', async ({ page }) => {
+  // It has failed long before the script asks for it, in a browser that keeps nothing of a sheet that failed.
+  await comeLate(page, [[/\.js$/, 400]]);
+  await page.addInitScript(() => {
+    const { get } = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'sheet');
+    Object.defineProperty(HTMLLinkElement.prototype, 'sheet', { get() { return /finale|lakes/.test(this.href) ? null : get.call(this); } });
+  });
+  await page.route(/\/(finale|lakes)\.css$/, route => route.abort());
+  await page.goto('/');
+  await expect(page.locator('[data-order-form]')).toBeVisible();
+});
+
 // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
 test('the drink guide shows its button on the smallest phones', async ({ page }) => {
   await page.goto('/');
@@ -227,7 +241,8 @@ test.describe('with the planets moving', () => {
         };
       });
       await page.goto('/');
-      for (const [section, ready] of [['#shelves', '.cooler.has-bar'], ['#custom-order', '.order-world.has-scene'], ['#visit', '.lakes-board.is-live'], ['.arrival', '.arrival.has-lights']]) {
+      // The shop at the end of the page, where all is lit: half lit, its lights never take over while somebody looks.
+      for (const [section, ready] of [['#shelves', '.cooler.has-bar'], ['#custom-order', '.order-world.has-scene'], ['#visit', '.lakes-board.is-live'], ['footer', '.arrival.has-lights']]) {
         await page.locator(section).evaluate(part => part.scrollIntoView({ behavior: 'instant' }));
         await expect(page.locator(ready), `${section} has its scene`).toHaveCount(1, { timeout: 30_000 });
       }

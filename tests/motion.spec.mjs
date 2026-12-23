@@ -50,8 +50,14 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
   expect(await page.evaluate(() => document.querySelector('.journey').offsetHeight / innerHeight)).toBeCloseTo(2.55, 1);
   for (const share of [0, .28, .39, .5, .6, .72, 1]) {
     await playSection(page, '#top', share);
-    // One whole swing of the wine, the slowest movement. A single picture would hang on the moment it is taken.
-    const drawn = await play(page, 8, 470);
+    for (let step = 0; step < 4; step++) await page.clock.fastForward(200);
+    await picture(page);
+    // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
+    const drawn = [];
+    for (let moment = 0; moment < 4; moment++) {
+      await page.clock.fastForward(940);
+      drawn.push(await picture(page));
+    }
     const stills = await page.addStyleTag({
       content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
     });

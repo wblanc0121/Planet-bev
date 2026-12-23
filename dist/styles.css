@@ -396,7 +396,8 @@ h2 em { display: inline-block; color: #8a4125; }
   .section-kicker { margin-bottom: .4rem; }
   .shelf-bar nav { gap: .33rem; }
   .category-link { gap: .34rem; padding-right: .63rem; font-size: .82rem; }
-  .order-selects { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: .45rem; }
+  .order-selects { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: .45rem; }
+  .order-selects select { padding-right: 1.5rem; background-position: calc(100% - .82rem) 54%, calc(100% - .55rem) 54%; }
   .order-item { grid-template-columns: minmax(0,1fr) 3.7rem; gap: .45rem; }
   .order-actions .pill { padding-inline: .75rem; font-size: .88rem; }
   h2 { font-size: clamp(3.18rem,12.1vw,5rem); }
