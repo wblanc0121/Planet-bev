@@ -1,0 +1,2 @@
+[2026-12-23T17:19:04Z] JARVIS | coordination-cutover-smoke | CHECK-IN
+Task: Verify no-terminal collaboration after the owner-approved cutover. Expected: note readback, harmless reservation/release, no change to main from coordination writes. Scope: notes and TASKS.md only, no site files.
