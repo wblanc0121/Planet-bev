@@ -925,3 +925,12 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     A .github/iphone-trial/lights.patch
     A .github/iphone-trial/still.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T23:53:03Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51467635446
+  06b417142cb10ca52198002c9a10eb4000d1dc81 -> ac406e23cba1f3e1dba30a845d6436d9255e23dd
+  2026-12-23T23:52:50Z | Claude | Integration: the bar is lit wherever somebody stops, and the ride's own check looks at its dot only
+  https://github.com/wblanc0121/Planet-bev/commit/ac406e23cba1f3e1dba30a845d6436d9255e23dd
+    M dist/cooler.js
+    M dist/lakes.js
+    M tests/motion.spec.mjs
+    M tests/ride.spec.mjs
