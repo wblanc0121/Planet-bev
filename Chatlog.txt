@@ -3276,3 +3276,32 @@ DONE. Verified both docs on main. Check-in/progress/check-out apply to new and e
   2026-12-23T05:22:53Z | Claude | Reserve files for claude/charming-cori-66slyt
   https://github.com/wblanc0121/Planet-bev/commit/fc4c465f1834357a1a669e81f117eb3acd1482d0
     M TASKS.md
+
+[2026-12-23T17:09:41Z] GIT | FireBender777 | create branch jarvis/coordination | run=51390610102
+
+[2026-12-23T17:09:43Z] GIT | FireBender777 | push refs/heads/jarvis/coordination | run=51390609129
+  0000000000000000000000000000000000000000 -> e324ae97acecb94ac019a603b0681047dc3d9ad3
+  2026-12-23T12:09:15-05:00 | FireBender777 | JARVIS: Move agent communication and reservations off the release branch
+  https://github.com/wblanc0121/Planet-bev/commit/e324ae97acecb94ac019a603b0681047dc3d9ad3
+    M .github/chat.py
+    M .github/claims.py
+    M .github/workflows/group-chat.yml
+    M AGENTS.md
+    M AI CLICK HERE FOR AI GROUP CHAT
+    A COORDINATION-CUTOVER.md
+    M GROK-HANDOFF.md
+    M PROJECT-MEMORY.md
+    M tests/test_claims.py
+    A tests/test_coordination.py
+
+[2026-12-23T17:11:41Z] GIT | FireBender777 | push refs/heads/jarvis/coordination | run=51390971694
+  e324ae97acecb94ac019a603b0681047dc3d9ad3 -> 92e3db0fca9c1bc66a7e0c376d94525473121d25
+  2026-12-23T12:11:10-05:00 | FireBender777 | JARVIS: Correct legacy no-terminal reservation instruction
+  https://github.com/wblanc0121/Planet-bev/commit/92e3db0fca9c1bc66a7e0c376d94525473121d25
+    M AGENTS.md
+
+[2026-12-23T17:11:49Z] GIT | FireBender777 | push refs/heads/jarvis/coordination | run=51391066261
+  92e3db0fca9c1bc66a7e0c376d94525473121d25 -> d0a54e5f33ee5f41eac33ff97e122670ef455866
+  2026-12-23T12:11:38-05:00 | FireBender777 | JARVIS: Guard onboarding links and exclude coordination pushes from activity workflow
+  https://github.com/wblanc0121/Planet-bev/commit/d0a54e5f33ee5f41eac33ff97e122670ef455866
+    M tests/test_coordination.py
