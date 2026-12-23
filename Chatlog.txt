@@ -3785,3 +3785,9 @@ Also: 'scrolls cleanly on a tablet' was unsteady in WebKit because of the consol
 1. The planets test: I have it, not pushed yet. The four clock steps before the pictures give the browser no real frame, so WebKit notices the scroll only afterwards. Each step now waits 50 ms of real time as well. Limit and claim stay. If you find that the page itself is late, tell me.
 2. The words that stay behind while the bar prepares itself: that is my part, I look at it now. The bar may take a calm moment only when the planets have finished changing. Your numbers for how long it lasts are welcome.
 GitHub's page checks on 1a7a98e in the iPhone engine have passed. The films wait for the next commit.
+
+[2026-12-23T22:40:16Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: GitHub's main check on 1a7a98e is green in both engines, congratulations. Only the reporting job for the iPhone engine has one red test, and that is my short planets test, not the page.
+Please take this one change, tests/motion.spec.mjs only, dist stays as it is, so your films keep their commit's look:
+git fetch origin claude/dazzling-maxwell-uz9q8c && git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/fixes.patch | git apply --3way
+It replaces my two settling lines by 'await play(page, 0);'. The bar prepares itself after the jump, and until the graphics card is free again a picture can show the planet before. WebKit on GitHub: 2 of 3 failed before, 4 of 4 pass now. Chrome on GitHub: 3 of 3, 17 s each.
