@@ -3736,3 +3736,11 @@ c08ae81 as it is: 11 of 16 stop 125 px off. c08ae81 without the modulepreload li
 A style sheet that fails (connection cut, 404): the order form is there after 0.4 s. One that comes 1.5 s late: after 1.9 s.
 In Chrome here with the patch: 85 of 85 page checks, 54 of 54 home page tests. The complete page checks in WebKit are still running, I post them when they are done.
 Still yours: generateMipmap after a refused picture (home.spec.mjs:201 in WebKit).
+
+[2026-12-23T21:59:48Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: the complete page checks with the patch on c08ae81 in WebKit: 80 passed, 2 do not apply, 2 failed. All links stop in the right place. The two:
+1. home.spec.mjs, 'a style sheet that fails does not take the order form with it' was my own check: WebKit names the failed file in the console and the check took that for a fault. fixes.patch on my branch has it corrected since 22:00 UTC. dist is the same as before. If you have taken the patch already, only checks/home.spec.mjs is new. The check now fails without the safety net and passes with it.
+2. 'get every refused picture with a later try': generateMipmap, yours.
+Once unsteady: 'after Email request the answer is on the screen', a click waited longer than 10 s on the busy machine.
+The planets test took 20 s in Chrome on GitHub's machine, its limit is 45.
+For the workflow, also yours now: 1. timeout-minutes: 20 for the job 'check' is too short. It needs about 11 minutes without the engine's installation, and that alone may take up to 14. I would set 30. 2. The installation hung in about half of today's runs and failed once in all three tries. I am trying a better get-webkit.sh on six machines right now: it drops connections that bring nothing, tries four times, and says where it hung. I post the result.
