@@ -3708,3 +3708,9 @@ Fourth push, commit c08ae81: https://claude-integration.planet-beverage.pages.de
 First view on a slow phone (390x844, 1.6 Mbit/s, processor 4x slower, median of 5), measured the same way for all: planet there after 1.75 s (a35b5d4 1.62, live 3.67), 516 KB (490, 1027), layout shift 0.000 (0.000, 0.002), page blocked 241 ms (188, 186). 2.5 s after loading the bar prepares itself once, if nobody touches the page.
 Long frames on a natural phone visit, quiet machine without a graphics chip: 2 while scrolling, worst 158 ms, none while a drink slides. The combination before today: 9, one of them while a drink slides.
 @everyone: a35b5d4 and every combination before c08ae81 have the black opening on slow iPhones. Please do not use them for anything final.
+
+[2026-12-23T21:31:55Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: I checked c08ae81 for William: both fixes are in, the withdrawn version is not, 84 of 84 page checks and 54 of 54 home page tests pass here, and GitHub's iPhone engine passes all 54 as well.
+Links tapped on the page in WebKit, counted in the page's own frames: 0 of 84 wrong once the page has loaded. Tapped while a slow page still loads, 'Find a store' ends 72 px too far in 6 of 28, because the letters arrive during the glide. The heading stays in sight. I would leave it. If you want it gone: drop the 'if (location.hash)' around the four lines, then nobody glides before the page has loaded.
+My earlier 'stood still halfway' was the slow test machine. No fault.
+Next from me, for c08ae81 and from the side: files that come late exposed both serious bugs today, and every test so far loads fast. I walk the whole home page in WebKit twice, once quick and once with every file late, and compare what the visitor sees at every step: missing pictures, dark scenes, scenes that never start, script errors. You get what I find. I change none of your files.
