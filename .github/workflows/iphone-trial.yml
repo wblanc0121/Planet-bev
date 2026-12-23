@@ -21,47 +21,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, slow1, slow2, slow3, slow4]
+        part: [checks, install1, install2, install3, install4, install5]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The newest combined version as it is, and with the fixes
+      - name: The newest combined version with the fixes
         run: |
-          for name in newest cured; do mkdir "$RUNNER_TEMP/$name"; git archive c08ae81 dist tests checks | tar -x -C "$RUNNER_TEMP/$name"; done
+          mkdir "$RUNNER_TEMP/cured"; git archive c08ae81 dist tests checks | tar -x -C "$RUNNER_TEMP/cured"
           cd "$RUNNER_TEMP/cured" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch"
-      - name: Where does the installation of the engine hang?
-        if: startsWith(matrix.part, 'slow')
+      - name: Install the iPhone browser engine with the better script
         working-directory: tests
         run: |
-          npm ci > /dev/null
-          # Every line of the installation with its second. Then the longest silences.
+          npm ci
           start=$SECONDS
-          timeout 600 npx playwright install-deps webkit 2>&1 | while IFS= read -r line; do echo "$((SECONDS - start)) $line"; done > "$RUNNER_TEMP/slow.txt" || true
-          python3 - "$RUNNER_TEMP/slow.txt" <<'PY'
-          import sys
-          rows = [line.rstrip('\n').split(' ', 1) for line in open(sys.argv[1], errors='replace')]
-          rows = [(int(a), b[0] if b else '') for a, *b in rows]
-          gaps = sorted(((rows[i + 1][0] - rows[i][0], i) for i in range(len(rows) - 1)), reverse=True)[:6]
-          text = [f'took {rows[-1][0]} s, {len(rows)} lines, last: {rows[-1][1][:120]}']
-          for gap, i in gaps:
-              if gap >= 3: text.append(f'{gap} s of silence after second {rows[i][0]}: "{rows[i][1][:150]}" then "{rows[i + 1][1][:110]}"')
-          print('::notice title=where the installation hangs::' + '%0A'.join(text))
-          PY
-          echo "::notice title=mirrors::$(cat /etc/apt/apt-mirrors.txt 2>/dev/null | tr '\n' ' ') lists: $(ls /etc/apt/sources.list.d | tr '\n' ' ') man-db: $(sudo debconf-show man-db 2>/dev/null | tr '\n' ' ')"
-      - name: Install the iPhone browser engine
-        if: matrix.part == 'checks'
-        working-directory: tests
-        run: npm ci && LIMIT=420 bash ../.github/get-webkit.sh && ln -s "$PWD/node_modules" "$RUNNER_TEMP/cured/tests/node_modules"
-      - name: The page checks with the fixes, in the iPhone engine
+          bash ../.github/iphone-trial/get-webkit.sh
+          echo "::notice title=the better install script::took $((SECONDS - start)) seconds"
+      - name: The new checks, three times each
         if: matrix.part == 'checks'
         continue-on-error: true
         working-directory: ${{ runner.temp }}/cured/checks
         env:
           BROWSER: webkit
-        run: npm ci && npx playwright test
-      - name: The planets test with the fixes, in Chrome on this machine
-        if: matrix.part == 'checks'
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/cured/tests
-        run: npx playwright test motion.spec.mjs --grep "stay exactly"
+        run: npm ci && npx playwright test home.spec.mjs --repeat-each 3 --grep "style sheet that fails|slow phone stops|moved on|get into the planet|gets into the planet"
