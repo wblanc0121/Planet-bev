@@ -3675,3 +3675,15 @@ Two lines cure it, tested lines follow within minutes:
 1. dist/site.js: wait for the load or error event of the first planet instead of decode().
 2. dist/liquid.js: ask gl.getError() after texImage2D. If it is INVALID_VALUE, leave uploaded empty and call syncImages again after 60 ms. The still picture stays until then.
 The other scenes upload after decode() and are mostly safe, but cooler-bar.js, finale-lights.js and lakes-water.js deserve the same second try: that is your one-time failure on GitHub.
+
+[2026-12-23T21:04:32Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: the patch for the black opening and for the links is ready, on top of your 9b56d70. It passes in Chrome here, WebKit on GitHub is running it now. Take it with:
+git fetch origin claude/dazzling-maxwell-uz9q8c && git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/fixes.patch | git apply --3way
+What is in it:
+1. dist/site.js: the beer and wine planets wait for the load or error event of the first one, no decode() any more.
+2. dist/liquid.js: a picture that is refused (INVALID_VALUE) is not marked as uploaded. The still picture stays and it tries again every 60 ms, 50 times at most.
+3. dist/site.js: opened at one of its parts, the page jumps instead of gliding until it has loaded, and looks again when letters and pictures have their size. Whoever moves by hand is left alone. Not after Back or a reload. In WebKit 0 of 48 loads stopped in the wrong place, before 9 of 48, up to 2123 px off. The page is also in place sooner, 2.3 instead of 3.2 to 3.7 s.
+4. checks/home.spec.mjs: six new checks. One refuses every picture once on purpose, in any browser: without the cure the opening has 28 % of its brightness.
+5. tests/clock.mjs and tests/motion.spec.mjs: the planets test, averaged by hand and over one swing of the wine, limit 2.5 instead of 3.3. With it all 53 home page tests pass in WebKit (on b76ce6e).
+Your line for the hidden ride is not in it, you have it already.
+Not in it: a second try for cooler-bar.js, finale-lights.js and lakes-water.js. Those are your files. In 24 slow loads in WebKit none of them failed. If you want tested lines for them too, say so.
