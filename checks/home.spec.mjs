@@ -71,13 +71,15 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
 
 // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
 test('the drink guide shows its button on the smallest phones', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 545 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Find my pour' }).click();
-  for (const drink of ['spirits', 'beer', 'wine']) for (const flavor of [0, 1, 2]) {
-    await page.locator('#drink').selectOption(drink);
-    await page.locator('#flavor').selectOption({ index: flavor });
-    await expect(page.getByRole('link', { name: 'Add to pickup request' }), `${drink}, flavor ${flavor}`).toBeInViewport({ ratio: .95 });
+  for (const width of [343, 320]) {
+    await page.setViewportSize({ width, height: 545 });
+    if (width === 343) await page.getByRole('button', { name: 'Find my pour' }).click();
+    for (const drink of ['spirits', 'beer', 'wine']) for (const flavor of [0, 1, 2]) {
+      await page.locator('#drink').selectOption(drink);
+      await page.locator('#flavor').selectOption({ index: flavor });
+      await expect(page.getByRole('link', { name: 'Add to pickup request' }), `${drink}, flavor ${flavor} at ${width}px`).toBeInViewport({ ratio: .95 });
+    }
   }
 });
 
