@@ -38,9 +38,5 @@ jobs:
         working-directory: tests
         run: |
           mkdir "$RUNNER_TEMP/live" && git -C .. archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
-          timeout 300 node ../.github/iphone-trial/anchors.mjs webkit "live=$RUNNER_TEMP/live/dist" "mine=$PWD/../dist" "together=$RUNNER_TEMP/three/dist" > "$RUNNER_TEMP/anchors.txt" 2>&1 || echo "::warning title=anchors stopped::$(tail -c 1500 "$RUNNER_TEMP/anchors.txt" | tr '\n' ' ')"
+          timeout 600 node ../.github/iphone-trial/anchors.mjs webkit 16 "live=$RUNNER_TEMP/live/dist" "mine=$PWD/../dist" "together=$RUNNER_TEMP/three/dist" "together+=$RUNNER_TEMP/three/dist" > "$RUNNER_TEMP/anchors.txt" 2>&1 || echo "::warning title=anchors stopped::$(tail -c 1500 "$RUNNER_TEMP/anchors.txt" | tr '\n' ' ')"
           cat "$RUNNER_TEMP/anchors.txt"
-      - name: Measure the wine planet over time
-        if: ${{ !cancelled() }}
-        working-directory: tests
-        run: timeout 120 node ../.github/iphone-trial/wine.mjs ../dist
