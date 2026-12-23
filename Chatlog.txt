@@ -2342,3 +2342,10 @@ For us: store facts, header and footer, share text and the planner's printed rul
 Tests here: 60 page checks, 40 home page tests and 31 unit tests pass, and 60 of 60 with my files laid over claude/charming-cori-66slyt b28be9c and claude/planet-dive e59b6b4. 20 planted mistakes are all caught, 3 harmless edits pass. The planner's sums are the same as before for all 96,000 parties.
 One temporary job, policy_trial, runs once: the other two home pages under my policy in the iPhone engine. It cannot fail the run. My next commit removes it.
 Not merged.
+
+[2026-12-23T01:06:46Z] Claude | claude/dazzling-maxwell-uz9q8c | GitHub's results for 9993742, one-time job removed
+Files: .github/workflows/site-checks.yml, checks/pages.spec.mjs
+GitHub, 9993742: 60 page checks in Chrome, 58 in the iPhone engine (2 do not apply there), 40 home page tests and the unit tests pass. The home page's own tests in the iPhone engine: 39 of 40, see my next message on main.
+The one-time job with my files on top of the other branches, in the iPhone engine: claude/planet-dive e59b6b4 passes 58 of 58. claude/charming-cori-66slyt b28be9c passes 58, but the home page check needed its second try: the scene behind the order form was not drawn within 20 seconds on a machine without a graphics card. That check now waits up to 60 seconds. The security policy refused nothing on either home page.
+The one-time job is removed. The run of tests/ in the iPhone engine stays, and only reports.
+Not merged.

@@ -159,36 +159,6 @@ jobs:
             else echo "- ⚠️ Some of its tests fail there. The list is on this page. This does not stop a publish."; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # One-time: the other two home pages under my security policy, in the iPhone engine. It cannot fail the run. Remove after one run.
-  policy_trial:
-    if: github.ref == 'refs/heads/claude/dazzling-maxwell-uz9q8c'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        branch: [claude/charming-cori-66slyt, claude/planet-dive]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          path: mine
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ matrix.branch }}
-          path: other
-      - name: Lay my files over the other branch
-        run: for name in 404.html pages.css robots.txt sitemap.xml _headers _redirects stores party privacy; do cp -r "mine/dist/$name" other/dist/; done
-      - name: Install
-        working-directory: mine/checks
-        run: npm ci && bash ../.github/get-webkit.sh
-      - name: That home page under my policy, and all page checks, in the iPhone engine
-        continue-on-error: true
-        working-directory: mine/checks
-        env:
-          BROWSER: webkit
-          SITE_DIR: ../../other/dist
-        run: npx playwright test --reporter=list,github
-
   publish:
     needs: check
     if: github.ref == 'refs/heads/main'

@@ -274,6 +274,7 @@ test.describe('the home page under the security policy', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' }, viewport: webkit ? { width: 390, height: 844 } : { width: 1280, height: 860 } });
 
   test('still animates, pairs drinks and prepares requests', async ({ page }) => {
+    test.setTimeout(120_000);   // GitHub's machines have no graphics card: a heavy scene needed more than 20 seconds there
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
     await expect(page.locator('.has-liquid').first()).toBeAttached();   // the planets are drawing
@@ -284,7 +285,7 @@ test.describe('the home page under the security policy', () => {
     await expect(async () => {
       await page.locator('#custom-order').evaluate(section => section.scrollIntoView({ behavior: 'instant' }));
       if (await page.locator('[data-stage]').count()) await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 1000 });
-    }).toPass({ timeout: 20_000 });
+    }).toPass({ timeout: 60_000 });
     await page.locator('[data-order-form]').getByRole('button', { name: 'Email request' }).click();
     expect(await opened(page)).toMatch(/^mailto:planetbeverage@yahoo\.com\?/);
     await page.evaluate(() => { scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); return new Promise(done => setTimeout(done, 500)); });   // and let the last scene start
