@@ -1,8 +1,8 @@
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index d8b54c3..c20e8aa 100644
+index d8b54c3..d931f18 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
-@@ -69,6 +69,58 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
+@@ -69,6 +69,65 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
    }
  });
  
@@ -38,31 +38,117 @@ index d8b54c3..c20e8aa 100644
 +      expect(await offBy(page), 'pixels away from the right place').toBeLessThan(13);
 +    });
 +  }
-+  test('whoever has moved on is left alone', async ({ page }) => {
-+    let arrive;
-+    const late = new Promise(done => { arrive = done; });
-+    await comeLate(page, [[/\.(webp|jpg|png)$/, late]]);
-+    await page.goto('/#visit', { waitUntil: 'commit' });
-+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
-+    // A press is the first sign of a hand, whatever it does next.
-+    await page.mouse.click(3, 400);
-+    await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
-+    arrive();
-+    await page.waitForLoadState('load');
-+    await page.waitForTimeout(400);
-+    expect(await page.evaluate(() => scrollY)).toBeLessThan(700);
-+    // After a reload the browser goes back to where the visitor was. The page does not send them to the part again.
-+    await page.reload();
-+    await page.waitForTimeout(700);
-+    expect(await page.evaluate(() => scrollY)).toBeLessThan(1500);
++  test.describe('and scrolled by hand', () => {
++    test.use({ isMobile: false, hasTouch: false });   // on a phone WebKit's test browser has no wheel
++    test('whoever has moved on is left alone', async ({ page, browserName }) => {
++      let arrive;
++      const late = new Promise(done => { arrive = done; });
++      await comeLate(page, [[/\.(webp|jpg|png)$/, late]]);
++      await page.goto('/#visit', { waitUntil: 'commit' });
++      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
++      await page.waitForTimeout(600);
++      await page.mouse.move(200, 400);
++      await page.mouse.wheel(0, -1500);
++      await page.waitForTimeout(600);
++      const chosen = await page.evaluate(() => scrollY);
++      const moved = async () => Math.abs(await page.evaluate(() => scrollY) - chosen);
++      arrive();
++      await page.waitForLoadState('load');
++      await page.waitForTimeout(500);
++      expect(await moved(), 'pixels moved when the page had loaded').toBeLessThan(80);
++      // Chrome goes back to that place after a reload. WebKit goes to the part again by itself.
++      if (browserName !== 'chromium') return;
++      await page.reload();
++      await page.waitForTimeout(700);
++      expect(await moved(), 'pixels moved after a reload').toBeLessThan(80);
++    });
 +  });
 +});
 +
  // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
  test('the drink guide shows its button on the smallest phones', async ({ page }) => {
    await page.goto('/');
+@@ -85,6 +144,53 @@ test('the drink guide shows its button on the smallest phones', async ({ page })
+ 
+ test.describe('with the planets moving', () => {
+   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
++  // How bright the opening is below its words, as a share of the still picture. Black where a planet is missing.
++  const brightness = async page => {
++    const seen = await page.screenshot();
++    const tag = await page.addStyleTag({ content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }' });
++    const still = await page.screenshot();
++    await tag.evaluate(style => style.remove());
++    return page.evaluate(async shots => {
++      const [drawn, picture] = await Promise.all(shots.map(async shot => {
++        const image = new Image();
++        image.src = `data:image/png;base64,${shot}`;
++        await image.decode();
++        const { width, height } = image, pen = new OffscreenCanvas(width, height).getContext('2d');
++        pen.drawImage(image, 0, 0);
++        return pen.getImageData(0, height * .35, width, height * .55).data.reduce((sum, value, i) => i % 4 < 3 ? sum + value : sum, 0);
++      }));
++      return drawn / picture;
++    }, [seen, still].map(shot => shot.toString('base64')));
++  };
++  // WebKit refuses a picture that it is decoding at that moment. The opening stayed black then, on slow phones nearly always.
++  test('pictures that arrive late still get into the planet', async ({ page }) => {
++    await comeLate(page, [[/\.(webp|jpg|png)$/, 1200]]);
++    await page.goto('/');
++    await expect(page.locator('.hero-visual')).toHaveClass(/has-liquid/, { timeout: 30_000 });
++    await page.waitForTimeout(300);
++    expect(await brightness(page)).toBeGreaterThan(.8);
++  });
++  test('a picture the browser refuses at first gets into the planet with a later try', async ({ page }) => {
++    await page.addInitScript(() => {
++      const { texImage2D, getError } = WebGLRenderingContext.prototype, refused = new Set();
++      let error = 0;
++      WebGLRenderingContext.prototype.texImage2D = function (...rest) {
++        const { currentSrc } = rest.at(-1) || {};
++        if (!currentSrc || refused.has(currentSrc)) return texImage2D.apply(this, rest);
++        refused.add(currentSrc);
++        error = this.INVALID_VALUE;
++      };
++      WebGLRenderingContext.prototype.getError = function () {
++        const first = error || getError.call(this);
++        error = 0;
++        return first;
++      };
++    });
++    await page.goto('/');
++    await expect(page.locator('.hero-visual')).toHaveClass(/has-liquid/, { timeout: 30_000 });
++    await page.waitForTimeout(300);
++    expect(await brightness(page)).toBeGreaterThan(.8);
++  });
+   // The drawing kept the upright picture until the wide one had arrived, and pulled it into an egg.
+   test('a phone turned sideways shows a still planet until the wide picture is there', async ({ page }) => {
+     test.setTimeout(90_000);
+diff --git a/dist/liquid.js b/dist/liquid.js
+index eadfda3..46b6fb0 100644
+--- a/dist/liquid.js
++++ b/dist/liquid.js
+@@ -140,7 +140,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
+       for (const parameter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) {
+         gl.texParameteri(gl.TEXTURE_2D, parameter, gl.LINEAR);
+       }
+-      return { texture, uploaded: '' };
++      return { texture, uploaded: '', tries: 0 };
+     });
+     const names = ['uBefore', 'uAfter', 'uFrom', 'uFade', 'uTimes', 'uCover', 'uAnchor', 'uPointer', 'uScroll', 'uPointerWake', 'uMobile'];
+     state = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]));
+@@ -158,7 +158,10 @@ export function startPlanets({ visual, canvas, images, moving }) {
+       gl.activeTexture(gl.TEXTURE0);
+       gl.bindTexture(gl.TEXTURE_2D, planet.texture);
+       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+-      planet.uploaded = image.currentSrc;
++      // WebKit refuses a picture that it is decoding at this moment. The page keeps its still one until a later try works.
++      const refused = gl.getError() === gl.INVALID_VALUE;
++      planet.uploaded = refused ? '' : image.currentSrc;
++      if (refused && planet.tries++ < 50) setTimeout(syncImages, 60);
+     });
+     // All three pictures have the same shape.
+     const ready = images.find(image => image.naturalWidth);
 diff --git a/dist/site.js b/dist/site.js
-index 2b55420..b91ef5a 100644
+index b17e095..ce9a801 100644
 --- a/dist/site.js
 +++ b/dist/site.js
 @@ -273,8 +273,8 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
@@ -76,15 +162,7 @@ index 2b55420..b91ef5a 100644
  // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
  orderForm.hidden = false;
  for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {
-@@ -327,6 +327,7 @@ rideBlock.className = 'ride';
- rideBlock.setAttribute('aria-hidden', 'true');
- rideBlock.innerHTML = '<div class="ride-stage"><canvas></canvas></div>';
- const rideStage = rideBlock.firstElementChild;
-+rideStage.style.visibility = 'hidden';   // until paintRide knows where the page stands
- const rideCanvas = rideStage.firstElementChild;
- const poster = stage.querySelector('img');
- 
-@@ -496,6 +497,22 @@ addEventListener('popstate', () => jumpPast());
+@@ -500,6 +500,22 @@ addEventListener('popstate', () => jumpPast());
  for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
  if (location.hash) watchJump();
  
@@ -107,6 +185,25 @@ index 2b55420..b91ef5a 100644
  // The Tab key never ends up on something the ride is covering.
  let tabKey = false;
  document.addEventListener('keydown', event => {
+@@ -573,12 +589,17 @@ canvas.remove();
+ // not on the screen yet wait until the first one is there.
+ const workshop = document.implementation.createHTMLDocument('');
+ const firstPlanet = frames[0].querySelector('img');
++// Not with decode(): while WebKit decodes a picture it refuses to hand it to the drawing.
++const firstIsHere = new Promise(done => {
++  if (firstPlanet.complete) done();
++  else for (const end of ['load', 'error']) firstPlanet.addEventListener(end, done, { once: true });
++});
+ for (const key of keys.slice(1)){
+   const layer = workshop.importNode(frames[0], true);
+   const [wide, tall] = [layer.querySelector('img'), layer.querySelector('source')];
+   for (const name of ['src', 'fetchpriority']) wide.removeAttribute(name);
+   tall.removeAttribute('srcset');
+-  firstPlanet.decode().catch(() => {}).then(() => {
++  firstIsHere.then(() => {
+     tall.srcset = './assets/'+key+'-world-mobile.webp';
+     wide.src = './assets/'+key+'-world.webp';
+   });
 diff --git a/tests/clock.mjs b/tests/clock.mjs
 index 589a8f7..5d3ebf8 100644
 --- a/tests/clock.mjs

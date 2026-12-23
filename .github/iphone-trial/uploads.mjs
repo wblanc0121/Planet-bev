@@ -80,4 +80,5 @@ for (const site of list) {
   for (const [key, where] of Object.entries(kinds).slice(0, 14)) text.push(`   ${where.length}x ${key} at ${where.slice(0, 3).join(', ')}`);
 }
 console.log(`::notice title=late pictures in ${engine}::${text.join('%0A').replaceAll('\n', ' ')}`);
-for (const [name, data] of Object.entries(pictures)) console.log(`::notice title=picture ${name}::${data}`);
+// A note on GitHub holds 4096 letters, so a picture goes in pieces.
+for (const [name, data] of Object.entries(pictures).slice(0, 3)) for (let at = 0; at < data.length; at += 4000) console.log(`::notice title=picture ${name} ${at / 4000}::${data.slice(at, at + 4000)}`);
