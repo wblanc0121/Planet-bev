@@ -714,3 +714,29 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M .github/iphone-trial/anchors.mjs
     M .github/iphone-trial/fixes.patch
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T21:22:27Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51441133289
+  9b56d70b06b622dd1f29ff3915bb5d59448017ce -> c08ae81ad7564126152625f9a746c4cbb80edcff
+  2026-12-23T20:53:22Z | Claude | Bar: a graphics chip that is taken away while the scene waits is noticed at once
+  https://github.com/wblanc0121/Planet-bev/commit/ee7313de73ccb3b37a985d904ffdad561dfa42b0
+    M dist/cooler-bar.js
+    M dist/cooler.js
+  2026-12-23T21:22:11Z | Claude | Integration: no black opening on slow iPhones, a first view as fast as the store pages' branch, a shorter speed test for the ride
+  https://github.com/wblanc0121/Planet-bev/commit/c08ae81ad7564126152625f9a746c4cbb80edcff
+    M checks/home.spec.mjs
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/finale-lights.js
+    M dist/finale.css
+    M dist/finale.js
+    M dist/index.html
+    M dist/lakes-water.js
+    M dist/liquid.js
+    M dist/orbit.js
+    M dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+    M dist/voyage.js
+    M tests/clock.mjs
+    M tests/motion.spec.mjs
+    M tests/ride.spec.mjs
