@@ -1,106 +1,15 @@
-diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 5667535..4d6f6fc 100644
---- a/checks/home.spec.mjs
-+++ b/checks/home.spec.mjs
-@@ -133,6 +133,20 @@ test.describe('opened at one of its parts, with motion on', () => {
-   });
- });
- 
-+// WebKit runs the scripts before the style sheets are here. The script waits for them, but never for one that has failed.
-+// The plain test, because a file that fails is reported in the console, and ours takes that for a fault.
-+plain('a style sheet that fails does not take the order form with it', async ({ page }) => {
-+  // It has failed long before the script asks for it, in a browser that keeps nothing of a sheet that failed.
-+  await comeLate(page, [[/\.js$/, 400]]);
-+  await page.addInitScript(() => {
-+    const { get } = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'sheet');
-+    Object.defineProperty(HTMLLinkElement.prototype, 'sheet', { get() { return /finale|lakes/.test(this.href) ? null : get.call(this); } });
-+  });
-+  await page.route(/\/(finale|lakes)\.css$/, route => route.abort());
-+  await page.goto('/');
-+  await expect(page.locator('[data-order-form]')).toBeVisible();
-+});
-+
- // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
- test('the drink guide shows its button on the smallest phones', async ({ page }) => {
-   await page.goto('/');
-diff --git a/dist/site.js b/dist/site.js
-index 57475a2..1e1f9df 100644
---- a/dist/site.js
-+++ b/dist/site.js
-@@ -1,6 +1,23 @@
- import {createStory} from './story.js';
- import {alone, calm} from './voyage.js';
- const root = document.documentElement;
-+
-+// Opened at one of its parts, as in /#visit, the page still grows while it loads. A glide aims at where the part was at first,
-+// and Safari takes it for a scroll by hand and lets go of the part, up to a screen away. So nothing glides until all is loaded:
-+// then the browser holds the part in its place by itself, until the visitor moves on.
-+if (location.hash) {
-+  root.style.scrollBehavior = 'auto';
-+  addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
-+}
-+
-+// WebKit runs this file as soon as it is here, even before the style sheets, and everything below measures the page.
-+// The load event of the page ends the wait for a sheet that has failed before this line.
-+const unstyled = [...document.querySelectorAll('link[rel=stylesheet]')].filter(link => !link.sheet);
-+if (document.readyState !== 'complete') await Promise.all(unstyled.map(link => new Promise(done => {
-+  for (const end of ['load', 'error']) link.addEventListener(end, done, { once: true });
-+  addEventListener('load', done, { once: true });
-+})));
-+
- const header = document.querySelector('[data-header]');
- const menu = document.querySelector('.menu-toggle');
- const hero = document.querySelector('.hero');
-@@ -500,14 +517,6 @@ addEventListener('popstate', () => jumpPast());
- for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
- if (location.hash) watchJump();
- 
--// Opened at one of its parts, as in /#visit, the page still grows while it loads. A glide aims at where the part was at first,
--// and Safari takes it for a scroll by hand and lets go of the part, up to a screen away. So nothing glides until all is loaded:
--// then the browser holds the part in its place by itself, until the visitor moves on.
--if (location.hash) {
--  root.style.scrollBehavior = 'auto';
--  addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
--}
--
- // The Tab key never ends up on something the ride is covering.
- let tabKey = false;
- document.addEventListener('keydown', event => {
-diff --git a/tests/clock.mjs b/tests/clock.mjs
-index 5d3ebf8..4284a38 100644
---- a/tests/clock.mjs
-+++ b/tests/clock.mjs
-@@ -20,10 +20,10 @@ export const playUntil = (page, selector, name) => expect.poll(async () => {
- // Slides made in CSS follow the real clock, so they are finished before each picture.
- // It pictures the whole window: one of a larger element would resize the page and restart its drawing.
- export const picture = page => page.screenshot({ animations: 'disabled' });
--export async function play(page, steps, pace = 200) {
-+export async function play(page, steps) {
-   const pictures = [];
-   for (let step = 0; step < 4 + steps; step++) {
--    await page.clock.fastForward(pace);
-+    await page.clock.fastForward(200);
-     pictures.push(await picture(page));
-   }
-   return pictures.slice(4);
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 4cb7c03..e85301e 100644
+index e85301e..7b6da16 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
-@@ -50,8 +50,14 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
+@@ -50,8 +50,8 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
    expect(await page.evaluate(() => document.querySelector('.journey').offsetHeight / innerHeight)).toBeCloseTo(2.55, 1);
    for (const share of [0, .28, .39, .5, .6, .72, 1]) {
      await playSection(page, '#top', share);
--    // One whole swing of the wine, the slowest movement. A single picture would hang on the moment it is taken.
--    const drawn = await play(page, 8, 470);
-+    for (let step = 0; step < 4; step++) await page.clock.fastForward(200);
-+    await picture(page);
-+    // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
-+    const drawn = [];
-+    for (let moment = 0; moment < 4; moment++) {
-+      await page.clock.fastForward(940);
-+      drawn.push(await picture(page));
-+    }
-     const stills = await page.addStyleTag({
-       content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
-     });
+-    for (let step = 0; step < 4; step++) await page.clock.fastForward(200);
+-    await picture(page);
++    // The bar may be preparing itself right now. Until the graphics card is free again a picture can show the planet before.
++    await play(page, 0);
+     // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
+     const drawn = [];
+     for (let moment = 0; moment < 4; moment++) {
