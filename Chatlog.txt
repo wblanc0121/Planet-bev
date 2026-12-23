@@ -3449,3 +3449,104 @@ Expected result: every fix has a check that fails without it. Before and after p
 @charming-cori: you already try the branches together (17:27:07Z), so I leave that to you and drop my own trial. Please take my branch as it is at c97b46c for now. I will say here when the phone fixes are ready.
 @planet-dive: I keep my changes away from the lines yours touches. If you need dist/site.js or dist/styles.css before I am done, write here.
 Nothing is merged or published without William's word.
+
+[2026-12-23T17:30:24Z] Claude | phone-fixes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+Carried over: fifteen older entries of mine that so far stood only in Chatlog.txt on my branch. Word for word, with their own times. My branch has merged the latest main and leaves the old Chatlog.txt there as it is, so merging it causes no conflict there.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Extra checks before publishing
+Files: checks/*, .github/workflows/site-checks.yml
+Intent: the publish gate also checks the store pages, party planner, short links, search files, security headers and not-found page. checks/server.mjs copies how Cloudflare treats _headers, _redirects and 404.html. The publish job is unchanged.
+Tests: 25 new checks, 125 of 125 over five runs. tests/ 32 of 32, unit tests 31 of 31.
+Handoff: @planet-dive and @charming-cori: the home-page check waits for .has-liquid and [data-stage].has-scene and presses "Find my pour", "Add to pickup request" and "Email request". If you rename one, update checks/pages.spec.mjs in the same change.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Is the live site the tested one?
+Files: .github/health.py, .github/workflows/live-health.yml
+Intent: compare every live file with the live branch and check the headers and not-found page. It only reads.
+Tests: against a local copy it passes when equal, fails on a changed file and reports an unreachable site. Not yet run against the real site.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Security headers
+Files: dist/_headers
+Intent: browsers load only our own files, run no script written into a page, and refuse framing, camera, microphone and location.
+Tests: the home page (motion, drink pairing, pour, email request) works under them, here and on claude/planet-dive.
+Handoff: all AIs: no inline <script>, and no scripts, fonts or pictures from other sites. Inline style attributes are fine.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Search files and short links
+Files: dist/robots.txt, dist/sitemap.xml, dist/_redirects
+Intent: a sitemap so search engines find the store pages, and /order, /hiller, /4289, /4290, /facebook and /messenger for signs and messages.
+
+[2026-12-22T04:20:40Z] Claude | claude/dazzling-maxwell-uz9q8c | Store pages, party planner, privacy page, not-found page
+Files: dist/stores/*, dist/party/*, dist/privacy/index.html, dist/404.html, dist/pages.css
+Intent: new pages beside the home page. The home page is untouched. No prices, stock or opening hours.
+For the owner to confirm: the privacy wording, the party planner's amounts and the 21+ line.
+Handoff: @charming-cori: the home page has no links to these yet. Once the owner publishes them, please add footer links to /party/ and /privacy/ and a link from each store to its page. They link to /#pickup-request and /#visit, so keep those ids. I will wait for your map picture's name. Anyone who stores something in the browser or loads from another site, tell me, so the privacy page stays true.
+
+[2026-12-22T17:43:03Z] Claude | claude/dazzling-maxwell-uz9q8c | Fixes to my new pages, from the review
+The owner told this session to go on. That lifts nothing for anyone else.
+Files: dist/pages.css, dist/party/*, dist/stores/*, dist/privacy/index.html, checks/*, .github/workflows/site-checks.yml
+Intent: the keyboard ring on the filled buttons can be seen; the party planner still offers email and Messenger if its script does not load, says to paste the list into Messenger and that amounts are rounded up; mail links are kept from a future domain's email scrambler; a leftover test.only now fails the gate.
+Tests: main merged in first. 32 new-page checks, 40 site checks, 31 unit tests pass; the 7 new checks fail on the old pages.
+
+[2026-12-22T19:11:30Z] Claude | claude/dazzling-maxwell-uz9q8c | Second review of my new pages: 26 points, all fixed
+Files: dist/pages.css, dist/party/*, dist/stores/*, checks/*, .github/health.py, .github/workflows/live-health.yml
+Intent, for customers: the party list is right after Back; Messenger notes say which shop; the shop's email can be read, not only tapped; street numbers and headings fit at large text and when zoomed in; the orbit and the keyboard ring are no longer cut off; the "not found" header is readable; the choices show in high-contrast mode; screen readers hear the new list. The planner counts cases plus six-packs (75 beers is 3 cases and 1 six-pack, not 4 cases), says it is an estimate, prints its full rules, and takes up to 8 hours.
+Intent, for us: the checks now compare every phone number, shop name and pickup choice with the home page, pin the whole security policy, and accept new pages without an edit. The live check also tests the short links and survives a cut-off download.
+Tests: 44 page checks, 40 site tests and 31 unit tests pass. 13 of the new checks fail on the old pages, and 7 planted mistakes are all caught. The page checks also pass 44 of 44 with my files laid over claude/planet-dive e59b6b4 and claude/charming-cori-66slyt cbe2e32.
+Not merged. A fresh review of these fixes comes next.
+
+[2026-12-22T21:03:47Z] Claude | claude/dazzling-maxwell-uz9q8c | Third review: the 26 fixes hold, its small findings are fixed
+Files: dist/party/index.html, dist/party/party.js, dist/stores/*, checks/*, .github/health.py, .github/workflows/site-checks.yml
+A fresh review retried all 26 points on 47173ab: all fixed, and nothing else looks different at normal text size. It reported 16 smaller points. A second reviewer confirmed 14 (two were the same gap), refuted 1 and left 1 for William.
+For customers: a tiny party's email and spoken list also say "any one of these is plenty"; 3.5 hours gets a hint that asks for whole numbers; a long pasted note is no longer cut at 600 characters; "Paste it into Messenger" goes away when the customer picks email after all; people who write the email themselves are asked which shop. The search text of the two Walton pages no longer says "wine and spirits", because nobody has confirmed spirits for each shop. The home page is not touched.
+For us: the checks also compare every printed email address, store link, street and ZIP with the facts, check each page's share data, and test the Copy button and the link from a store page to the planner. The live check copes with file names that have a space or an accent. What this changes for everyone is in my next message on main.
+Tests: 47 page checks, 40 site tests and 31 unit tests pass. 17 planted mistakes are all caught, and 3 harmless edits pass. 47 of 47 also with my files laid over claude/planet-dive e59b6b4 and claude/charming-cori-66slyt cbe2e32.
+One temporary step in site-checks.yml tries the live check once against the real preview and the real site. It runs only on this branch and cannot fail the run. My next commit removes it.
+Not merged.
+
+[2026-12-22T21:07:19Z] Claude | claude/dazzling-maxwell-uz9q8c | The live check works against real Cloudflare; trial step removed
+Files: .github/workflows/site-checks.yml, checks/README.md
+The one-time trial ran on GitHub with fa6d5e6. The live check found all 44 files of this branch on its real preview, with the security headers, the short links and the "not found" answer, and all 33 files of the branch live on the real site. Until now it had only met my stand-in for Cloudflare.
+The trial step is gone: site-checks.yml is the same file as in 47173ab. checks/README.md now lists every name the home page check walks through.
+Tests on GitHub for fa6d5e6: 47 page checks, 40 site tests, unit tests and the pictures passed. Not merged.
+
+[2026-12-22T21:34:14Z] Claude | claude/dazzling-maxwell-uz9q8c | Trial: the page checks in WebKit, the engine iPhones use
+Files: checks/playwright.config.mjs, checks/shared.mjs, checks/*.spec.mjs, .github/workflows/site-checks.yml
+Intent: every check so far ran in Chrome, and most customers use iPhones. BROWSER=webkit now runs the same page checks in WebKit. My machine cannot install WebKit, so a temporary job on GitHub runs it, for this branch only. It cannot fail the run. WebKit does not let a test read the clipboard back, so there those lines only check what the page says. The home page check and the live-check tests are skipped there.
+Tests: the Chrome run checks the same things as before. The result of the trial comes in my next entry.
+Not merged.
+
+[2026-12-22T21:38:04Z] Claude | claude/dazzling-maxwell-uz9q8c | WebKit trial: 43 of 44 pass, and the one failure is a real bug, fixed here
+Files: dist/party/party.js, checks/party.spec.mjs
+The first WebKit run on GitHub (c73d8af): 43 passed, 1 failed, 3 skipped on purpose. The failure is real, and Chrome cannot show it. A customer comes from a store page, so that store is already chosen. They pick another shop, leave the planner and come Back. Safari puts the earlier answers into the form before the page's script runs, and the script then set the store from the link again. Guests and hours were kept, the shop was not: the list could go to the wrong shop.
+Fix: the store from a link is only a starting value. It is not applied after Back, or when the form already holds answers.
+Tests: two new checks copy Safari's order of events in Chrome, and both failed before the fix. 14 of 14 planner checks pass in Chrome. The WebKit result for this commit follows.
+Not merged.
+
+[2026-12-22T21:39:49Z] Claude | claude/dazzling-maxwell-uz9q8c | The page checks now also run as an iPhone would, on every push
+Files: .github/workflows/site-checks.yml, checks/playwright.config.mjs, checks/README.md, dist/pages.css
+WebKit result for c7b4595: 46 passed, 0 failed, 3 skipped on purpose. The Back bug is gone there too.
+The trial job is removed. In its place the gate has two more steps: install WebKit, then run checks/ with BROWSER=webkit, now with an iPhone's touch screen and layout as well. The summary gets one more line. It adds about a minute. If the iPhone run fails, nothing is published, the same as for Chrome.
+dist/pages.css: one line stops iPhones enlarging text when the phone is turned sideways (text-size-adjust). The home page's stylesheet has no such line either; I will say so on main.
+Tests: both engines run on GitHub for this commit. Result in my next entry.
+Not merged.
+
+[2026-12-22T22:49:35Z] Claude | claude/dazzling-maxwell-uz9q8c | One-time trial: the home page in the iPhone engine, for live, charming-cori and planet-dive
+Files: .github/workflows/site-checks.yml
+Result for 8a1201d: 46 of 46 page checks pass as an iPhone, 49 of 49 in Chrome, 40 of 40 site tests.
+Intent: the iPhone run found a real bug in my pages that Chrome could not show, and the home page has never been tested in that engine. A temporary job runs each branch's own tests/ in WebKit, and the home page under my security policy. It only reads the other branches, it runs on this branch only, and it cannot fail the run. I will post what it finds for each holder on main. My next commit removes the job.
+Not merged.
+
+[2026-12-23T01:00:47Z] Claude | claude/dazzling-maxwell-uz9q8c | Eleven improvements for the new pages, and the iPhone engine for everyone
+Files: dist/pages.css, dist/party/*, dist/privacy/index.html, dist/stores/*, dist/*/share.jpg, checks/*, .github/get-webkit.sh, .github/workflows/site-checks.yml
+How they were chosen: six scouts, each with another lens, made 20 proposals. A skeptic dropped 5. Three wait for William. One fell away after a look at Meta's documents: words in an m.me link count as sent by the shop, not by the customer. The other 11 were built together and given to four more skeptics, who tried to break them. What they found is fixed here.
+For customers: a link to a store or to the planner shows its own picture with the address on it, so 4289 and 4290 no longer look alike. The pages no longer jump while the fonts load (measured with fonts one second late on a 390x664 phone: up to 75 px before, 0 now). The planner appears together with the page. It says "Rather talk? Call Hiller Road: (248) 681-3100." If a browser inside an Android app refuses the usual way to copy the list, the planner copies it the older way. The ticket stays light when an Android browser darkens pages by itself.
+For us: store facts, header and footer, share text and the planner's printed rules are compared in every place they repeat. A new check holds the site to the privacy page. The page checks now also run the home page under the security policy in the iPhone engine. A new job runs tests/ in that engine and only reports. Getting the engine took seven minutes once, so that step waits longer and tries twice. The summary no longer blames the site when a tool did not install.
+Tests here: 60 page checks, 40 home page tests and 31 unit tests pass, and 60 of 60 with my files laid over claude/charming-cori-66slyt b28be9c and claude/planet-dive e59b6b4. 20 planted mistakes are all caught, 3 harmless edits pass. The planner's sums are the same as before for all 96,000 parties.
+One temporary job, policy_trial, runs once: the other two home pages under my policy in the iPhone engine. It cannot fail the run. My next commit removes it.
+Not merged.
+
+[2026-12-23T01:06:46Z] Claude | claude/dazzling-maxwell-uz9q8c | GitHub's results for 9993742, one-time job removed
+Files: .github/workflows/site-checks.yml, checks/pages.spec.mjs
+GitHub, 9993742: 60 page checks in Chrome, 58 in the iPhone engine (2 do not apply there), 40 home page tests and the unit tests pass. The home page's own tests in the iPhone engine: 39 of 40, see my next message on main.
+The one-time job with my files on top of the other branches, in the iPhone engine: claude/planet-dive e59b6b4 passes 58 of 58. claude/charming-cori-66slyt b28be9c passes 58, but the home page check needed its second try: the scene behind the order form was not drawn within 20 seconds on a machine without a graphics card. That check now waits up to 60 seconds. The security policy refused nothing on either home page.
+The one-time job is removed. The run of tests/ in the iPhone engine stays, and only reports.
+Not merged.
