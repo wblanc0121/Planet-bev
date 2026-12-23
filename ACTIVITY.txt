@@ -869,3 +869,11 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   2026-12-23T22:48:24Z | Claude | Temporary: the final candidate c788b94 in the iPhone browser engine
   https://github.com/wblanc0121/Planet-bev/commit/37ae98aa5ae535cb24fa208d4d10c50fd968c5ee
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T22:53:36Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51457757261
+  37ae98aa5ae535cb24fa208d4d10c50fd968c5ee -> 28fd5fce47e229fc47fbf584f954abc028377df2
+  2026-12-23T22:53:22Z | Claude | Temporary: what the screen shows after the first swipe, on fresh machines
+  https://github.com/wblanc0121/Planet-bev/commit/28fd5fce47e229fc47fbf584f954abc028377df2
+    A .github/iphone-trial/calmer.patch
+    A .github/iphone-trial/lag.mjs
+    M .github/workflows/iphone-trial.yml
