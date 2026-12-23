@@ -21,20 +21,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [phone, computer]
+        part: [links, pictures, walk phone, walk sideways, walk tablet, both phone, both computer, lag 1, lag 2, lag 3, dive quick, dive slow]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The final candidate with the calmer start
-        run: |
-          mkdir "$RUNNER_TEMP/new"; git archive c788b94 dist | tar -x -C "$RUNNER_TEMP/new"
-          cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/calmer.patch"
+      - name: The version that is filmed
+        run: mkdir "$RUNNER_TEMP/new" && git archive 06b4171 dist | tar -x -C "$RUNNER_TEMP/new"
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
-      - name: Down and up again, twice, with flings and turns
+      - name: Measure
         working-directory: tests
+        env:
+          NEW: ${{ runner.temp }}/new/dist
         run: |
-          case ${{ matrix.part }} in phone) size=390x664; step=230;; computer) size=1280x800; step=300;; esac
-          timeout 1000 node ../.github/iphone-trial/both.mjs webkit "$RUNNER_TEMP/new/dist" $size $step
+          t=../.github/iphone-trial
+          case "${{ matrix.part }}" in
+            links) timeout 500 node $t/whomoves.mjs webkit 12 "06b4171=$NEW"; timeout 500 node $t/anchors.mjs webkit 12 "06b4171=$NEW"; timeout 100 node $t/failcss.mjs "$NEW" webkit;;
+            pictures) timeout 900 node $t/uploads.mjs webkit 10 "06b4171=$NEW";;
+            "walk phone") timeout 900 node $t/walk.mjs webkit "$NEW" 390x664;;
+            "walk sideways") timeout 900 node $t/walk.mjs webkit "$NEW" 844x390;;
+            "walk tablet") timeout 900 node $t/walk.mjs webkit "$NEW" 820x1180;;
+            "both phone") timeout 1000 node $t/both.mjs webkit "$NEW" 390x664 230;;
+            "both computer") timeout 1000 node $t/both.mjs webkit "$NEW" 1280x800 300;;
+            lag*) timeout 300 node $t/lag.mjs webkit 500,1500 "06b4171=$NEW";;
+            dive*) for size in 390x664 1280x800; do timeout 200 node $t/dive.mjs webkit "$NEW" $size $(echo "${{ matrix.part }}" | cut -d" " -f2) 2>&1 | sed 's/^ *//'; done;;
+          esac
