@@ -58,7 +58,7 @@ What every AI should know before changing this site. The routine to follow is in
 - **A ride with the whiskey into the glass.** The owner asked for a camera that flies with the liquor. Links to the order form skip it, nobody ever has to wait for it, and whatever shows through at the end can be pressed.
 - **Pictures stay visible if an animation fails.** WebGL problems fall back to the still picture.
 - **A picture that the browser refuses is handed over again.** WebKit, so every iPhone, refuses a picture that it is decoding at that moment, and the scene stayed black. The opening asks after every picture, the other scenes only in WebKit (`refused` in `voyage.js`).
-- **The first view comes first.** The planet is the first picture in line. The bar prepares itself 2.5 seconds after loading or once the page has been moved, everything else later.
+- **The first view comes first.** The planet is the first picture in line. The logo is a picture made from the drawing `art/planet-logo.svg`, because WebKit needs long to paint a drawing. The bar prepares itself 2.5 seconds after loading or in the first calm moment after the page has been moved, everything else later. Its files and pictures travel long before.
 - **Long orders are copied, not put in the email link**, because some mail apps cut long links off (`site.js`).
 - **Published from GitHub through Cloudflare Pages** (1858a84). The first ChatGPT Sites address still asked visitors to log in. Never upload by hand: the site and this repo would no longer match.
 - **The branch `live` is the last version that passed every check.** Only the checks move it, so one bad push cannot take the site down.

@@ -82,6 +82,23 @@ test('no scene prepares itself while words are on their way', async ({ page }) =
   expect(waited).toBeGreaterThan(1400);
 });
 
+// The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
+test('after the first swipe on a phone the words change before the bar begins', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/');
+  const changing = await page.evaluate(() => new Promise(done => {
+    const stage = document.querySelector('.cooler-stage');
+    new MutationObserver((changes, watch) => {
+      if (!stage.querySelector('.cooler-canvas')) return;
+      watch.disconnect();
+      done(document.getAnimations().filter(one => one instanceof CSSTransition && one.effect.target.closest('.hero')).length);
+    }).observe(stage, { childList: true });
+    scrollTo({ top: 515, behavior: 'instant' });
+  }));
+  expect(changing, 'words on their way when the bar begins').toBe(0);
+  await expect(page.getByRole('heading', { level: 1, name: scenes[1].words[0] })).toBeInViewport();
+});
+
 test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
   // The narrowest phones break the lines differently, and the buttons below must still not move.
   await page.setViewportSize({ width: 320, height: 640 });

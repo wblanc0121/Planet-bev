@@ -48,7 +48,7 @@ Visitors can choose a preferred pickup store, add items and quantities, and open
 
 ## Sources
 
-- The [Planet Beverage Facebook page](https://www.facebook.com/planetbeveragewb/) provides the storefront photo. The globe logo was redrawn from the sign in that photo. Its coastlines come from Natural Earth (public domain) and its letters from TeX Gyre Schola Bold (GUST Font License).
+- The [Planet Beverage Facebook page](https://www.facebook.com/planetbeveragewb/) provides the storefront photo. The globe logo was redrawn from the sign in that photo: `art/planet-logo.svg` is the drawing, the pages show it as a picture, because the iPhone's browser needs long to paint a drawing. Its coastlines come from Natural Earth (public domain) and its letters from TeX Gyre Schola Bold (GUST Font License).
 - The [shop’s About page](https://www.facebook.com/planetbeveragewb/about/) lists the email, West Bloomfield address, and phone. The public [Facebook timeline](https://www.facebook.com/planetbeveragewb/) supplies the Cookie Crumble reel still and December 10, 2026 post, the December 2 Winter Wonderland Alani photo, and the October 14 BusinessRate recognition graphic. The shop identifies itself as family-owned in that October post. These are dated editorial features with manual updates.
 - The [Waterford retailer directory](https://www.lotterymap.com/retailers/michigan/waterford) lists Planet Beverage 4289 and Planet Beverage 4290 at their respective Walton Boulevard addresses.
 - The amber planet, beverage category artwork and pouring-glass backdrop were generated for this site.

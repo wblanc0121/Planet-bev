@@ -28,6 +28,11 @@ test('no picture is cut short', () => {
   })).toEqual([]);
 });
 
+// WebKit paints a drawing itself, in the middle of the first picture of the page. The small logo alone cost it 0.8 s here.
+test('pictures in the page are no drawings', () => {
+  expect([...html.matchAll(/<img[^>]+src="([^"]+\.svg)"/g)].map(match => match[1])).toEqual([]);
+});
+
 test('links within the page lead somewhere', () => {
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]));
   const dead = [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]).filter(id => !ids.has(id));

@@ -265,10 +265,18 @@ export function createCooler() {
     get busy() { return !!bar?.busy; },
     pause(on) { paused = on; run(); },
   });
+  // From here on the file and the pictures travel. The scene still waits for a calm moment: on a phone the first swipe
+  // already comes this close, and words and planet of the opening would stand still. Only right before the bar it cannot
+  // wait any longer.
+  whenNear(section, () => {
+    if (!held) return;
+    import('./cooler-bar.js').then(({ travel }) => travel(isTall())).catch(() => {});
+    calm(() => near).then(come);
+  });
   whenNear(section, () => {
     near = true;
     layout();
-  });
+  }, '250px');
   document.fonts.ready.then(() => {
     lettered = true;
     layout();

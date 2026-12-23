@@ -15,6 +15,17 @@ const FILES = {
   glass: ['./assets/cooler-glass.webp', './assets/cooler-glass-floor.webp', './assets/cooler-glass-glow.webp', './assets/cooler-glass-run.webp'],
   can: ['./assets/cooler-can.webp', './assets/cooler-can-floor.webp', './assets/cooler-can-glow.webp', './assets/cooler-can-run.webp'],
 };
+// Loads a group of pictures once and keeps them at hand, in case the graphics context gets lost.
+const pictures = {};
+const load = name => pictures[name] ||= Promise.all(FILES[name].map(async source => {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  return image;
+})).catch(error => { delete pictures[name]; throw error; });
+// What the first drink needs, long before the scene asks for it.
+export const travel = tall => [tall ? 'tall' : 'wide', 'glass'].forEach(name => load(name).catch(() => {}));
+
 const SAMPLERS = ['uBar', 'uCold', 'uNoise', 'uBody0', 'uFloor0', 'uGlow0', 'uRun0', 'uBody1', 'uFloor1', 'uGlow1', 'uRun1'];
 
 const vertex = `#version 300 es
@@ -286,7 +297,7 @@ const HALT = 240;                     // and the hand that stops a drink nobody 
 export async function startBar({ canvas, tall, wanted, lost, ready }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
   if (!gl) return null;
-  const pictures = {}, wet = new Float32Array(48), light = { coolers: 0, second: 0, mist: 0, life: 0 };
+  const wet = new Float32Array(48), light = { coolers: 0, second: 0, mist: 0, life: 0 };
   const eye = { x: 0, y: 0, goalX: 0, goalY: 0, speed: 0 };
   const drinks = ['glass', 'can'].map(name => {
     const { run, frames } = BAR[name];
@@ -367,13 +378,6 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
     gl.flush();
   }
 
-  // Loads a group of pictures once and keeps them at hand, in case the graphics context gets lost.
-  const load = name => pictures[name] ||= Promise.all(FILES[name].map(async source => {
-    const image = new Image();
-    image.src = source;
-    await image.decode();
-    return image;
-  }));
   const plates = () => (stage?.tall ?? tall()) ? 'tall' : 'wide';
   // Hands a group to the graphics chip, one picture per frame, so that the page keeps moving.
   async function fill(name, gently) {
@@ -603,7 +607,7 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
 
   settle();
   // Once the bar comes near, the pictures travel, also while the graphics chip still gets its program.
-  wanted.then(() => [plates(), 'glass'].forEach(name => load(name).catch(() => {})));
+  wanted.then(() => travel(plates() === 'tall'));
   // The graphics chip can be taken away during the wait. Then the scene starts anew at once, not only on arrival.
   const gone = new Promise(done => canvas.addEventListener('webglcontextlost', done, { once: true }));
   const check = () => { if (gl.isContextLost()) throw new Error('The graphics chip was taken away.'); };
