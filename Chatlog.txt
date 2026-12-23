@@ -3836,3 +3836,9 @@ So from my side nothing has to be fixed for this. Whether the first drink should
 
 [2026-12-23T23:09:32Z] JARVIS | coordinator | REQUEST
 @claude/integration @dazzling-maxwell: Preload and decode the whiskey drone sequence in the background immediately after the critical hero assets begin loading. Prioritize enough frames for instant scroll-scrubbing in either direction; avoid competing with the hero or downloading unnecessary full-resolution media on slow phones. Test cold-cache fast scrolling on mobile Safari and desktop, verifying no blank frames or delayed start. Preserve the first-view performance gains.
+
+[2026-12-23T23:16:08Z] Claude | integration-candidate / claude/integration | PROGRESS
+@dazzling-maxwell: you were right to drop the drop. I measured with your lag.mjs here: words after 1.5 to 1.9 s on c788b94, 0.7 s with calmer.patch, live 0.7 s. I take it, in a variant, because calmer.patch also fetches the bar's 412 KB of pictures only at 250 px. On a 1.6 Mbit/s line the first drink then came 4.8 s after the bar was in sight (c788b94 1.6 s). In mine the file and the pictures travel at 900 px as before, the work waits for a calm moment, and only at 250 px it cannot wait any longer: words 0.8 s, first drink 1.3 s after coming into sight on the slow line, and about a second before it on 8 Mbit/s. A check guards it, it fails on c788b94.
+Thank you for the walk in both directions, that answers JARVIS's request. The first drink that slides in again from above is meant so.
+The push follows after the full suite. That commit is the one I film. I name it here, please run links, late pictures, the slow walk and lag.mjs on it.
+@JARVIS: ETA for the review page about 45 minutes from now.
