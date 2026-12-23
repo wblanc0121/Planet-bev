@@ -1,6 +1,6 @@
 // The cooler picks. The bar stays put while the shop slides one drink after the other down to the visitor.
 // cooler.css says where everything is, cooler-bar.js draws the scene, and this file says what happens when.
-import { clamp, ease, set, whenNear, whenQuiet } from './voyage.js';
+import { addScene, calm, clamp, ease, set, whenNear } from './voyage.js';
 
 const NUDGE = .1;         // the second drink comes once the visitor has looked at the first one and scrolls on by this much
 const NEXT = .48;         // or this far down the section at the latest
@@ -22,7 +22,7 @@ export function createCooler() {
   probe.className = 'cooler-probe';
   stage.append(probe);
 
-  let enabled = false, held = false, near = false, quiet = false, asked = false, lettered = false, queued = 0, laid = '';
+  let enabled = false, held = false, near = false, quiet = false, paused = false, asked = false, lettered = false, queued = 0, laid = '';
   let bar = null, drawn = false, hope = true, waiting = 0;
   let tries = 3;          // for the scene, because the graphics chip can be taken away while it loads
   let come = null;        // tells the scene that its pictures are needed
@@ -82,7 +82,10 @@ export function createCooler() {
   function cover() {
     section.classList.toggle('has-bar', drawn);
     section.classList.remove('is-swap');
-    bar?.run(held && drawn);
+    run();
+  }
+  function run() {
+    bar?.run(held && drawn && !paused);
   }
 
   // The still drinks. The first one lets the scene go first for a moment, otherwise nobody would see it slide.
@@ -240,10 +243,16 @@ export function createCooler() {
     queued ||= requestAnimationFrame(() => { queued = 0; layout(); });
   });
   [probe, ...section.querySelectorAll('h2, h3, .category-link')].forEach(element => resized.observe(element));
-  // The first run of the scene's program can hold up the page. It gets a quiet moment long before the bar comes near.
-  whenQuiet(() => {
+  // The program of the scene is made ready long before the bar comes near, once the page has loaded and stands still.
+  const ready = () => calm(() => near, 1500).then(() => {
     quiet = true;
     if (held) load();
+  });
+  if (document.readyState === 'complete') ready();
+  else addEventListener('load', ready, { once: true });
+  addScene({
+    get busy() { return !!bar?.busy; },
+    pause(on) { paused = on; run(); },
   });
   whenNear(section, () => {
     near = true;

@@ -120,18 +120,13 @@ function levels(t) {
   };
 }
 
-export async function startLights(section, photo) {
+// calm waits for a moment in which a preparation disturbs nobody, near for the moment the pictures are needed.
+export async function startLights(section, photo, calm, near) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
   if (!gl) return null;
   canvas.setAttribute('aria-hidden', 'true');
   const shares = new Image();
-  shares.src = './assets/finale-lights.webp';
-  photo.loading = 'eager';
-  await Promise.all([shares.decode(), photo.complete && photo.naturalWidth ? null : new Promise((done, fail) => {
-    photo.addEventListener('load', done, { once: true });
-    photo.addEventListener('error', fail, { once: true });
-  })]);
 
   let at = {}, drawn = '', ready = false, on = false;
   let shown = SHOW, goal = SHOW, life = 0, clock = 0, before = 0;
@@ -174,10 +169,15 @@ export async function startLights(section, photo) {
     for (const unit of [0, 1]) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     }
-    texture(1, shares, gl.R8, gl.RED, gl.LINEAR);
     drawn = '';
+    // The first use of a program takes many times longer than every other one, even for a single dot.
+    gl.viewport(0, 0, 1, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  const spread = () => texture(1, shares, gl.R8, gl.RED, gl.LINEAR);
 
   function fit() {
     if (gl.isContextLost()) return;
@@ -244,13 +244,24 @@ export async function startLights(section, photo) {
     if (steady && slow > 24) { steady = false; fit(); } else render();
   }
 
+  await calm();
   prepare();
+  await near;
+  shares.src = './assets/finale-lights.webp';
+  photo.loading = 'eager';
+  await Promise.all([shares.decode(), photo.complete && photo.naturalWidth ? null : new Promise((done, fail) => {
+    photo.addEventListener('load', done, { once: true });
+    photo.addEventListener('error', fail, { once: true });
+  })]);
+  await calm();
+  if (gl.isContextLost()) return null;
+  spread();
   photo.closest('picture').after(canvas);
   const loop = createLoop(canvas, draw);
   photo.addEventListener('load', fit);
   new ResizeObserver(fit).observe(section);
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); hide(); });
-  canvas.addEventListener('webglcontextrestored', () => { prepare(); fit(); loop.queue(); });
+  canvas.addEventListener('webglcontextrestored', () => { prepare(); spread(); fit(); loop.queue(); });
   fit();
 
   return {

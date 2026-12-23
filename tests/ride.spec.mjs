@@ -48,7 +48,8 @@ const countFramesWithRide = page => page.addInitScript(() => {
   })();
 });
 
-const lastInCooler = page => page.getByRole('navigation', { name: 'Request by drink category' }).getByRole('link').last();
+// Found by its place, not by its name: whatever comes last, the Tab key goes from there into the order section.
+const lastInCooler = page => page.locator('#shelves').getByRole('link').last();
 
 // From the last link of the cooler into the order section, with the key held for some time.
 async function tabIntoOrder(page, delay) {

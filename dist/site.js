@@ -1,4 +1,5 @@
 import {createStory} from './story.js';
+import {alone, calm} from './voyage.js';
 const root = document.documentElement;
 const header = document.querySelector('[data-header]');
 const menu = document.querySelector('.menu-toggle');
@@ -339,12 +340,18 @@ function addRide() {
 }
 addRide();
 
+// The files travel at once. All work that would hold up the page waits for calm moments, or until the ride is almost there.
 async function loadRide() {
   rideLoading = true;
   rideBlock.classList.add('is-near');
+  const pause = () => calm(() => rideBlock.getBoundingClientRect().top < innerHeight * 1.4);
+  for (const file of ['ride', 'ride-world', 'ride-liquor', 'ride-glass', 'assets/vendor/three.module.min', 'assets/vendor/three.core.min']) {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `./${file}.js` }));
+  }
   try {
+    await pause();
     const { startRide } = await import('./ride.js');
-    ride = await startRide({ stage: rideStage, canvas: rideCanvas });
+    ride = await startRide({ stage: rideStage, canvas: rideCanvas, pause, alone });
   } catch (error) {
     console.warn('Planet Beverage is leaving out the ride down the pour.', error);
   }
@@ -368,18 +375,38 @@ function removeRide() {
   updateScroll();
 }
 
-// The middle of the glass in the picture of the pour, as a share of the ride's stage. The amber opens there.
-function findGlass() {
-  const picture = poster.getBoundingClientRect();
-  const view = rideStage.getBoundingClientRect();
+// The middle of the glass in the picture of the pour, when the picture has this box.
+function glassIn(box) {
   // The picture fills its box and is cut off at the sides or at the top and bottom, as object-fit: cover does.
   const ratio = (poster.naturalWidth || 1900) / (poster.naturalHeight || 828);
-  const width = Math.max(picture.width, picture.height * ratio);
+  const width = Math.max(box.width, box.height * ratio);
   const height = width / ratio;
   const across = parseFloat(getComputedStyle(poster).objectPosition) / 100;
-  const left = picture.left + (picture.width - width) * across + width * .355;
-  const top = picture.top + (picture.height - height) / 2 + height * .58;
+  return [box.left + (box.width - width) * across + width * .355, box.top + (box.height - height) / 2 + height * .58];
+}
+
+// The same as a share of the ride's stage. The amber opens there.
+function findGlass() {
+  const [left, top] = glassIn(poster.getBoundingClientRect());
+  const view = rideStage.getBoundingClientRect();
   return [(left - view.left) / view.width, (top - view.top) / view.height];
+}
+
+// The picture behind the ride starts close to the glass and moves back as the amber opens.
+const zoom = open => 1 + .9 * (1 - open) ** 2;
+
+// On wide screens the glass would still be below the window when the amber begins to open. So the picture starts as much
+// higher as it takes to see the glass, which holds its place for a moment and then goes along with the page. On phones
+// it would slide under the words, and there it is in sight anyway. way is how far the page scrolls while the amber opens.
+function liftGlass(open, way) {
+  if (!open || innerWidth <= 720) return 0;
+  const height = stage.offsetHeight;
+  const glass = glassIn({ left: 0, top: 0, width: stage.offsetWidth, height })[1] - height / 2;
+  // Where it would stand on the screen at the beginning and at the end of the opening.
+  const middle = sceneSection.getBoundingClientRect().top + stage.offsetTop + height / 2;
+  const first = middle + open * way + glass * zoom(0);
+  const last = middle - (1 - open) * way + glass;
+  return Math.max(0, first - Math.max(.78 * innerHeight, last)) * (1 - open) ** 2 * (1 + open);
 }
 
 function paintRide() {
@@ -392,10 +419,9 @@ function paintRide() {
   const trip = shown ? Math.min(1, Math.max(0, (lead - start) / (lead + end - start))) : 1;
   const open = Math.min(1, Math.max(0, (trip - .82) / .16));
   const flying = shown && open < 1 && !passing;
-  if (flying && start < innerHeight * 2.5 && !rideLoading) loadRide();
+  if (flying && start < innerHeight * 3.2 && !rideLoading) loadRide();
   rideStage.style.visibility = flying ? '' : 'hidden';
-  // The picture behind starts close to the glass and moves back as the amber opens.
-  stage.style.transform = flying ? `scale(${1 + .9 * (1 - open) ** 2})` : '';
+  stage.style.transform = flying ? `translateY(${-liftGlass(open, (lead + end - start) * .16)}px) scale(${zoom(open)})` : '';
   sceneSection.style.setProperty('--veil', flying ? 1 - open : 0);
   const opening = flying && open > 0;
   const glass = opening ? findGlass() : [.5, .5];
@@ -489,6 +515,7 @@ const sceneObserver = new IntersectionObserver(async entries => {
   try {
     const { startOrbit } = await import('./orbit.js');
     const canvas = document.getElementById('order-canvas');
+    await calm();
     if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
     scene = startOrbit({ stage, canvas, category: selected, moving: moving && !sceneAsleep });
     canvas.addEventListener('webglcontextlost', () => stage.classList.remove('has-scene'));

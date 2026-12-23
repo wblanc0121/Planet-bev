@@ -256,7 +256,8 @@ function makeLens() {
   return { mesh, uniforms };
 }
 
-export async function startRide({ canvas, stage }) {
+// pause waits for a moment in which a preparation disturbs nobody. alone keeps other scenes still while it runs.
+export async function startRide({ canvas, stage, pause, alone }) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' });
   if (!context) return null;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: true });
@@ -300,13 +301,14 @@ export async function startRide({ canvas, stage }) {
   });
   // Everything is made ready piece by piece, so the page can move in between. Parts with a lot to do may
   // take a breath of their own with await world.pause().
-  const world = Object.assign(await makeWorld(), { renderer, drawn, pause: () => new Promise(next => setTimeout(next)) });
+  const world = Object.assign(await makeWorld(), { renderer, drawn, pause });
   const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
   const prepare = async (mesh, target) => {
     renderer.setRenderTarget(target);
     if (parallel) await renderer.compileAsync(mesh, camera);
     else renderer.compile(mesh, camera);
     await drawn();
+    await pause();
     // The first use of a shader takes time too, so use each one once, in the size of a stamp.
     renderer.setRenderTarget(target);
     renderer.render(mesh, camera);
@@ -348,11 +350,15 @@ export async function startRide({ canvas, stage }) {
     for (trip of [.35, .6]) {
       render(0);
       await drawn();
-      const start = performance.now();
-      render(0);
-      render(0);
-      await drawn();
-      cost = Math.max(cost, (performance.now() - start) / 2);
+      let spent = 0;
+      // One frame at a time, so the page can move in between.
+      for (let i = 0; i < 2; i++) {
+        const start = performance.now();
+        render(0);
+        await drawn();
+        spent += performance.now() - start;
+      }
+      cost = Math.max(cost, spent / 2);
     }
     const full = cost / COSTS[level];
     // If the middle of the glass is black, this device cannot draw it.
@@ -447,7 +453,8 @@ export async function startRide({ canvas, stage }) {
     frame = last = 0;
   }
 
-  if (!await rehearse()) return null;
+  await pause();
+  if (!await alone(rehearse)) return null;
   new ResizeObserver(() => {
     resize();
     // A new size empties the canvas, so fill it before the page is painted.

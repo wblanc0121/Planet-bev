@@ -609,6 +609,8 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
   second();
 
   return {
+    // Is a drink on its way, and can it be seen?
+    get busy() { return on && loop.visible && drinks.some(drink => !drink.away && (drink.speed || drink.place)); },
     place(next) {
       stage = next;
       fit();

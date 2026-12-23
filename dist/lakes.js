@@ -1,4 +1,4 @@
-import { clamp, whenNear } from './voyage.js';
+import { calm, clamp, whenNear } from './voyage.js';
 
 // The store map. The list lights its shop on the board, and whiskey fills the lakes once the board is in place.
 export function createLakes() {
@@ -48,16 +48,21 @@ export function createLakes() {
     return framed && clamp((performance.now() - framed) / 2500);
   }
 
-  // The moving water is fetched once, when the section comes near and motion is on.
-  let near = false;
+  // The moving water is made ready while motion is on: its program long before, its pictures when the section comes near.
+  let ahead = false;
   let fetched = false;
-  whenNear(section, () => { near = true; pour(); });
+  let arrive;
+  const near = new Promise(done => { arrive = done; });
+  whenNear(section, () => { ahead = true; pour(); }, '3800px');
+  whenNear(section, () => arrive());
   async function pour() {
-    if (!near || !enabled || fetched) return;
+    if (!ahead || !enabled || fetched) return;
     fetched = true;
     try {
       const { createWater } = await import('./lakes-water.js');
-      water = await createWater(board, level);
+      const start = () => createWater(board, level, () => calm(() => board.getBoundingClientRect().top < innerHeight + 250), near);
+      // The graphics chip can be taken away while the program waits for its pictures. Then it gets a second try.
+      water = await start() || await near.then(start);
       if (!water) return;
       water.run(enabled);
       light();

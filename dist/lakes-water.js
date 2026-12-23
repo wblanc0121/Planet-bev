@@ -105,15 +105,16 @@ function program(gl) {
   return made;
 }
 
-async function picture(source) {
+async function picture(file) {
   const image = new Image();
   image.decoding = 'async';
-  image.src = source;
+  image.src = new URL(`./assets/${file}`, import.meta.url).href;
   await image.decode();
   return image;
 }
 
-export async function createWater(board, level) {
+// calm waits for a moment in which a preparation disturbs nobody, near for the moment the pictures are needed.
+export async function createWater(board, level, calm, near) {
   const still = board.querySelector('img');
   const wide = matchMedia('(min-width: 721px)');
   const canvas = document.createElement('canvas');
@@ -123,13 +124,13 @@ export async function createWater(board, level) {
   let uniforms = null, textures = [], shape = '', shown = -1, lit = [0, 0, 0], goal = [0, 0, 0], scroll = .5;
   let time = 0, idle = 0;
 
+  const files = (name = wide.matches ? 'wide' : 'tall') => [`lakes-${name}.webp`, `lakes-${name}-dry.webp`, `lakes-${name}-data.webp`, 'lakes-lights.webp'];
   async function fill() {
     const name = wide.matches ? 'wide' : 'tall';
-    const files = await Promise.all([`lakes-${name}.webp`, `lakes-${name}-dry.webp`, `lakes-${name}-data.webp`, 'lakes-lights.webp']
-      .map(file => picture(new URL(`./assets/${file}`, import.meta.url).href)));
+    const images = await Promise.all(files(name).map(picture));
     if (gl.isContextLost()) return false;
     textures.forEach(texture => gl.deleteTexture(texture));
-    textures = files.map((image, unit) => {
+    textures = images.map((image, unit) => {
       const texture = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -143,7 +144,7 @@ export async function createWater(board, level) {
     const view = views[name];
     gl.uniformMatrix3fv(uniforms.uMap, false, view.map);
     gl.uniform3fv(uniforms.uCam, view.cam);
-    gl.uniform1f(uniforms.uTile, 2.5 / files[2].naturalWidth * 2.5);
+    gl.uniform1f(uniforms.uTile, 2.5 / images[2].naturalWidth * 2.5);
     shape = name;
     return true;
   }
@@ -159,6 +160,17 @@ export async function createWater(board, level) {
     const at = gl.getAttribLocation(made, 'at');
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    // The first use of a program takes many times longer than every other one, even for a single dot.
+    textures = [0, 1, 2, 3].map(unit => {
+      const texture = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      return texture;
+    });
+    gl.viewport(0, 0, 1, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   }
   function size() {
@@ -168,8 +180,8 @@ export async function createWater(board, level) {
     if (width && (canvas.width !== width || canvas.height !== height)) {
       canvas.width = width;
       canvas.height = height;
-      gl.viewport(0, 0, width, height);
     }
+    gl.viewport(0, 0, canvas.width, canvas.height);
   }
   function draw(step) {
     if (!shape || gl.isContextLost()) return false;
@@ -190,7 +202,12 @@ export async function createWater(board, level) {
     return true;
   }
 
-  if (!setup() || !await fill()) return null;
+  await calm();
+  if (!setup()) return null;
+  await near;
+  await Promise.all(files().map(picture));   // once they have arrived, only the graphics chip has work to do
+  await calm();
+  if (!await fill()) return null;
   canvas.setAttribute('aria-hidden', 'true');
   still.closest('picture').after(canvas);
   size();

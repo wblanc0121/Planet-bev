@@ -43,17 +43,30 @@ export function createLoop(target, draw) {
   };
 }
 
-// Runs something once the page has loaded and has not been moved for a while.
-export function whenQuiet(work) {
-  let wait = 0;
-  const again = () => { clearTimeout(wait); wait = setTimeout(go, 1500); };
-  const go = () => {
-    removeEventListener('scroll', again);
-    window.requestIdleCallback ? requestIdleCallback(() => work()) : work();
-  };
-  const begin = () => { addEventListener('scroll', again, { passive: true }); again(); };
-  if (document.readyState === 'complete') begin();
-  else addEventListener('load', begin, { once: true });
+// The first use of a scene holds up the page: its program, its pictures, its first frame. So these preparations wait for
+// a calm moment, in which nobody scrolls, taps or types and nothing on the screen is on its way.
+let touched = 0, last = 0;
+for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keydown']) {
+  addEventListener(sign, () => { touched = performance.now(); }, { passive: true, capture: true });
+}
+const scenes = new Set();   // the scenes that are at work beside the one that prepares itself
+export const addScene = scene => { scenes.add(scene); };
+
+// Each calm moment belongs to one step of one scene, with a breath in between.
+// hurry: this scene is about to be seen, so it cannot wait any longer.
+export async function calm(hurry = () => false, still = 350) {
+  const wait = () => performance.now() - Math.max(touched + still, last + 40) < 0 || [...scenes].some(scene => scene.busy);
+  while (!hurry() && wait()) await new Promise(done => setTimeout(done, 40));
+  last = performance.now();
+}
+
+// One scene has the graphics chip to itself, to find out how fast it is. The others stand still until then, or until
+// somebody scrolls.
+export async function alone(work) {
+  const pause = on => scenes.forEach(scene => scene.pause(on)), free = () => pause(false);
+  pause(true);
+  addEventListener('scroll', free, { once: true, passive: true });
+  try { return await work(); } finally { removeEventListener('scroll', free); free(); }
 }
 
 // Loads something heavy once its section comes close.
