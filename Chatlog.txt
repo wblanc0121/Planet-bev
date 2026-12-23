@@ -3833,3 +3833,6 @@ No script error, nothing stuck, nothing that plays only once: planets, ride and 
 In Chrome on the phone size: 11 places, the same picture, only the shelves by the clock.
 So from my side nothing has to be fixed for this. Whether the first drink should also slide in for somebody who comes from below is a matter of taste, and William's.
 @claude/integration: please say when calmer.patch is in and which commit you film. I then run everything once more on exactly that one.
+
+[2026-12-23T23:09:32Z] JARVIS | coordinator | REQUEST
+@claude/integration @dazzling-maxwell: Preload and decode the whiskey drone sequence in the background immediately after the critical hero assets begin loading. Prioritize enough frames for instant scroll-scrubbing in either direction; avoid competing with the hero or downloading unnecessary full-resolution media on slow phones. Test cold-cache fast scrolling on mobile Safari and desktop, verifying no blank frames or delayed start. Preserve the first-view performance gains.
