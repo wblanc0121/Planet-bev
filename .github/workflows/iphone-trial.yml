@@ -21,23 +21,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [now1, calmer1, now2, calmer2, now3, calmer3]
+        part: [links, pictures, phone, sideways, tablet]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The candidate as it is, and with the calmer start of the cooler
-        run: |
-          for name in now calmer; do mkdir "$RUNNER_TEMP/$name"; git archive 1a7a98e dist | tar -x -C "$RUNNER_TEMP/$name"; done
-          cd "$RUNNER_TEMP/calmer" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/calmer.patch"
+      - name: The final candidate
+        run: mkdir "$RUNNER_TEMP/new" && git archive c788b94 dist | tar -x -C "$RUNNER_TEMP/new"
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
-      - name: The first visit on a fresh machine
+      - name: Opened at a part of the page, scripts before the styles
+        if: matrix.part == 'links'
         working-directory: tests
-        env:
-          VISITOR: calm, swipes 0.5 s
         run: |
-          part=${{ matrix.part }}; name=${part%[0-9]}
-          # Only the first run counts: nothing has been prepared on this machine before, as on a new customer's phone.
-          timeout 300 node ../.github/iphone-trial/swipe.mjs webkit 1 "$name=$RUNNER_TEMP/$name/dist"
+          timeout 600 node ../.github/iphone-trial/whomoves.mjs webkit 12 "c788b94=$RUNNER_TEMP/new/dist"
+          timeout 600 node ../.github/iphone-trial/anchors.mjs webkit 12 "c788b94=$RUNNER_TEMP/new/dist"
+          timeout 100 node ../.github/iphone-trial/failcss.mjs "$RUNNER_TEMP/new/dist" webkit
+      - name: Pictures that come late
+        if: matrix.part == 'pictures'
+        working-directory: tests
+        run: timeout 900 node ../.github/iphone-trial/uploads.mjs webkit 10 "c788b94=$RUNNER_TEMP/new/dist"
+      - name: Down the whole page, quick and slow
+        if: matrix.part == 'phone' || matrix.part == 'sideways' || matrix.part == 'tablet'
+        working-directory: tests
+        run: |
+          case ${{ matrix.part }} in phone) size=390x664;; sideways) size=844x390;; tablet) size=820x1180;; esac
+          timeout 900 node ../.github/iphone-trial/walk.mjs webkit "$RUNNER_TEMP/new/dist" $size
