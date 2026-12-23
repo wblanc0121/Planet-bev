@@ -21,15 +21,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [usual1, usual2, switched1, switched2, switched3, switched4]
+        part: [links, pictures, walk]
     steps:
       - uses: actions/checkout@v7
-      - name: Install the iPhone browser engine with the better script
+        with:
+          fetch-depth: 0
+      - name: The candidate
+        run: mkdir "$RUNNER_TEMP/new" && git archive 1a7a98e dist | tar -x -C "$RUNNER_TEMP/new"
+      - name: Install the iPhone browser engine
+        working-directory: tests
+        run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
+      - name: Opened at a part of the page, scripts before the styles
+        if: matrix.part == 'links'
         working-directory: tests
         run: |
-          npm ci
-          start=$SECONDS
-          # "switched" cuts the first try short on purpose, so that the main server has to do it.
-          if [[ "${{ matrix.part }}" = switched* ]]; then export FIRST=6 PAUSE=1; fi
-          bash ../.github/iphone-trial/get-webkit.sh | tee "$RUNNER_TEMP/said.txt"
-          echo "::notice title=${{ matrix.part }}::took $((SECONDS - start)) seconds, servers: $(grep -oE '(Get|Hit):[0-9]+ https?://[^/ ]+' "$RUNNER_TEMP/said.txt" | awk '{print $2}' | sort | uniq -c | tr '\n' ' ')"
+          timeout 600 node ../.github/iphone-trial/whomoves.mjs webkit 12 "1a7a98e=$RUNNER_TEMP/new/dist"
+          timeout 600 node ../.github/iphone-trial/anchors.mjs webkit 12 "1a7a98e=$RUNNER_TEMP/new/dist"
+          timeout 100 node ../.github/iphone-trial/failcss.mjs "$RUNNER_TEMP/new/dist" webkit
+      - name: Pictures that come late
+        if: matrix.part == 'pictures'
+        working-directory: tests
+        run: timeout 900 node ../.github/iphone-trial/uploads.mjs webkit 10 "1a7a98e=$RUNNER_TEMP/new/dist"
+      - name: Down the whole page, quick and slow
+        if: matrix.part == 'walk'
+        working-directory: tests
+        run: timeout 900 node ../.github/iphone-trial/walk.mjs webkit "$RUNNER_TEMP/new/dist" 390x664 820x1180
