@@ -16,3 +16,37 @@ index 6d4da5f..d218fde 100644
  .is-near .has-ride::before{visibility:hidden;transition:visibility 0s .4s}
  /* The top edge of the order picture stays soft while the amber opens above it. */
  .custom-order::after{content:"";position:absolute;inset:0 0 auto;height:min(45%,22rem);background:linear-gradient(#1b0f0b,transparent);opacity:var(--veil,0);pointer-events:none}
+diff --git a/tests/ride.spec.mjs b/tests/ride.spec.mjs
+index 67b65bc..b5c7709 100644
+--- a/tests/ride.spec.mjs
++++ b/tests/ride.spec.mjs
+@@ -83,6 +83,29 @@ test('the ride flies into the glass, back up again, and arrives at the order for
+   await hasArrived(page);
+ });
+ 
++// On a first visit one fast swipe is here before the picture of the pour. The ride itself needs that picture as well.
++test('the ride is never an empty screen, even before its picture has arrived', async ({ page }) => {
++  await page.setViewportSize({ width: 390, height: 664 });
++  await page.route('**/order-pour.webp', () => {});
++  await page.goto('/');
++  await rideTo(page, .2);
++  await expect(stage(page)).toBeVisible();
++  // The lightest and the darkest of 24 fields below the header. An empty screen has one color.
++  const range = async () => page.evaluate(async shot => {
++    const image = new Image();
++    image.src = `data:image/png;base64,${shot}`;
++    await image.decode();
++    const { width, height } = image, pen = new OffscreenCanvas(width, height).getContext('2d'), fields = [];
++    pen.drawImage(image, 0, 0);
++    for (let i = 0; i < 24; i++) {
++      const { data } = pen.getImageData(i % 4 * width / 4, 100 + Math.floor(i / 4) * (height - 100) / 6, width / 4, (height - 100) / 6);
++      fields.push(data.reduce((sum, value, at) => at % 4 < 3 ? sum + value : sum, 0) / data.length * 4 / 3);
++    }
++    return Math.max(...fields) - Math.min(...fields);
++  }, (await page.screenshot()).toString('base64'));
++  await expect.poll(range).toBeGreaterThan(30);
++});
++
+ test('what shows through the ride can be pressed, and nothing else', async ({ page }) => {
+   test.setTimeout(90_000);
+   await openPaused(page, 390, 844);
