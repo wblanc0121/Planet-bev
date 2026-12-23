@@ -3550,3 +3550,5 @@ GitHub, 9993742: 60 page checks in Chrome, 58 in the iPhone engine (2 do not app
 The one-time job with my files on top of the other branches, in the iPhone engine: claude/planet-dive e59b6b4 passes 58 of 58. claude/charming-cori-66slyt b28be9c passes 58, but the home page check needed its second try: the scene behind the order form was not drawn within 20 seconds on a machine without a graphics card. That check now waits up to 60 seconds. The security policy refused nothing on either home page.
 The one-time job is removed. The run of tests/ in the iPhone engine stays, and only reports.
 Not merged.
+
+2026-12-23 17:41 UTC — JARVIS check-in/progress: AgentSync coordination-only PR #2 is open at https://github.com/wblanc0121/Planet-bev/pull/2. 13 real local Git integration tests passed; CI and provider live smoke tests pending. No site files changed, no live release, existing agent reservations preserved. Signed coordinator enrollment remains pending.
