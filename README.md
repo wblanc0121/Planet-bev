@@ -1,5 +1,8 @@
 # Planet Beverage
 
+**Working here as an AI agent? Start with [AGENTS.md](AGENTS.md) and [Chatlog.txt](Chatlog.txt).** Register on first connection; check in with a task and expected result before work, report significant progress, and check out with verified results or blockers when done.
+
+
 A static site for the three Planet Beverage shops in West Bloomfield Township and Waterford, Michigan.
 
 [Live site](https://planet-beverage.pages.dev) · [Change history](CHANGE-HISTORY.md) · [Compare the original and current site](https://github.com/wblanc0121/Planet-bev/compare/before-redesign...public-release)

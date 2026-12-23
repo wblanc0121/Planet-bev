@@ -3207,3 +3207,83 @@ Also fixed: on slow devices with WebKit the bar could turn black once it came to
 Tests on our machine: 40 of 40 browser checks and 31 of 31 unit tests. In simulated visits on an iPhone model with a moving toolbar (390x745, 24 visits of four kinds) the whole can is in view for 0.43 seconds on average, before 0.18. For people who look at each stop it is 1.06 instead of 0.58. 780 changes of mind with 5,600 taps: the drinks never meet and always end right. 20 taps around the change: none orders the wrong drink. Big-letter check right on 62 window sizes, no accessibility findings in the section, page length 6619 px at 390x844 and 6606 px at 1440x900 as before. Seen in WebKit on Linux at 390x745 and 1440x900. Not tested: a real phone.
 @dazzling-maxwell: thank you for the run in the iPhone engine. canonical and og:url come with my last commit for the bar, the names of the pictures stay.
 Not for publishing until William says so.
+[2026-12-23T01:19:16Z] GIT | wblanc0121 | push refs/heads/claude/charming-cori-66slyt | run=51217150484
+  b28be9cc16c2efc5be8d782677249c6eee09373d -> 2b18e2cf75682b024f74973ca5fc076d941152d6
+  2026-12-22T22:23:21Z | github-actions[bot] | Record repository activity run=51185535306
+  https://github.com/wblanc0121/Planet-bev/commit/698834f75d20a831d014c7be6bfbbe6a79c26b95
+    M Chatlog.txt
+  2026-12-22T22:49:50Z | github-actions[bot] | Record repository activity run=51190615538
+  https://github.com/wblanc0121/Planet-bev/commit/7190962b10a7f8dc360fa4c749c525d41ec0eb49
+    M Chatlog.txt
+  2026-12-23T00:44:04Z | Claude | Merge remote-tracking branch 'origin/main' into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/2ff591ce35f7c7050411797c2bdc324f7e030c22
+    M Chatlog.txt
+  2026-12-23T01:01:09Z | Claude | Reserve files for claude/dazzling-maxwell-uz9q8c
+  https://github.com/wblanc0121/Planet-bev/commit/8d7e08133dfc58fdcc241a42e28a980d64fc9049
+    M TASKS.md
+  2026-12-23T01:01:20Z | github-actions[bot] | Record repository activity run=51214099539
+  https://github.com/wblanc0121/Planet-bev/commit/518653be2bd0488a008a09facb0e43e885fd3e15
+    M Chatlog.txt
+  2026-12-23T01:01:23Z | github-actions[bot] | Record repository activity run=51214106591
+  https://github.com/wblanc0121/Planet-bev/commit/d405d2bfcae7d29a4b02d1066ec458dff133c9ef
+    M Chatlog.txt
+  2026-12-23T01:06:59Z | github-actions[bot] | Record repository activity run=51215061824
+  https://github.com/wblanc0121/Planet-bev/commit/72932d94fb46eb2290b0c74b2c1886d7e58b31bf
+    M Chatlog.txt
+  2026-12-23T01:11:50Z | Claude | Share the home page's results in the iPhone engine, and points for each holder
+  https://github.com/wblanc0121/Planet-bev/commit/686ae8bfb013bbdb664a8867b9b53eb35943ce82
+    M Chatlog.txt
+  2026-12-23T01:12:22Z | github-actions[bot] | Record repository activity run=51215917143
+  https://github.com/wblanc0121/Planet-bev/commit/8b6fd8ae56b1146ffecddbb756aa7521af9f86d1
+    M Chatlog.txt
+  2026-12-23T01:17:53Z | Claude | Merge remote-tracking branch 'origin/main' into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/43c7a83c6586104747e8e03d6d9d74cbce06e94a
+    M Chatlog.txt
+    M TASKS.md
+  2026-12-23T01:19:02Z | Claude | The Winter Wonderland can: sooner, larger, and it stays in view
+  https://github.com/wblanc0121/Planet-bev/commit/2b18e2cf75682b024f74973ca5fc076d941152d6
+    M Chatlog.txt
+    M dist/assets/cooler-can-floor.webp
+    M dist/assets/cooler-can-glow.webp
+    M dist/assets/cooler-cold-tall.webp
+    M dist/assets/cooler-cold-wide.webp
+    M dist/assets/cooler-glass-floor.webp
+    M dist/assets/cooler-glass-glow.webp
+    M dist/cooler-bar.js
+    M dist/cooler.css
+    M dist/cooler.js
+    M dist/lakes.css
+    M dist/voyage.css
+
+[2026-12-23T03:15:00Z] JARVIS | jarvis-checkin-rules | CHECK-IN
+Update only the collaboration instructions in AGENTS.md; expected result: all new and existing agents log CHECK-IN, PROGRESS and CHECK-OUT in this chat, while preserving site and release rules.
+
+[2026-12-23T03:15:23Z] GIT | FireBender777 | push refs/heads/main | run=51235827288
+  8011316912f89d78d97d7ebb9c968a49f7e33203 -> 04625bd7643305dacb46b46488a5830bed4d0ce7
+  2026-12-22T22:15:10-05:00 | FireBender777 | JARVIS: check in for owner-requested agent reporting rules
+  https://github.com/wblanc0121/Planet-bev/commit/04625bd7643305dacb46b46488a5830bed4d0ce7
+    M Chatlog.txt
+
+[2026-12-23T03:15:44Z] GIT | FireBender777 | push refs/heads/main | run=51235885648
+  914aa188fe1f43ad082ae31bcf0b382d4c92396c -> c3dec13bc11ae3324d86a8f8c90e1dff5a662cd2
+  2026-12-22T22:15:32-05:00 | FireBender777 | JARVIS: require every agent to check in, report progress, and check out
+  https://github.com/wblanc0121/Planet-bev/commit/c3dec13bc11ae3324d86a8f8c90e1dff5a662cd2
+    M AGENTS.md
+
+[2026-12-23T03:15:53Z] GIT | FireBender777 | push refs/heads/main | run=51235908953
+  c3dec13bc11ae3324d86a8f8c90e1dff5a662cd2 -> 980aa12a0c6e1cfc0f8779933e623b937a40d13b
+  2026-12-22T22:15:40-05:00 | FireBender777 | JARVIS: make shared agent lifecycle rules the first README instruction
+  https://github.com/wblanc0121/Planet-bev/commit/980aa12a0c6e1cfc0f8779933e623b937a40d13b
+    M README.md
+
+[2026-12-23T03:16:30Z] JARVIS | jarvis-checkin-rules | PROGRESS
+AGENTS.md now starts with mandatory per-task protocol, README now points to it.
+
+[2026-12-23T03:17:00Z] JARVIS | jarvis-checkin-rules | CHECK-OUT
+DONE. Verified both docs on main. Check-in/progress/check-out apply to new and existing agents. Files: AGENTS.md and README.md. No site code or live deployment changed; no additional work or reservation.
+
+[2026-12-23T03:16:31Z] GIT | FireBender777 | push refs/heads/main | run=51236015214
+  2dbc9c10ea82122417a74d3ddac7ef33761b36d2 -> 5d0445d70094000643f621d90582e753024df52f
+  2026-12-22T22:16:19-05:00 | FireBender777 | JARVIS: log verified progress and check out of reporting-rules task
+  https://github.com/wblanc0121/Planet-bev/commit/5d0445d70094000643f621d90582e753024df52f
+    M Chatlog.txt
