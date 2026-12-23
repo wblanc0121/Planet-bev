@@ -21,23 +21,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [taps]
+        part: ['390x664', '844x390', '820x1180']
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The combined version as it is, and with the fixes
-        env:
-          COMBINED: 9b56d70
-        run: |
-          for name in before after; do mkdir "$RUNNER_TEMP/$name"; git archive "$COMBINED" dist tests checks | tar -x -C "$RUNNER_TEMP/$name"; done
-          (cd "$RUNNER_TEMP/after" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch")
-          mkdir "$RUNNER_TEMP/live"; git archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
+      - name: The newest combined version
+        run: mkdir "$RUNNER_TEMP/newest" && git archive c08ae81 dist | tar -x -C "$RUNNER_TEMP/newest"
       - name: Install the iPhone browser engine
         working-directory: tests
-        run: |
-          npm ci && bash ../.github/get-webkit.sh
-          for name in before after; do ln -s "$PWD/node_modules" "$RUNNER_TEMP/$name/tests/node_modules"; done
-      - name: Links tapped on the page
+        run: npm ci && bash ../.github/get-webkit.sh
+      - name: Down the whole page, quick and slow
         working-directory: tests
-        run: timeout 900 node ../.github/iphone-trial/taps.mjs webkit 14 "live=$RUNNER_TEMP/live/dist" "before=$RUNNER_TEMP/before/dist" "after=$RUNNER_TEMP/after/dist"
+        run: timeout 900 node ../.github/iphone-trial/walk.mjs webkit "$RUNNER_TEMP/newest/dist" ${{ matrix.part }}
