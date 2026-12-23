@@ -1,0 +1,181 @@
+diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
+index d8b54c3..c20e8aa 100644
+--- a/checks/home.spec.mjs
++++ b/checks/home.spec.mjs
+@@ -69,6 +69,58 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
+   }
+ });
+ 
++// A page opened at one of its parts still grows while it loads. In WebKit it glided to where the part was at first and stopped
++// there, up to a screen away. Files come late here, as on a slow phone.
++const comeLate = (page, waits) => page.route('**/*', async route => {
++  const { pathname } = new URL(route.request().url());
++  const [, wait = 0] = waits.find(([files]) => files.test(pathname)) || [];
++  await (wait instanceof Promise ? wait : new Promise(done => setTimeout(done, wait)));
++  await route.continue();
++});
++const offBy = page => page.evaluate(() => {
++  const here = scrollY;
++  document.querySelector(':target').scrollIntoView({ behavior: 'instant' });
++  return Math.abs(scrollY - here);
++});
++test.describe('opened at one of its parts, with motion on', () => {
++  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
++  const behavior = page => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
++  for (const address of ['/#visit', '/?pickup=hiller#pickup-request', '/#shelves']) {
++    test(`a slow phone stops in the right place for ${address}`, async ({ page }) => {
++      let arrive;
++      const late = new Promise(done => { arrive = done; });
++      await comeLate(page, [[/\.css$/, 500], [/\.js$/, 300], [/\.woff2$/, 1200], [/\.(webp|jpg|png)$/, late]]);
++      await page.goto(address, { waitUntil: 'commit' });
++      await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
++      expect(await behavior(page), 'while it loads it jumps').toBe('auto');
++      await page.waitForTimeout(1500);
++      arrive();
++      await page.waitForLoadState('load');
++      await page.waitForTimeout(700);
++      expect(await behavior(page), 'then links glide again').toBe('smooth');
++      expect(await offBy(page), 'pixels away from the right place').toBeLessThan(13);
++    });
++  }
++  test('whoever has moved on is left alone', async ({ page }) => {
++    let arrive;
++    const late = new Promise(done => { arrive = done; });
++    await comeLate(page, [[/\.(webp|jpg|png)$/, late]]);
++    await page.goto('/#visit', { waitUntil: 'commit' });
++    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
++    // A press is the first sign of a hand, whatever it does next.
++    await page.mouse.click(3, 400);
++    await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
++    arrive();
++    await page.waitForLoadState('load');
++    await page.waitForTimeout(400);
++    expect(await page.evaluate(() => scrollY)).toBeLessThan(700);
++    // After a reload the browser goes back to where the visitor was. The page does not send them to the part again.
++    await page.reload();
++    await page.waitForTimeout(700);
++    expect(await page.evaluate(() => scrollY)).toBeLessThan(1500);
++  });
++});
++
+ // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
+ test('the drink guide shows its button on the smallest phones', async ({ page }) => {
+   await page.goto('/');
+diff --git a/dist/site.js b/dist/site.js
+index 2b55420..b91ef5a 100644
+--- a/dist/site.js
++++ b/dist/site.js
+@@ -273,8 +273,8 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
+ // A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
+ // That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
+ const wanted = new URLSearchParams(location.search).get('pickup');
+-const cameBack = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
+-if (!cameBack && !pickup.selectedIndex && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
++const arrival = performance.getEntriesByType?.('navigation')[0]?.type;
++if (arrival !== 'back_forward' && !pickup.selectedIndex && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
+ // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
+ orderForm.hidden = false;
+ for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {
+@@ -327,6 +327,7 @@ rideBlock.className = 'ride';
+ rideBlock.setAttribute('aria-hidden', 'true');
+ rideBlock.innerHTML = '<div class="ride-stage"><canvas></canvas></div>';
+ const rideStage = rideBlock.firstElementChild;
++rideStage.style.visibility = 'hidden';   // until paintRide knows where the page stands
+ const rideCanvas = rideStage.firstElementChild;
+ const poster = stage.querySelector('img');
+ 
+@@ -496,6 +497,22 @@ addEventListener('popstate', () => jumpPast());
+ for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
+ if (location.hash) watchJump();
+ 
++// Opened at one of its parts, as in /#visit, the page still grows while it loads. Safari glides to where the part was at
++// first and stops there, up to a screen away. So until it has loaded the page jumps instead of gliding, and it looks again
++// when the letters and the pictures have their size. Whoever moves by hand is left alone. After Back or a reload the
++// browser knows the place itself.
++if (location.hash && (arrival ?? 'navigate') === 'navigate') {
++  let byHand = false;
++  const arrive = () => { if (!byHand) document.querySelector(':target')?.scrollIntoView({ behavior: 'instant' }); };
++  for (const sign of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(sign, () => { byHand = true; }, { once: true, passive: true });
++  root.style.scrollBehavior = 'auto';
++  document.fonts.ready.then(arrive);
++  addEventListener('load', () => {
++    arrive();
++    root.style.scrollBehavior = '';
++  }, { once: true });
++}
++
+ // The Tab key never ends up on something the ride is covering.
+ let tabKey = false;
+ document.addEventListener('keydown', event => {
+diff --git a/tests/clock.mjs b/tests/clock.mjs
+index 589a8f7..5d3ebf8 100644
+--- a/tests/clock.mjs
++++ b/tests/clock.mjs
+@@ -20,10 +20,10 @@ export const playUntil = (page, selector, name) => expect.poll(async () => {
+ // Slides made in CSS follow the real clock, so they are finished before each picture.
+ // It pictures the whole window: one of a larger element would resize the page and restart its drawing.
+ export const picture = page => page.screenshot({ animations: 'disabled' });
+-export async function play(page, steps) {
++export async function play(page, steps, pace = 200) {
+   const pictures = [];
+   for (let step = 0; step < 4 + steps; step++) {
+-    await page.clock.fastForward(200);
++    await page.clock.fastForward(pace);
+     pictures.push(await picture(page));
+   }
+   return pictures.slice(4);
+@@ -35,17 +35,25 @@ export async function moves(page) {
+   return later.some(picture => !picture.equals(first));
+ }
+ 
+-// How much two pictures differ on average, from 0 to 255. They are made tiny first: that evens out the wobble of the
+-// liquid, but not a planet that moved, grew or has the wrong color.
++// How much the first picture differs from the others on average, from 0 to 255. They are made tiny first, and the others are
++// averaged: that evens out the wobble of the liquid, but not a planet that moved, grew or has the wrong color.
++// Made tiny by hand, because every browser shrinks pictures in its own way, and WebKit leaves out most of the pixels.
+ export const difference = (page, ...pictures) => page.evaluate(async sources => {
+-  const [one, two] = await Promise.all(sources.map(async source => {
++  const [one, ...others] = await Promise.all(sources.map(async source => {
+     const image = new Image();
+     image.src = `data:image/png;base64,${source}`;
+     await image.decode();
+-    const context = new OffscreenCanvas(40, 30).getContext('2d');
+-    context.imageSmoothingQuality = 'high';
+-    context.drawImage(image, 0, 0, 40, 30);
+-    return [...context.getImageData(0, 0, 40, 30).data];
++    const { width, height } = image;
++    const context = new OffscreenCanvas(width, height).getContext('2d');
++    context.drawImage(image, 0, 0);
++    const { data } = context.getImageData(0, 0, width, height);
++    const tiny = new Float64Array(40 * 30 * 3);
++    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
++      const place = (Math.floor(y * 30 / height) * 40 + Math.floor(x * 40 / width)) * 3;
++      for (let color = 0; color < 3; color++) tiny[place + color] += data[(y * width + x) * 4 + color] * 40 * 30 / (width * height);
++    }
++    return tiny;
+   }));
+-  return one.reduce((sum, value, index) => sum + Math.abs(value - two[index]), 0) / (40 * 30 * 3);
++  const average = one.map((_, index) => others.reduce((sum, other) => sum + other[index], 0) / others.length);
++  return one.reduce((sum, value, index) => sum + Math.abs(value - average[index]), 0) / one.length;
+ }, pictures.map(picture => picture.toString('base64')));
+diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
+index fe0dadd..4cb7c03 100644
+--- a/tests/motion.spec.mjs
++++ b/tests/motion.spec.mjs
+@@ -50,13 +50,14 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
+   expect(await page.evaluate(() => document.querySelector('.journey').offsetHeight / innerHeight)).toBeCloseTo(2.55, 1);
+   for (const share of [0, .28, .39, .5, .6, .72, 1]) {
+     await playSection(page, '#top', share);
+-    const [drawn] = await play(page, 1);
++    // One whole swing of the wine, the slowest movement. A single picture would hang on the moment it is taken.
++    const drawn = await play(page, 8, 470);
+     const stills = await page.addStyleTag({
+       content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
+     });
+     const still = await picture(page);
+     await stills.evaluate(tag => tag.remove());
+-    expect(await difference(page, drawn, still), `${Math.round(share * 100)}% down the opening`).toBeLessThan(3.3);
++    expect(await difference(page, still, ...drawn), `${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
+   }
+ });
+ 

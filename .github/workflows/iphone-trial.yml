@@ -15,28 +15,48 @@ defaults:
     shell: bash
 jobs:
   measure:
+    name: measure ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [links, uploads, tests]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Put the cooler bar, the ride and the phone fixes together
+      - name: The combined version as it is, and with the fixes
+        env:
+          COMBINED: b76ce6e
         run: |
-          at=$(git rev-parse HEAD)
-          for part in d64ef30 e59b6b4; do
-            tree=$(git merge-tree --write-tree --name-only "$at" "$part" | head -1)
-            at=$(git -c user.name=trial -c user.email=trial@example.com commit-tree "$tree" -p "$at" -p "$part" -m trial)
-          done
-          mkdir "$RUNNER_TEMP/three"
-          git archive "$at" dist tests checks | tar -x -C "$RUNNER_TEMP/three"
+          for name in before after; do mkdir "$RUNNER_TEMP/$name"; git archive "$COMBINED" dist tests checks | tar -x -C "$RUNNER_TEMP/$name"; done
+          (cd "$RUNNER_TEMP/after" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/fixes.patch")
+          mkdir "$RUNNER_TEMP/bar"; git archive d64ef30 dist | tar -x -C "$RUNNER_TEMP/bar"
       - name: Install the iPhone browser engine
         working-directory: tests
-        run: npm ci && bash ../.github/get-webkit.sh && ln -s "$PWD/node_modules" "$RUNNER_TEMP/three/tests/node_modules"
-      - name: Measure where links to a part of the page stop
-        if: ${{ !cancelled() }}
-        working-directory: tests
         run: |
-          mkdir "$RUNNER_TEMP/live" && git -C .. archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
-          timeout 600 node ../.github/iphone-trial/anchors.mjs webkit 16 "live=$RUNNER_TEMP/live/dist" "mine=$PWD/../dist" "together=$RUNNER_TEMP/three/dist" "together+=$RUNNER_TEMP/three/dist" > "$RUNNER_TEMP/anchors.txt" 2>&1 || echo "::warning title=anchors stopped::$(tail -c 1500 "$RUNNER_TEMP/anchors.txt" | tr '\n' ' ')"
-          cat "$RUNNER_TEMP/anchors.txt"
+          npm ci && bash ../.github/get-webkit.sh
+          for name in before after; do ln -s "$PWD/node_modules" "$RUNNER_TEMP/$name/tests/node_modules"; done
+      - name: Links to a part of the page on a slow phone
+        if: matrix.part == 'links'
+        working-directory: tests
+        run: timeout 600 node ../.github/iphone-trial/anchors.mjs webkit 24 "before=$RUNNER_TEMP/before/dist" "after=$RUNNER_TEMP/after/dist"
+      - name: Pictures into drawings
+        if: matrix.part == 'uploads'
+        working-directory: tests
+        run: timeout 600 node ../.github/iphone-trial/uploads.mjs webkit 40 "before=$RUNNER_TEMP/before/dist" "bar=$RUNNER_TEMP/bar/dist"
+      - name: The home page's tests with the fixes
+        if: matrix.part == 'tests'
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/after/tests
+        run: |
+          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
+          npx playwright test --config ../checks/iphone-home.config.mjs
+      - name: The page checks for links with the fixes
+        if: matrix.part == 'tests'
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/after/checks
+        env:
+          BROWSER: webkit
+        run: npm ci && npx playwright test home.spec.mjs --repeat-each 3 --grep "slow phone stops|moved on"
