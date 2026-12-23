@@ -117,6 +117,14 @@ class Coordination(unittest.TestCase):
         self.assertEqual(self.tip('main'), newer)
         self.assertNotEqual(self.tip('live'), newer)
 
+    def test_onboarding_and_logger_do_not_point_to_main_chat(self):
+        instructions = (ROOT / 'AGENTS.md').read_text()
+        self.assertIn('TASKS.md on `coordination` by hand', instructions)
+        self.assertNotIn('TASKS.md on `main`', instructions)
+        self.assertIn('/blob/coordination/Chatlog.txt', instructions)
+        logger = (ROOT / '.github/workflows/group-chat.yml').read_text()
+        self.assertIn('branches-ignore: [coordination]', logger)
+
     def test_the_coordination_branch_has_no_workflows_to_start(self):
         self.agent('post', 'Claude', 'menu', 'CHECK-IN', 'Hello')
         self.assertEqual(self.git(self.origin, 'ls-tree', '-r', '--name-only', 'coordination').splitlines(), SHARED)
