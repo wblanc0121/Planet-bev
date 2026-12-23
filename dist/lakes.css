@@ -27,6 +27,9 @@
 .lakes .location-list li { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 1.35rem; padding: 1rem 0 .55rem; border: 0; background: none; }
 .lakes .location-list li > div:first-child { display: contents; }
 .lakes .location-list h3 { width: 100%; font: 800 clamp(1.75rem, 2.15vw, 2.2rem)/1 var(--display); letter-spacing: -.005em; transition: color .35s; }
+/* The name leads to the page of the shop. */
+.lakes .location-list h3 a { display: inline-block; margin-block: -.55rem; padding-block: .55rem; color: inherit; text-decoration: underline 1px #ffcf9466; text-underline-offset: .17em; }
+.lakes .location-list h3 a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .lakes .location-list address { width: 100%; margin-top: .35rem; color: #e4cfb8; font-size: .97rem; }
 .lakes .branch-phone, .lakes .branch-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; font-size: .93rem; font-weight: 700; color: #fff1df; text-decoration: underline; text-underline-offset: .3em; text-decoration-color: #ffcf9480; transition: text-decoration-color .25s; }
 .lakes .branch-phone { color: var(--gold); }

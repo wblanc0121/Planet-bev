@@ -42,6 +42,7 @@
 .field { font-weight: 650; }
 .field :is(input, select, textarea) { min-height: 3rem; border: 1px solid #a98a6b; border-radius: 3px; background-color: #fffaf0b8; }
 .order-actions { gap: .6rem; }
+.request-note a { display: inline-block; padding-block: .3rem; color: inherit; font-weight: 700; text-underline-offset: .2em; }
 .order-actions .pill { min-height: 3.1rem; }
 
 @media (min-width: 1024px) and (max-width: 1279px) {

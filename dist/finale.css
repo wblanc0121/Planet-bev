@@ -53,6 +53,13 @@ main ~ .site-footer .logo-link img { width: 2.6rem; }
 main ~ .site-footer p { flex: 1; align-self: center; font-size: .8125rem; line-height: 1.4; }
 main ~ .site-footer p span { padding: 0; color: inherit; white-space: nowrap; }
 main ~ .site-footer .text-link { align-self: center; padding: 0; font-size: .8125rem; white-space: nowrap; }
+main ~ .site-footer nav { display: flex; gap: 1.5rem; margin-right: .6rem; }
+main ~ .site-footer nav .text-link { min-height: 2.75rem; }
+@media (max-width: 720px) {
+  main ~ .site-footer .footer-inner { flex-wrap: wrap; row-gap: 0; }
+  main ~ .site-footer p { flex: 1 0 calc(100% - 3.6rem); }
+  main ~ .site-footer nav { margin-right: auto; }
+}
 main ~ .site-footer .text-link::after { bottom: .75rem; }
 
 /* Wide screens: one screen together with the footer, the words low at both sides of the shop. */

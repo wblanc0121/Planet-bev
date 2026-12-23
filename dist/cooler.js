@@ -248,13 +248,16 @@ export function createCooler() {
     queued ||= requestAnimationFrame(() => { queued = 0; layout(); });
   });
   [probe, ...section.querySelectorAll('h2, h3, .category-link')].forEach(element => resized.observe(element));
-  // The program of the scene is made ready long before the bar comes near, once the page has loaded and stands still.
-  const ready = () => calm(() => near, 1500).then(() => {
+  // The program of the scene is made ready long before the bar comes near: in the first calm moment after the page has
+  // been moved, or after a long look at the opening. It must not slow down the first view.
+  const ready = still => calm(() => near, still).then(() => {
+    if (quiet) return;
     quiet = true;
     if (held) load();
   });
-  if (document.readyState === 'complete') ready();
-  else addEventListener('load', ready, { once: true });
+  addEventListener('scroll', () => ready(250), { once: true, passive: true });
+  if (document.readyState === 'complete') ready(4000);
+  else addEventListener('load', () => ready(4000), { once: true });
   addScene({
     get busy() { return !!bar?.busy; },
     pause(on) { paused = on; run(); },

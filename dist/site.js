@@ -327,6 +327,7 @@ rideBlock.className = 'ride';
 rideBlock.setAttribute('aria-hidden', 'true');
 rideBlock.innerHTML = '<div class="ride-stage"><canvas></canvas></div>';
 const rideStage = rideBlock.firstElementChild;
+rideStage.style.visibility = 'hidden';   // until paintRide knows where the page stands. A link may lead right past it.
 const rideCanvas = rideStage.firstElementChild;
 const poster = stage.querySelector('img');
 
