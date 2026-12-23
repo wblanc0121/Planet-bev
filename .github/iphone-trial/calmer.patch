@@ -1,0 +1,17 @@
+--- a/dist/cooler.js	2026-12-23 22:53:22.404054211 +0000
++++ b/dist/cooler.js	2026-12-23 22:53:22.405402767 +0000
+@@ -265,10 +265,13 @@
+     get busy() { return !!bar?.busy; },
+     pause(on) { paused = on; run(); },
+   });
++  // On a phone the first swipe already comes this close. So from here on the files arrive, but the scene waits for a calm
++  // moment, or words and planet of the opening stand still. Only right before the bar it cannot wait any longer.
++  whenNear(section, () => { import('./cooler-bar.js').catch(() => {}); });
+   whenNear(section, () => {
+     near = true;
+     layout();
+-  });
++  }, '250px');
+   document.fonts.ready.then(() => {
+     lettered = true;
+     layout();
