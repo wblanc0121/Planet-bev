@@ -791,3 +791,9 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/8799f1b520d4a165d2f0e0e4cfea33885cf213b5
     M .github/iphone-trial/get-webkit.sh
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T22:13:06Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51450537724
+  8799f1b520d4a165d2f0e0e4cfea33885cf213b5 -> 4cef1af75bb206188fc9747875f67f3d9478a021
+  2026-12-23T22:12:51Z | Claude | Temporary: the better install script changes away from every nearby Ubuntu server, not only Azure's
+  https://github.com/wblanc0121/Planet-bev/commit/4cef1af75bb206188fc9747875f67f3d9478a021
+    M .github/iphone-trial/get-webkit.sh
