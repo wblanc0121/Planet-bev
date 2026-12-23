@@ -776,3 +776,11 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   2026-12-23T21:54:11Z | Claude | Temporary: where the installation of the iPhone browser engine hangs, on four machines
   https://github.com/wblanc0121/Planet-bev/commit/1ea44e99315cbc81b7e461fc54e66da2f096c9d3
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T22:00:07Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51448068239
+  1ea44e99315cbc81b7e461fc54e66da2f096c9d3 -> a4e4d15ba1fba6deaa0283e3df7723772ce52722
+  2026-12-23T21:59:45Z | Claude | Temporary: the final patch for claude/integration c08ae81, and a better install script on six machines
+  https://github.com/wblanc0121/Planet-bev/commit/a4e4d15ba1fba6deaa0283e3df7723772ce52722
+    M .github/iphone-trial/fixes.patch
+    A .github/iphone-trial/get-webkit.sh
+    M .github/workflows/iphone-trial.yml
