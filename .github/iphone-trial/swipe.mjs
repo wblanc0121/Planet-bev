@@ -11,9 +11,9 @@ await new Promise(done => setTimeout(done, 900));
 const browser = engine === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const { defaultBrowserType, ...iPhone } = devices['iPhone 13'], rows = {};
 // calm: reads for 1.3 s between two swipes. hasty: one swipe after the other.
-const visitors = { 'calm, swipes 0.5 s after loading': [500, 1300], 'calm, swipes 3.5 s after loading': [3500, 1300], 'hasty, swipes 0.5 s after loading': [500, 180] };
+const only = process.env.VISITOR || '', visitors = { 'calm, swipes 0.5 s after loading': [500, 1300], 'calm, swipes 3.5 s after loading': [3500, 1300], 'hasty, swipes 0.5 s after loading': [500, 180] };
 try {
-  for (let turn = 0; turn < Number(turns); turn++) for (const [who, [first, rest]] of Object.entries(visitors)) for (const site of list) {
+  for (let turn = 0; turn < Number(turns); turn++) for (const [who, [first, rest]] of Object.entries(visitors).filter(([who]) => who.includes(only))) for (const site of list) {
     const context = await browser.newContext({ ...iPhone, deviceScaleFactor: 1, viewport: { width: 390, height: 664 }, reducedMotion: 'no-preference' }), page = await context.newPage();
     await page.goto(`http://127.0.0.1:${site.port}/`, { waitUntil: 'load' }); await page.waitForTimeout(first);
     const found = await page.evaluate(rest => new Promise(done => {

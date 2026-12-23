@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [swipe1, swipe2]
+        part: [now1, calmer1, now2, calmer2, now3, calmer3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,6 +33,11 @@ jobs:
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
-      - name: Swipes from the opening to the shelves
+      - name: The first visit on a fresh machine
         working-directory: tests
-        run: timeout 600 node ../.github/iphone-trial/swipe.mjs webkit 3 "now=$RUNNER_TEMP/now/dist" "calmer=$RUNNER_TEMP/calmer/dist"
+        env:
+          VISITOR: calm, swipes 0.5 s
+        run: |
+          part=${{ matrix.part }}; name=${part%[0-9]}
+          # Only the first run counts: nothing has been prepared on this machine before, as on a new customer's phone.
+          timeout 300 node ../.github/iphone-trial/swipe.mjs webkit 1 "$name=$RUNNER_TEMP/$name/dist"
