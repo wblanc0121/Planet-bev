@@ -172,7 +172,10 @@ export function createCooler() {
     } else {
       canvas.remove();
       asked = false;
-      if (held && near) load();
+      const unseen = !near;
+      calm(() => near).then(() => { if (held) load(); });
+      // Nobody has seen the bar yet, so its first drink may still slide in.
+      if (unseen) return;
     }
     // Behind the scene the still drink takes its place only once nobody can see it.
     setTimeout(() => { hope = false; still(); }, bar ? 500 : 0);

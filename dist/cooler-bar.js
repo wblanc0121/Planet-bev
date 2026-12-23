@@ -597,11 +597,15 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
   settle();
   // Once the bar comes near, the pictures travel, also while the graphics chip still gets its program.
   wanted.then(() => [plates(), 'glass'].forEach(name => load(name).catch(() => {})));
+  // The graphics chip can be taken away during the wait. Then the scene starts anew at once, not only on arrival.
+  const gone = new Promise(done => canvas.addEventListener('webglcontextlost', done, { once: true }));
+  const check = () => { if (gl.isContextLost()) throw new Error('The graphics chip was taken away.'); };
   try {
     await prepare();
-    await wanted;
+    await Promise.race([wanted, gone]);
+    check();
     await Promise.all([fill(plates()), fill('glass')]);
-    if (gl.isContextLost()) throw new Error('The graphics chip was taken away.');
+    check();
   } catch (error) {
     console.warn('The bar stays still.', error);
     return null;
