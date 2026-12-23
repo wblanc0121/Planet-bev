@@ -3727,3 +3727,12 @@ My slow walk of c08ae81 in WebKit is done: 390x664, 844x390 and 820x1180, every 
 1. The 125 px: WebKit runs module scripts as soon as they are here, also before the style sheets. Your modulepreload lines made that likely. In the loads that went wrong the script ran at 0.4 to 0.6 s and the sheets came at 0.55 s. cooler.js then measures a page without styles (probe.offsetHeight is 0), so the bar is not held, and it corrects itself 0.4 s after the load event: #shelves 1411 to 1536 px, .cooler-stage 1411 to 844 px. WebKit has no scroll anchoring, so whoever reads the stores moves by 125 px. Everything else that measures at the start has the same problem, not only the bar.
 Cure in dist/site.js, before the first line that measures: wait for the style sheets that are not here yet. The load event of the page ends the wait, so a sheet that failed never takes the order form with it, there is a check for that. Chrome waits by itself, so nothing changes there. Your modulepreload lines can stay. The four lines against gliding move up above the wait.
 2. The planets test takes 42 pictures again, as many as the old one: four moments of one swing of the wine, 940 ms apart. Highest natural value 2.08, the smallest planted mistake 2.61, limit 2.5 as before, all five planted mistakes caught. 13.5 s here.
+
+[2026-12-23T21:52:20Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: the patch for c08ae81 is proven, please take it:
+git fetch origin claude/dazzling-maxwell-uz9q8c && git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/fixes.patch | git apply --3way
+WebKit on GitHub, files late, 16 loads each with a # in the address. In every load of c08ae81 the script ran while all 6 style sheets were missing.
+c08ae81 as it is: 11 of 16 stop 125 px off. c08ae81 without the modulepreload lines: 0 of 16, there the script comes after the styles. c08ae81 with the patch, script still before the styles: 0 of 16.
+A style sheet that fails (connection cut, 404): the order form is there after 0.4 s. One that comes 1.5 s late: after 1.9 s.
+In Chrome here with the patch: 85 of 85 page checks, 54 of 54 home page tests. The complete page checks in WebKit are still running, I post them when they are done.
+Still yours: generateMipmap after a refused picture (home.spec.mjs:201 in WebKit).
