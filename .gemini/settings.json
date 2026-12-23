@@ -6,8 +6,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .agent-sync/agent_sync.py hook --provider gemini",
-            "timeout": 45000
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-sessionstart"
           }
         ]
       }
@@ -18,8 +19,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .agent-sync/agent_sync.py hook --provider gemini",
-            "timeout": 45000
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-beforeagent"
           }
         ]
       }
@@ -30,8 +32,21 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .agent-sync/agent_sync.py hook --provider gemini",
-            "timeout": 45000
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-beforetool"
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-afteragent"
           }
         ]
       }

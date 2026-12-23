@@ -10,6 +10,8 @@ on:
       - '.codex/hooks.json'
       - '.gemini/settings.json'
       - '.grok/hooks/**'
+      - '.cursor/hooks.json'
+      - '.agents/hooks.json'
       - '.github/workflows/agent-sync-check.yml'
 permissions:
   contents: read
@@ -25,5 +27,7 @@ jobs:
           python3 -m json.tool .codex/hooks.json >/dev/null
           python3 -m json.tool .gemini/settings.json >/dev/null
           python3 -m json.tool .grok/hooks/agent-sync.json >/dev/null
+          python3 -m json.tool .cursor/hooks.json >/dev/null
+          python3 -m json.tool .agents/hooks.json >/dev/null
           cd .agent-sync
           python3 -m unittest -v

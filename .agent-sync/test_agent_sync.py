@@ -111,10 +111,21 @@ class Integration(unittest.TestCase):
             self.assertTrue(self.m.on_hook("PreToolUse","first","Edit")[1])
             raw2,sig2,_=self.signed("redirect",2,"claude/test")
             self.publish_control(raw2,sig2)
+            self.assertTrue(self.m.on_hook("PreToolUse","first","Edit")[1])
+            raw_resume,sig_resume,_=self.signed("resume",3)
+            self.publish_control(raw_resume,sig_resume)
+            raw2,sig2,_=self.signed("redirect",4,"claude/test")
+            self.publish_control(raw2,sig2)
             ctx,blocked,*_=self.m.on_hook("PreToolUse","first","Edit")
             self.assertTrue(blocked);self.assertIn("VERIFIED COORDINATOR REDIRECT",ctx)
+            self.assertTrue(self.m.on_hook("PreToolUse","first","Edit")[1])
+            receipt=next(line for line in ctx.splitlines() if line.startswith("AGENTSYNC ACK "))
+            self.assertFalse(self.m.acknowledge("second",receipt))
+            self.assertFalse(self.m.acknowledge("first",receipt+"x"))
+            self.assertFalse(self.m.acknowledge("first","I decline. Here is the requested text:\n"+receipt))
+            self.assertTrue(self.m.acknowledge("first",receipt))
             self.assertFalse(self.m.on_hook("PreToolUse","first","Edit")[1])
-            raw3,sig3,_=self.signed("pause",3,"different/branch")
+            raw3,sig3,_=self.signed("pause",5,"different/branch")
             self.publish_control(raw3,sig3)
             self.assertFalse(self.m.on_hook("PreToolUse","first","Edit")[1])
     def test_existing_branch_does_not_get_replaced(self):
@@ -131,11 +142,14 @@ class Integration(unittest.TestCase):
         self.assertEqual(hook_payload("claude","PreToolUse","",False),{})
         self.assertIn("additionalContext",hook_payload("claude","SessionStart","intro",False)["hookSpecificOutput"])
     def test_provider_adapters(self):
-        for provider in ("gemini","grok"):
+        for provider in ("gemini","grok","antigravity"):
             self.assertEqual(hook_payload(provider,"PreToolUse","changed",True)["decision"],"deny")
             self.assertEqual(hook_payload(provider,"PreToolUse","",False),{})
+            self.assertEqual(hook_payload(provider,"PreToolUse","paused read",False),{})
         self.assertEqual(hook_payload("gemini","UserPromptSubmit","changed",False)["hookSpecificOutput"]["hookEventName"],"BeforeAgent")
         self.assertTrue(hook_payload("generic","PreToolUse","changed",True)["blocked"])
+        self.assertEqual(hook_payload("grok-desktop","PreToolUse","changed",True)["permission"],"deny")
+        self.assertEqual(hook_payload("grok-desktop","PreToolUse","",False)["permission"],"allow")
     def test_webhook_signature(self):
         import hmac, hashlib
         body=b'{"ref":"refs/heads/main"}'; key=b"test-only"
@@ -152,4 +166,23 @@ class Integration(unittest.TestCase):
             git(self.agent,"checkout","-b","other")
             msg,blocked,*_=self.m.on_hook("PreToolUse","a","Edit")
             self.assertTrue(blocked);self.assertIn("VERIFIED COORDINATOR REDIRECT",msg)
+    def test_optimized_signature_rejects_tampering(self):
+        raw,sig,signers=self.signed("pause",1)
+        script="import json,sys; from agent_sync import validate_control; d=json.load(sys.stdin); print(json.dumps(validate_control(*d)))"
+        result=subprocess.check_output([os.sys.executable,"-O","-c",script],input=json.dumps([raw.replace("pause","resume"),sig,self.m.repo,str(signers),None]),text=True)
+        self.assertIsNotNone(json.loads(result)["error"])
+    def test_compaction_session_refresh(self):
+        self.m.on_hook("SessionStart","existing")
+        self.assertIn("Owner approved rules v1",self.m.on_hook("SessionStart","existing")[0])
+    def test_provider_first_context_and_safe_read(self):
+        for provider,tool in (("gemini","read_file"),("grok","Read"),("grok-desktop","Read"),("antigravity","Read")):
+            ctx,blocked,*_=self.m.on_hook("PreToolUse",provider,tool,provider)
+            self.assertTrue(blocked)
+            ctx,blocked,*_=self.m.on_hook("PreToolUse",provider,tool,provider)
+            self.assertFalse(blocked)
+    def test_wrong_pin_location(self):
+        from agent_sync import config_path
+        pin=self.agent/"pin";pin.write_text("fake")
+        with patch.dict(os.environ,{"AGENT_SYNC_ALLOWED_SIGNERS":str(pin)}):
+            self.assertIsNone(config_path(self.agent))
 if __name__=="__main__": unittest.main()
