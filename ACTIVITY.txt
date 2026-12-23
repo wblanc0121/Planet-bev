@@ -502,3 +502,133 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     A .github/iphone-trial/planets.mjs
     A .github/iphone-trial/ride.mjs
     A .github/workflows/iphone-trial.yml
+
+[2026-12-23T20:19:30Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51429136815
+  0000000000000000000000000000000000000000 -> b76ce6e35545cf9e911374a72895d0609f85f6dd
+  2026-12-23T19:59:01Z | Claude | Merge claude/charming-cori-66slyt d64ef30: the sliding bar, the location map and the liquor lighting
+  https://github.com/wblanc0121/Planet-bev/commit/cce3f72ec8db3f91f3b4075901c9fc73e150f9d2
+    M README.md
+    A art/cooler-bar/.gitignore
+    A art/cooler-bar/README.md
+    A art/cooler-bar/bar_can.py
+    A art/cooler-bar/bar_glass.py
+    A art/cooler-bar/bar_set.py
+    A art/cooler-bar/barlib.py
+    A art/cooler-bar/develop.py
+    A art/cooler-bar/export.py
+    A art/cooler-bar/label.py
+    A art/cooler-bar/render.py
+    A art/cooler-bar/shots.py
+    A art/cooler-bar/wire.py
+    A dist/assets/apple-touch-icon.png
+    A dist/assets/cooler-bar-tall.webp
+    A dist/assets/cooler-bar-wide.webp
+    A dist/assets/cooler-can-floor.webp
+    A dist/assets/cooler-can-glow.webp
+    A dist/assets/cooler-can-run.webp
+    A dist/assets/cooler-can.webp
+    A dist/assets/cooler-cold-tall.webp
+    A dist/assets/cooler-cold-wide.webp
+    A dist/assets/cooler-glass-floor.webp
+    A dist/assets/cooler-glass-glow.webp
+    A dist/assets/cooler-glass-run.webp
+    A dist/assets/cooler-glass.webp
+    A dist/assets/finale-grain.webp
+    A dist/assets/finale-lights.webp
+    A dist/assets/finale-tall.webp
+    A dist/assets/finale-wide.webp
+    A dist/assets/icon-192.png
+    A dist/assets/icon.svg
+    A dist/assets/lakes-lights.webp
+    A dist/assets/lakes-tall-data.webp
+    A dist/assets/lakes-tall-dry.webp
+    A dist/assets/lakes-tall.webp
+    A dist/assets/lakes-wide-data.webp
+    A dist/assets/lakes-wide-dry.webp
+    A dist/assets/lakes-wide.webp
+    A dist/assets/planet-logo.svg
+    A dist/assets/share.jpg
+    A dist/assets/voyage-paper.webp
+    A dist/cooler-bar.js
+    A dist/cooler.css
+    A dist/cooler.js
+    A dist/finale-lights.js
+    A dist/finale.css
+    A dist/finale.js
+    M dist/index.html
+    A dist/lakes-water.js
+    A dist/lakes.css
+    A dist/lakes.js
+    M dist/orbit.js
+    M dist/story.js
+    A dist/voyage.css
+    A dist/voyage.js
+  2026-12-23T19:59:01Z | Claude | Merge claude/planet-dive e59b6b4: the flight down the whiskey pour
+  https://github.com/wblanc0121/Planet-bev/commit/519a3a5d03141f1154cf1940ff69c746cc47c643
+    M PROJECT-MEMORY.md
+    A dist/ride-glass.js
+    A dist/ride-liquor.js
+    A dist/ride-world.js
+    A dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+    A tests/clock.mjs
+    M tests/compare.mjs
+    M tests/motion.spec.mjs
+    A tests/ride.spec.mjs
+    M tests/shop.mjs
+    M tests/tap.spec.mjs
+  2026-12-23T19:59:01Z | Claude | Merge claude/dazzling-maxwell-uz9q8c a35b5d4: store pages, party planner and the ten phone fixes
+  https://github.com/wblanc0121/Planet-bev/commit/91e17ce04eb29cda3c5313b0fd60de310dd4aae9
+    A .github/get-webkit.sh
+    A .github/health.py
+    A .github/workflows/live-health.yml
+    M .github/workflows/site-checks.yml
+    A checks/.gitignore
+    A checks/README.md
+    A checks/health.spec.mjs
+    A checks/home.spec.mjs
+    A checks/iphone-home.config.mjs
+    A checks/package-lock.json
+    A checks/package.json
+    A checks/pages.spec.mjs
+    A checks/party.spec.mjs
+    A checks/playwright.config.mjs
+    A checks/privacy.spec.mjs
+    A checks/server.mjs
+    A checks/share.json
+    A checks/share.mjs
+    A checks/shared.mjs
+    A dist/404.html
+    A dist/_headers
+    A dist/_redirects
+    M dist/liquid.js
+    A dist/pages.css
+    A dist/party/index.html
+    A dist/party/party.js
+    A dist/party/plan.js
+    A dist/party/share.jpg
+    A dist/privacy/index.html
+    A dist/privacy/share.jpg
+    A dist/robots.txt
+    M dist/site.js
+    A dist/sitemap.xml
+    A dist/stores/hiller-road/index.html
+    A dist/stores/hiller-road/share.jpg
+    A dist/stores/walton-4289/index.html
+    A dist/stores/walton-4289/share.jpg
+    A dist/stores/walton-4290/index.html
+    A dist/stores/walton-4290/share.jpg
+    M dist/styles.css
+  2026-12-23T20:19:14Z | Claude | Integration: the amber opens on the glass on every screen, and no scene prepares itself while something moves
+  https://github.com/wblanc0121/Planet-bev/commit/b76ce6e35545cf9e911374a72895d0609f85f6dd
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/finale-lights.js
+    M dist/finale.js
+    M dist/lakes-water.js
+    M dist/lakes.js
+    M dist/ride.js
+    M dist/site.js
+    M dist/voyage.js
+    M tests/ride.spec.mjs
