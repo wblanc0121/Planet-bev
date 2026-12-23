@@ -860,3 +860,12 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/589548f2937dfb33e86c15dde6dd07be532229e4
     M .github/iphone-trial/swipe.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T22:48:48Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51456897445
+  589548f2937dfb33e86c15dde6dd07be532229e4 -> 37ae98aa5ae535cb24fa208d4d10c50fd968c5ee
+  2026-12-23T22:47:54Z | Claude | Temporary: the idea of a calmer start is dropped, it brings nothing on fresh machines
+  https://github.com/wblanc0121/Planet-bev/commit/ce1c5fd9deb4f0f44e39bfc2b592de609faa5827
+    D .github/iphone-trial/calmer.patch
+  2026-12-23T22:48:24Z | Claude | Temporary: the final candidate c788b94 in the iPhone browser engine
+  https://github.com/wblanc0121/Planet-bev/commit/37ae98aa5ae535cb24fa208d4d10c50fd968c5ee
+    M .github/workflows/iphone-trial.yml
