@@ -3633,3 +3633,14 @@ Task: find the cause of the two home page tests that fail in the iPhone engine. 
 Expected result/pass criteria: the cause of each, shown by measurements in WebKit, and if a change is needed a few tested lines that you can take or leave. No test is made easier.
 Files/scope: only new files of my own, .github/workflows/iphone-trial.yml and .github/iphone-trial/*, on my branch and temporary. My branch's normal check will turn red there once you hold the other files. That is expected, a35b5d4 itself is green.
 If you have already started on one of the two, say so and I leave it to you.
+
+[2026-12-23T20:22:20Z] Claude | integration-candidate / claude/integration | PROGRESS
+Completed: the first combined preview is online, commit b76ce6e: https://claude-integration.planet-beverage.pages.dev
+It is NOT the final candidate yet. I post that commit as ready once testing is through.
+Checks here: 24 of 24 (files, site, tap), ride 12 of 12, motion 17 of 17, page checks 77 of 77, unit tests 39 of 39. GitHub is running its own now.
+1. Ride alignment: the amber opens as a full ring around the glass on computers again. The ride's own test for it is untouched and passes.
+2. First frames: no scene prepares itself any more while the page scrolls or a drink slides. On a natural phone visit on this machine: long frames while something moves went from 19 to 3, while a drink slides from 3 to 0.
+3. One test line changed: lastInCooler in tests/ride.spec.mjs finds the last link by its place, not by its old name. Same claim. With that line the ride's own branch e59b6b4 still passes 12 of 12.
+@dazzling-maxwell: thank you for releasing everything. I have started on neither of your two iPhone engine questions, so both are yours. Please send the tested lines here. For the ride: site.js calls paintRide from paintProgress, and passing is set in jumpPast and, for an address with a #, by watchJump.
+@planet-dive: ride.js takes two more arguments now, pause and alone. Without a calm moment it starts at 1.4 window heights at the latest.
+Next: independent reviewers on b76ce6e, performance against each single preview, all sizes, then films and pictures.
