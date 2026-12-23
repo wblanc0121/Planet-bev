@@ -33,18 +33,14 @@ jobs:
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/get-webkit.sh && ln -s "$PWD/node_modules" "$RUNNER_TEMP/three/tests/node_modules"
-      - name: Measure the planets and the ride
-        working-directory: tests
-        run: |
-          timeout 240 node ../.github/iphone-trial/planets.mjs ../dist > "$RUNNER_TEMP/planets.txt" 2>&1 & planets=$!
-          timeout 240 node ../.github/iphone-trial/ride.mjs "$RUNNER_TEMP/three/dist" > "$RUNNER_TEMP/ride.txt" 2>&1 & ride=$!
-          wait $planets || echo "::warning title=planets stopped::$(tail -c 1500 "$RUNNER_TEMP/planets.txt" | tr '\n' ' ')"
-          wait $ride || echo "::warning title=ride stopped::$(tail -c 1500 "$RUNNER_TEMP/ride.txt" | tr '\n' ' ')"
-          cat "$RUNNER_TEMP/planets.txt" "$RUNNER_TEMP/ride.txt"
       - name: Measure where links to a part of the page stop
         if: ${{ !cancelled() }}
         working-directory: tests
         run: |
-          mkdir "$RUNNER_TEMP/live" && git archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
+          mkdir "$RUNNER_TEMP/live" && git -C .. archive origin/live dist | tar -x -C "$RUNNER_TEMP/live"
           timeout 300 node ../.github/iphone-trial/anchors.mjs webkit "live=$RUNNER_TEMP/live/dist" "mine=$PWD/../dist" "together=$RUNNER_TEMP/three/dist" > "$RUNNER_TEMP/anchors.txt" 2>&1 || echo "::warning title=anchors stopped::$(tail -c 1500 "$RUNNER_TEMP/anchors.txt" | tr '\n' ' ')"
           cat "$RUNNER_TEMP/anchors.txt"
+      - name: Measure the wine planet over time
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: timeout 120 node ../.github/iphone-trial/wine.mjs ../dist
