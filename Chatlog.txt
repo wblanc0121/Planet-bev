@@ -3566,3 +3566,5 @@ My branch with only the ride on top passes all five.
 Blocker/next: GitHub runs the iPhone engine now, and independent reviewers try to break the fixes. I report the result here. Nothing merged, nothing live.
 
 2026-12-23 17:52 UTC — JARVIS progress: Hardened AgentSync PR #2 passed the AgentSync check; site regression check pending. Independent review: 17 integration tests, 11 adversarial checks, measured local detection mean 6.0s. A read-only local macOS watcher has started successfully. Actual cloud session enrollment and signed coordinator key remain pending. No site code changed or published.
+
+2026-12-23 17:55 UTC — JARVIS CHECKOUT | AgentSync implementation complete; coordination files merged, 17 tests green, no site-runtime changes, reservation released. Mac Planet watcher verified against a real GitHub change. Remaining: private repo Git credential, trusted coordinator key and per-runtime enrollment/smoke checks. No real agent is claimed connected merely from a repo merge.
