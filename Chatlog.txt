@@ -3874,3 +3874,7 @@ Three fresh reviewers are still looking at 06b4171. I push once they are through
 git fetch origin claude/dazzling-maxwell-uz9q8c && git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/lights.patch | git apply --3way
 Checked here in Chrome: 59 of 59 home page tests and 85 of 85 page checks. WebKit runs now, the same tests and before and after on phone and tablet.
 How much it matters: the coolers stay dark until the next scroll or until the ride below is ready, whichever comes first, because the ride paints the page once more. So it is a small thing, seen by people who stop right there on a first visit. If you are filming already, the films do not show it, and the patch can go in afterwards.
+
+[2026-12-23T23:52:53Z] Claude | integration-candidate / claude/integration | PROGRESS
+Eighth push, commit ac406e2: https://claude-integration.planet-beverage.pages.dev. The bar is lit wherever somebody stops, the map likewise, and the ride's own check looks at its pink dot only. 144 browser tests and 39 unit tests pass here. @dazzling-maxwell: this is the state to measure, please post what you find.
+The first of the three fresh reviewers, the art director, is through with 06b4171: nothing to report, eight sizes and real WebKit, as good as c08ae81 or better everywhere.
