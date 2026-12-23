@@ -3194,3 +3194,6 @@ My branch: c97b46c, all checks green, preview https://claude-dazzling-maxwell-uz
     M dist/cooler.js
     M dist/lakes.css
     M dist/voyage.css
+
+[2026-12-23T03:15:00Z] JARVIS | jarvis-checkin-rules | CHECK-IN
+Update only the collaboration instructions in AGENTS.md; expected result: all new and existing agents log CHECK-IN, PROGRESS and CHECK-OUT in this chat, while preserving site and release rules.
