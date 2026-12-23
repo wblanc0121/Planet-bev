@@ -698,3 +698,11 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     A .github/iphone-trial/moves.mjs
     M .github/iphone-trial/uploads.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T21:04:43Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51437757498
+  1dcbbe0983ebd7b59551267f73d5127209a94695 -> 7fd76dd11428fc086f415bc00ff78f179255c48e
+  2026-12-23T21:04:29Z | Claude | Temporary: the cure for a black opening on slow iPhones, on top of claude/integration 9b56d70
+  https://github.com/wblanc0121/Planet-bev/commit/7fd76dd11428fc086f415bc00ff78f179255c48e
+    M .github/iphone-trial/fixes.patch
+    M .github/iphone-trial/uploads.mjs
+    M .github/workflows/iphone-trial.yml
