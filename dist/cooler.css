@@ -1,0 +1,242 @@
+/* Cooler picks: you sit at the end of a long bar at night, and the shop slides one drink after the other down to you.
+   cooler-bar.js draws the moving scene. The pictures here are the same bar at rest: for everyone without motion,
+   WebGL or JavaScript, and until the scene is there. */
+.cooler {
+  --dark: #0b0402;      /* where the order section begins */
+  --above: #100d0b;     /* where the opening ends */
+  --warm: #ffd1a5;
+  --sand: #ecdac5;
+  --from: -2.8; --to: 2;   /* left and right edge of the wide picture, see below */
+  --side: max(var(--gutter), (100% - 88rem) / 2);
+
+  /* One view of the bar is --wide wide and --view high. The heading takes --head of its height and the words below the
+     ring take --low. --foot is what the row of links needs at the very bottom, --print is the width of the shop's own
+     photo. With --roomy 1 the button stands beside that photo, with 0 below it. */
+  --wide: 100vw; --view: clamp(36rem, 100svh, 46rem); --foot: .9rem; --roomy: 0;
+  --title: 14.6vw; --title-top: calc(var(--nav) + .4rem); --head: calc(var(--title-top) + 1.1 * var(--title));
+  --print: clamp(3.2rem, .154 * var(--wide), 6.2rem); --beside: calc(var(--print) + 1.35rem + var(--roomy) * .5rem);
+  --low: calc(var(--foot) + 6.55rem + var(--roomy) * (1.25 * var(--print) - 4.45rem));
+  --small: clamp(.88rem, .036 * var(--wide), 1.05rem);
+
+  position: relative; z-index: 2; isolation: isolate; background: linear-gradient(var(--above), var(--dark) var(--title-top)); color: var(--cream);
+  scroll-margin-top: calc(-1 * var(--nav));
+}
+/* While the opening leaves, its picture moves and is cut off at the lower edge. The night of the bar rises over that edge.
+   Without motion a narrow strip is enough. */
+.cooler::before {
+  content: ""; position: absolute; inset: auto 0 100%; height: 17rem; pointer-events: none;
+  background: linear-gradient(#100d0b00, #100d0b14 22%, #100d0b4d 48%, #100d0b99 70%, #100d0bd9 87%, var(--above));
+  transform: scaleY(var(--rise, .06)); transform-origin: 0 100%;
+}
+
+/* The bar is placed with three measures: its vanishing point (--vx, --vy) and --s, the way from there down to the foot
+   of the drink. cooler.js hands the same three to the moving scene, so both lie exactly on each other.
+   The coolers begin .167 above the vanishing point and the ring ends 1.148 below it.
+   The name stands beside the glass. Its longest word is 4.16 times as wide as its letters are high, and it has to end
+   well before the brass rail, where the cold mist of the second drink drifts. */
+.cooler-stage, .cooler .feature-card {
+  --high: var(--view); --top: var(--head);
+  --s: max(var(--least, 0px), min(.9 * var(--wide), (var(--high) - var(--top) - var(--low)) / 1.318));
+  --vx: 60%; --vy: calc(var(--top) + .17 * var(--s) + (var(--high) - var(--top) - var(--low) - 1.318 * var(--s)) / 2);
+  --name: min(.102 * var(--wide), .19 * var(--s), (.6 * var(--wide) - var(--gutter) - .21 * var(--s)) / 4.16);
+  --name-up: calc(var(--high) - var(--foot) - var(--vy) - .82 * var(--s));
+}
+
+/* The boxes of the pictures as bar.json has them: left, top, right and bottom, counted in --s from the vanishing point.
+   A drink stands with its foot at .15625, 1. */
+.bar-wood, .bar-cold { --l: var(--from); --t: -.75; --r: var(--to); --b: 1.9; }
+.bar-floor, .bar-glow { --l: calc(.15625 - .9); --t: calc(1 - 1.12); --r: calc(.15625 + .9); --b: calc(1 + 1.12); }
+.bar-drink { --l: calc(.15625 - .33); --t: calc(1 - 1.06); --r: calc(.15625 + .33); --b: calc(1 + .08); }
+/* The tall picture. index.html chooses it under the same condition, and cooler.js reads --tall.
+   With --s smaller than --least it would no longer reach both edges. */
+@media (max-width: 720px) and (max-aspect-ratio: 4/5) {
+  .cooler { --tall: 1; --least: calc(.525 * var(--wide)); }
+  .bar-wood, .bar-cold { --l: -1.15; --r: .8; --b: 2.4; }
+}
+.bar { position: absolute; z-index: 0; inset: 0; overflow: hidden; isolation: isolate; }
+.bar img {
+  position: absolute; max-width: none;
+  left: calc(var(--vx) + var(--l) * var(--s)); top: calc(var(--vy) + var(--t) * var(--s));
+  width: calc((var(--r) - var(--l)) * var(--s)); height: calc((var(--b) - var(--t)) * var(--s));
+}
+/* Cold light and the lit ring are added to what lies below them. The second drink stands in a colder light. */
+.bar-cold, .bar-glow { mix-blend-mode: screen; mix-blend-mode: plus-lighter; }
+.feature-card + .feature-card .bar-wood { filter: brightness(.92); }
+.feature-card + .feature-card .bar-cold { filter: brightness(1.25); }
+
+.cooler-stage { position: relative; }
+.cooler .cooler-layout { width: auto; margin: 0; }
+.cooler .feature-card { display: block; position: relative; height: var(--high); min-height: 0; overflow: visible; color: inherit; background: none; }
+
+/* The shade: the edges of the view fall into the night, and the words stand on dark ground. */
+.cooler .feature-card::after {
+  content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--above), var(--dark) var(--title-top), rgb(11 4 2 / var(--hush, .85)) calc(var(--title-top) + .94 * var(--title)), transparent calc(var(--top) + .1 * var(--s))),
+    var(--edges, none),
+    linear-gradient(90deg, transparent calc(var(--vx) + (var(--to) - .5) * var(--s)), var(--dark) calc(var(--vx) + (var(--to) - .05) * var(--s))),
+    linear-gradient(90deg, #0b0402b8, #0b0402ab 30%, transparent calc(var(--vx) - .1 * var(--s))),
+    linear-gradient(#1a0c0500 calc(var(--high) - var(--low) - 1.6rem), #1a0c05a3 calc(var(--high) - var(--low) + var(--soft, .6rem)), #130703b8 calc(var(--high) - 2.8rem), var(--dark));
+}
+
+/* The words. Each has its place, --up from the lower edge of the view, so nothing moves when a drink changes. */
+.cooler-head { display: contents; }
+.cooler :is(h2, .cooler-head p, .feature-copy > *, .feature-photo) { position: absolute; z-index: 3; left: var(--side); }
+.cooler :is(.cooler-head p, .feature-copy > *, .feature-photo) { bottom: calc(100% - var(--high) + var(--foot) + var(--up)); }
+.cooler h2 { top: var(--title-top); font-size: var(--title); white-space: nowrap; }
+.cooler h2 em { color: var(--warm); }
+.cooler :is(.cooler-head p, .feature-copy time) { color: var(--sand); font-size: var(--small); line-height: 1.4; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.cooler .cooler-head p { --up: calc(var(--name-up) + 1.76 * var(--name) + .4rem + 1.4 * var(--small)); width: max-content; max-width: max(7.8em, .6 * var(--wide) - var(--gutter) - .2 * var(--s)); text-wrap: balance; }
+.cooler .feature-copy time { --up: calc(var(--name-up) + 1.76 * var(--name) + .4rem); }
+.cooler .feature-copy h3 { --up: var(--name-up); width: min-content; outline: 0; font-size: var(--name); line-height: .88; letter-spacing: -.022em; }
+.cooler .feature-copy p { --up: 3.55rem; right: var(--side); max-width: 33ch; margin-left: var(--beside); color: var(--cream); font-size: clamp(.82rem, .042 * var(--wide), 1.1rem); line-height: 1.48; text-wrap: balance; }
+.cooler .feature-actions { --up: 0rem; display: flex; align-items: center; gap: min(1.5rem, .045 * var(--wide)); margin-left: calc(var(--roomy) * var(--beside)); white-space: nowrap; }
+.cooler .feature-request { margin: 0; min-height: 3rem; padding: .7rem clamp(.6rem, .14 * var(--wide) - 2rem, 1.35rem); border: 1px solid transparent; border-radius: 4px; background: var(--amber); color: var(--ink); text-decoration: none; font-size: .95rem; transition: background-color .25s; }
+.cooler .feature-request:focus-visible { outline-color: var(--cream); }
+.feature-reel, .cooler .category-link, .cooler-more { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; font-size: .95rem; font-weight: 700; text-decoration: underline 1px; text-underline-offset: .3em; }
+.cooler-foot { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--side) .3rem; white-space: nowrap; }
+.cooler-foot, .cooler-foot nav { gap: clamp(.55rem, 3.1vw, 1.4rem); }
+.cooler-foot nav { display: flex; }
+.cooler .category-link, .cooler-more { font-size: clamp(.78rem, 3.45vw, .95rem); letter-spacing: -.01em; }
+@media (max-width: 359.9px) {
+  .cooler :is(.feature-request, .feature-reel) { font-size: .88rem; }
+  .cooler .cooler-more { max-width: 8.5em; white-space: normal; text-align: right; line-height: 1.25; }
+}
+/* These links stand at the very edge of the window, where the usual ring would be cut off. */
+.cooler-foot a:focus-visible { outline-offset: 1px; }
+
+/* The shop's own photo, as a small print left of the sentence, cut to the drink. */
+.cooler .feature-photo { --up: calc((1 - var(--roomy)) * 3.65rem); width: calc(var(--print) + .5rem); height: calc(1.25 * var(--print) + 1.05rem); overflow: hidden; border: .25rem solid #e4d6c2; border-bottom-width: .8rem; background: #211714; rotate: -3deg; box-shadow: 0 .1rem .2rem #0009, 0 .9rem 1.6rem -.3rem #000d; }
+.cooler .feature-photo img { inset: auto; left: -34.67%; top: -69.87%; width: 168.67%; max-width: none; height: auto; transition: none; }
+.cooler .feature-card + .feature-card .feature-photo img { left: -50%; top: -50.6%; width: 193.4%; }
+
+@media (hover: hover) and (pointer: fine) {
+  .cooler .feature-photo:hover img { transform: none; }
+  .cooler .feature-request:hover { background: #ffd2aa; }
+  .cooler .category-link:hover { background: none; }
+  :is(.feature-reel, .cooler .category-link, .cooler-more):hover { color: var(--warm); text-decoration-thickness: 2px; }
+}
+
+/* At rest on a phone the second view follows below the first one, without the room for the heading. */
+@media (max-width: 599.9px) {
+  .cooler:not(.is-held, .is-loose) .feature-card + .feature-card { --above: var(--dark); --title-top: 0rem; --top: 2.2rem; --high: calc(var(--view) - var(--head) + 2.2rem); --hush: .5; }
+}
+@media (min-width: 600px) {
+  .cooler { --title: max(2.9rem, min(9.2vw, 13svh, 5.6rem)); --title-top: calc(var(--nav) + 2svh); }
+  .cooler.is-held { --roomy: 1; --foot: 4.4rem; }
+
+  /* At rest on everything wider the two views stand side by side, each with its own light, and night between them. */
+  .cooler:not(.is-held, .is-loose) { --wide: min(50vw, 44rem + var(--gutter)); --small: clamp(.8rem, .036 * var(--wide), 1.05rem); --view: clamp(max(36rem, min(1.1 * var(--wide), 44rem)), min(100svh - var(--nav), 1.85 * var(--wide)), 56rem); }
+  .cooler:not(.is-held, .is-loose) .cooler-picks { display: grid; grid-template-columns: repeat(2, var(--wide)); justify-content: center; }
+  .cooler:not(.is-held, .is-loose) .feature-card { --side: var(--gutter); --edges: linear-gradient(90deg, var(--dark), transparent 14% 86%, var(--dark)); }
+  .cooler:not(.is-held, .is-loose) .feature-card + .feature-card { --side: 1.6rem; --hush: .4; }
+  .cooler:not(.is-held, .is-loose) .feature-copy p { right: 0; }
+  .cooler:not(.is-held, .is-loose) .feature-card + .feature-card .feature-copy p { right: .75rem; }
+}
+@media (min-width: 640px) {
+  .cooler-foot nav::before { content: "Request by category"; content: "Request by category" / ""; align-self: center; margin-right: .35rem; color: var(--sand); font-size: .95rem; }
+}
+/* On an upright tablet the leaving drink passes behind the sentence. The shade there begins without an edge. */
+@media (min-width: 600px) and (max-aspect-ratio: 5/4) { .cooler.is-held { --soft: 3.4rem; } }
+@media (min-width: 1000px) {
+  .cooler { --roomy: 1; }
+}
+/* What follows begins in the middle of a picture. The night of the bar fades out over it. */
+.cooler::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 6rem; pointer-events: none;
+  background: linear-gradient(var(--dark), #0b0402d9 14%, #0b040299 32%, #0b04024d 56%, #0b040214 80%, #0b040200);
+}
+/* At rest on narrow windows the next heading stands right there. */
+@media (max-width: 999.9px) { .cooler:not(.is-held)::after { content: none; } }
+
+/* Held: the bar stays put while the page scrolls on. Its stage is as high as the window without the browser's toolbar,
+   and the words fit into what is left with it. Both drinks share one place. */
+.cooler.is-held { height: calc(100lvh + 79svh + var(--over, 0rem)); --view: 100svh; }
+/* One swipe on a phone carries the page past the end of that way. There the bar stays put a little longer: the next part
+   already begins to cover the dark strip below the links, and its own empty top lets them shine through.
+   A jump to that part goes 1.6rem further, so that the links are behind the header by then. */
+@media (max-width: 720px) {
+  .cooler.is-held { --over: calc(100lvh - var(--view) + 1.6rem); margin-bottom: calc(-1 * var(--over)); }
+  .cooler.is-held + .custom-order { scroll-margin-top: -1.6rem; z-index: 3; clip-path: inset(2.8rem 0 0); background: linear-gradient(#0b040200 2.8rem, #0b0402 7rem); }
+}
+@media (max-width: 599.9px) { .cooler.is-held { --foot: 3.05rem; } }
+.is-held .cooler-stage { position: sticky; top: 0; height: 100lvh; overflow: hidden; overflow: clip; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.is-held .cooler-stage a { -webkit-tap-highlight-color: #ffd1a540; }
+.is-held .cooler-foot { position: absolute; inset: auto 0 calc(100% - var(--high)); }
+.cooler.is-held .feature-card { position: static; }
+.is-held .feature-card + .feature-card::after { content: none; }
+/* Every line fades by itself. All of them together would sink below the scene as long as they are not fully there. */
+.is-held .feature-card :is(.feature-copy > *, .feature-photo) { transition: opacity .35s .1s; }
+.is-held .feature-card[inert] :is(.feature-copy > *, .feature-photo) { visibility: hidden; opacity: 0; transition: opacity .18s, visibility 0s .18s; }
+/* With the scene the old words leave with their drink, and the new ones rise when the next drink comes near. */
+.is-held.has-bar .feature-card :is(time, h3, p, .feature-photo) { --turn: .18s; transition: opacity .3s var(--turn); }
+.is-held.has-bar .feature-card h3 { --turn: .22s; }
+.is-held.has-bar .feature-card :is(p, .feature-photo) { --turn: .28s; }
+.is-held.has-bar .feature-card[inert] :is(time, h3, p, .feature-photo) { transition: opacity .18s, visibility 0s .18s; }
+.has-bar.is-swap .feature-card:not([inert]) :is(time, h3, p, .feature-photo) { animation: rise .5s var(--turn) cubic-bezier(.16, .8, .3, 1) backwards; }
+@keyframes rise { from { translate: 0 .8rem; } }
+/* The two buttons look alike and share one place, so there it stays lit. Only the link beside it comes and goes. */
+.is-held.has-bar .feature-card .feature-actions { transition: none; }
+.is-held.has-bar .feature-card[inert] .feature-actions { opacity: 1; transition: visibility 0s .18s; }
+.is-held.has-bar .feature-reel { transition: opacity .3s .28s; }
+.is-held.has-bar .feature-card[inert] .feature-reel { opacity: 0; transition: opacity .18s; }
+/* The drinks also change by themselves. A tap before the new name is there meant the drink before, so it does nothing. */
+.has-bar.is-swap .feature-card:not([inert]) .feature-actions { animation: settle .4s; }
+@keyframes settle { from, to { pointer-events: none; } }
+/* Two short lines above the words: there are two drinks, and this is the first or the second. */
+.is-held .cooler-head p::before {
+  content: ""; position: absolute; left: 0; bottom: calc(100% + 1rem); width: 5.5rem; height: 2px;
+  background: linear-gradient(var(--warm) 0 0) 0 0 / 2.5rem 100%, linear-gradient(var(--warm) 0 0) 3rem 0 / 0 100%, linear-gradient(90deg, #ecdac559 2.5rem, #0000 0 3rem, #ecdac559 0) 0 0 / 100% 100%;
+  background-repeat: no-repeat; transition: background-size .5s .15s;
+}
+.is-held[data-drink="2"] .cooler-head p::before { background-size: 0 100%, 2.5rem 100%, 100% 100%; }
+
+/* In a wide window all words stand left of the drink. It moves over when the button and its link, 20rem wide, need room. */
+@media (min-aspect-ratio: 5/4) {
+  .cooler.is-held {
+    --title: clamp(2.9rem, min(6.6vw, 12svh), 7rem); --head: min(var(--title-top) + 1.07 * var(--title), .245 * var(--view));
+    --low: calc(.125 * var(--view)); --print: clamp(5.2rem, min(6.6vw, 13svh), 7rem);
+  }
+  .is-held .cooler-stage, .cooler.is-held .feature-card {
+    --s: calc((var(--high) - var(--top) - var(--low)) / 1.318);
+    --vx: clamp(62% - .15625 * var(--s), var(--side) + var(--beside) + 20.2rem + .36 * var(--s), 100% - .5 * var(--s)); --vy: calc(var(--top) + .17 * var(--s));
+    --name: clamp(2.5rem, min(5.4vw, 10.5svh), 5.6rem); --name-up: calc(1.25 * var(--print) + 2.4rem);
+  }
+  .cooler.is-held h2 { margin-top: 1.4svh; }
+  .cooler.is-held .feature-copy p { --up: 4.05rem; max-width: min(33ch, var(--vx) - .37 * var(--s) - var(--side) - var(--beside)); }
+  .cooler.is-held .feature-card::after {
+    background:
+      linear-gradient(var(--above), transparent calc(var(--top) + .1 * var(--s))),
+      linear-gradient(90deg, var(--dark) calc(var(--vx) + (var(--from) + .05) * var(--s)), transparent calc(var(--vx) + (var(--from) + .7) * var(--s)) calc(var(--vx) + (var(--to) - .5) * var(--s)), var(--dark) calc(var(--vx) + (var(--to) - .05) * var(--s))),
+      linear-gradient(90deg, #0b0402ad calc(var(--vx) - .95 * var(--s)), transparent calc(var(--vx) - .1 * var(--s))),
+      linear-gradient(transparent calc(var(--high) - 7rem), #0b0402a8 calc(var(--high) - 3.2rem), var(--dark));
+  }
+}
+
+/* The still drinks of the held bar fade into each other. 0 is the bar before the first drink, its coolers still dark. */
+.is-held .bar { transition: opacity .5s; }
+.is-held .bar :not(.bar-wood) { transition: opacity .6s; }
+.is-held[data-drink="0"] .bar :is(.bar-cold, .bar-floor, .bar-drink, .bar-glow) { opacity: 0; }
+.is-held:not([data-drink="2"]) .feature-card + .feature-card .bar { opacity: 0; }
+/* The moving scene lies exactly on them. They go once it covers them. It ends 1px earlier than the stage, because WebKit
+   would show its last row as a thin line below the shade. */
+.cooler-canvas { display: none; position: absolute; z-index: 1; inset: 0; width: 100%; height: calc(100% - 1px); opacity: 0; }
+.is-held .cooler-canvas { display: block; }
+.has-bar .cooler-canvas { opacity: 1; transition: opacity .35s; }
+.is-held.has-bar .bar { visibility: hidden; transition: opacity .5s, visibility 0s .4s; }
+/* The three measures for cooler.js: the right edge, the top and the width of this box. */
+.cooler-probe { position: absolute; visibility: hidden; right: calc(100% - var(--vx)); top: var(--vy); width: var(--s); height: 100svh; }
+/* Only for screen readers, see cooler.js. */
+.cooler-pass { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cooler:not(.is-held) .cooler-pass { display: none; }
+
+/* Letters that someone has made bigger or wider than planned find no room beside the glass, see cooler.js.
+   Then the words follow each other below the picture. */
+.is-loose .cooler-head { display: flex; flex-direction: column-reverse; padding: var(--title-top) var(--side) 0; }
+.cooler.is-loose .feature-card { --title-top: 0rem; --top: 1.5rem; --low: 1.5rem; --high: min(1.19 * var(--wide) + 3rem, 80svh); --hush: 0; --above: var(--dark); height: auto; padding: var(--high) var(--side) 2.5rem; }
+.is-loose .bar, .cooler.is-loose .feature-card::after { bottom: auto; height: var(--high); }
+.cooler.is-loose :is(h2, .cooler-head p, .feature-copy > *, .feature-photo) { position: relative; inset: auto; width: auto; max-width: none; margin: 0 0 .8rem; white-space: normal; }
+.cooler.is-loose .feature-card .feature-photo { width: 7rem; height: 9.2rem; }
+.is-loose .feature-card .feature-copy { padding: 0; }
+.cooler.is-loose .feature-copy h3 { font-size: max(var(--name), min(2.1rem, (var(--wide) - 2 * var(--gutter)) / 4.3)); }
+.is-loose :is(.feature-actions, .cooler-foot, .cooler-foot nav) { flex-wrap: wrap; white-space: normal; }

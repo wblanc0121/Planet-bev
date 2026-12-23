@@ -1,0 +1,7 @@
+# Made by the scripts
+can-label.*
+*.json
+cache/
+renders/
+export/
+__pycache__/
