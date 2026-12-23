@@ -4,6 +4,7 @@
 
 :root {
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;   /* iPhones enlarge some texts when turned sideways */
   --ink: #14100e;
   --night: #100d0b;
   --cream: #f6ecde;
@@ -133,12 +134,12 @@ h1 em, h2 em { font: italic 400 1.1em/.82 var(--script); letter-spacing: -.035em
 @keyframes wheel { 0%, 30%, 80%, 100% { top: .19rem; } 52% { top: .53rem; } }
 .motion-toggle { background: transparent; border: 0; padding: 0; }
 .motion-icon { width: .65rem; height: .76rem; border-inline: 2px solid currentColor; }
-.motion-toggle[aria-pressed="true"] .motion-icon {
+[data-motion=off] .motion-toggle .motion-icon {
   width: 0; height: 0; border: 0; border-top: .37rem solid transparent; border-bottom: .37rem solid transparent; border-left: .55rem solid currentColor;
 }
 
 .shelves, .visit {
-  color-scheme: light;
+  color-scheme: light; color-scheme: only light;   /* some Android browsers darken light parts by themselves */
   color: var(--ink);
   padding-block: clamp(2.75rem, 5.1vw, 5rem);
 }
@@ -228,7 +229,7 @@ h2 em { display: inline-block; color: #8a4125; }
 .order-phone { font-size: .85rem; margin-top: .48rem; color: #ffdfbf; }
 .order-body { min-width: 0; }
 .order-form {
-  position: relative; display: grid; gap: .85rem; color-scheme: light; color: #2a1b15;
+  position: relative; display: grid; gap: .85rem; color-scheme: light; color-scheme: only light; color: #2a1b15;
   padding: clamp(1.2rem, 2.5vw, 2.2rem);
   background: linear-gradient(105deg,#fff6e6,#f3debf);
   box-shadow: 0 .85rem 2.5rem #10070452;
@@ -435,7 +436,7 @@ body:has(#pair[open]){overflow:hidden}
 #pair em,.result h3{color:var(--accent)}
 .pair-fields{display:flex;gap:.75rem;margin-top:2rem;font-size:.86rem}
 .pair-fields label{flex:1;min-width:0}
-.pair-fields select{display:block;width:100%;margin-top:.4rem;font:inherit;padding:.8rem .4rem;background:#302522;color:white;border:1px solid #ffffff45;border-radius:.5rem}
+.pair-fields select{display:block;width:100%;margin-top:.4rem;font:inherit;font-size:1rem;padding:.8rem .4rem;background:#302522;color:white;border:1px solid #ffffff45;border-radius:.5rem}
 .result{margin:1.6rem 0;line-height:1.6;min-height:9rem}
 .result h3{font-size:1.55rem;margin-bottom:.3rem}
 #pair small{display:block;margin-top:.8rem;color:#d1bfb3}
@@ -667,4 +668,25 @@ body:has(#pair[open]){overflow:hidden}
   [data-motion=on] .visit:after{height:0}
   [data-motion=on] .visit-stage{position:relative;top:auto}
   [data-motion=on] .location-list li:before{display:none}
+}
+
+/* The opening has its full size and scroll space before the script arrives, so nothing below it jumps on a slow phone.
+   Without scripts there is no space to fill. Browsers that do not know "scripting" get both from .ready, as before. */
+@media (scripting: enabled) {
+  .journey::after { content: ""; display: block; height: 155svh; }
+  .journey .hero { position: sticky; top: 0; min-height: 100svh; }
+}
+@media (scripting: enabled) and (max-height: 550px) {
+  .journey .hero { top: calc(100svh - 565px); min-height: 565px; }
+}
+
+/* A ring in these buttons' own text color vanishes into what lies behind them. */
+.pill-amber:focus-visible { outline-color: var(--cream); }
+.order-email-button:focus-visible { outline-color: #843c1e; }
+
+/* iPhones zoom in on a field with words under 16px. Bigger words need more room on the smallest phones. */
+@media (max-width: 374px) {
+  .pair-fields { flex-wrap: wrap; }
+  .pair-fields label { flex: 1 1 7rem; }
+  .pair-fields label + label { flex-basis: 8.6rem; }
 }

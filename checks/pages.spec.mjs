@@ -171,7 +171,7 @@ test('no two pages share a name or description', () => {
 // The header, the footer and the words a shared link shows are written out in every page.
 test('the pages share one header and footer, and a shared link says what its page says', () => {
   const files = [...added.map(address => `${address}index.html`), '404.html'];
-  const frame = html => [/<body[^>]*>([\s\S]*?<\/header>)/, /(<footer[\s\S]*?<\/footer>)/].map(part => html.match(part)?.[1].replace(' aria-current="page"', '') ?? 'missing');
+  const frame = html => [/<body[^>]*>([\s\S]*?<\/header>)/, /(<footer[\s\S]*?<\/footer>)/].map(part => html.match(part)?.[1].replace(' aria-current="page"', '').replace(/\/\?pickup=[\w-]+#/, '/#') ?? 'missing');   // a store page sends its store along, see below
   const meta = (html, name) => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))[1];
   for (const file of files) {
     const html = read(file);
@@ -234,6 +234,7 @@ test('phone numbers, shop names and pickup choices match the home page', () => {
     const html = read(`stores/${slug}/index.html`);
     expect(html, slug).toContain(`<h1><span class="number">${number}</span>`);
     expect(html, slug).toContain(`href="/party/?pickup=${value}"`);
+    expect(html, `${slug}: "Custom order" sends this store along`).toContain(`href="/?pickup=${value}#pickup-request"`);
     expect(html.match(/also say which shop: ([^.]+)\./)[1], slug).toBe(value === 'hiller' ? 'Hiller Road' : `${number} W Walton`);
   }
   for (const file of [...pages.map(address => `${address}index.html`), '404.html']) {

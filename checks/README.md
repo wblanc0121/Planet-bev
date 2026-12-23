@@ -35,6 +35,8 @@ Run it after changing a page's heading or address, the logo or a photo, then loo
 the home page's order form is sent anywhere.
 If the site has to do more, change the privacy page first (the owner approves its words), then that check.
 `health.spec.mjs` tests the live check described below.
+`home.spec.mjs` holds the home page to what once went wrong there on phones: jumping while it loads, an answer below the screen,
+fields that make iPhones zoom in, copying, the store from a link (`/?pickup=walton-4289#pickup-request`), pictures a phone never shows.
 
 The home page is opened once under the security policy. That check walks through it by these names:
 `html[data-motion=on]`, `.has-liquid`, the "Find my pour" button, the "Drink" list in its dialog with the choice "Wine",
