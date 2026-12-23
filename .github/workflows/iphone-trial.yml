@@ -21,28 +21,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [black tablet, black phone, home tests]
+        part: [now phone, now computer, tiny phone, tiny computer]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The version of today, and the same with the cooler lights
+      - name: The version of today, or the same with a tiny blurred copy of the pour
         run: |
-          for one in now fixed; do mkdir "$RUNNER_TEMP/$one"; git archive 06b4171 | tar -x -C "$RUNNER_TEMP/$one"; done
-          cd "$RUNNER_TEMP/fixed" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/lights.patch"
+          mkdir "$RUNNER_TEMP/new"; git archive 06b4171 dist | tar -x -C "$RUNNER_TEMP/new"
+          case "${{ matrix.part }}" in tiny*) cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/dive.patch";; esac
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
-      - name: Measure
+      - name: A fast dive into the ride
         working-directory: tests
         run: |
-          t=../.github/iphone-trial
-          case "${{ matrix.part }}" in
-            "black tablet") timeout 300 node $t/black.mjs webkit 820x1180 "06b4171=$RUNNER_TEMP/now/dist" "fixed=$RUNNER_TEMP/fixed/dist";;
-            "black phone") timeout 300 node $t/black.mjs webkit 390x664 "06b4171=$RUNNER_TEMP/now/dist" "fixed=$RUNNER_TEMP/fixed/dist";;
-            "home tests")
-              ln -s "$PWD/node_modules" "$RUNNER_TEMP/fixed/tests/node_modules"; ln -s "$PWD/node_modules" "$RUNNER_TEMP/fixed/checks/node_modules"; cd "$RUNNER_TEMP/fixed/tests"
-              sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
-              npx playwright test --forbid-only --config ../checks/iphone-home.config.mjs --reporter=list 2>&1 | tee "$RUNNER_TEMP/log" | tail -5
-              echo "::notice title=home tests::$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" | grep -E "[0-9]+ (passed|failed|flaky)|Error:|coolers go on|^ +[0-9]+\)" | cut -c1-220 | head -30 | sed ':a;N;$!ba;s/\n/%0A/g')";;
-          esac
+          case "${{ matrix.part }}" in *phone) size=390x664;; *) size=1280x800;; esac
+          for speed in quick slow quick slow; do timeout 200 node ../.github/iphone-trial/dive.mjs webkit "$RUNNER_TEMP/new/dist" $size $speed || true; done

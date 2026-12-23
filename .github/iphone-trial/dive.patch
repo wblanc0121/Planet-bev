@@ -1,0 +1,16 @@
+diff --git a/dist/styles.css b/dist/styles.css
+index 6d4da5f..bf2306c 100644
+--- a/dist/styles.css
++++ b/dist/styles.css
+@@ -530,8 +530,9 @@ body:has(#pair[open]){overflow:hidden}
+ .ride-stage{position:sticky;top:0;height:100lvh;overflow:clip;pointer-events:auto}
+ .ride-stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}
+ .has-ride canvas{opacity:1}
+-/* The still picture of the pour, until the first frame is drawn. */
+-.is-near .ride-stage::before{content:"";position:absolute;inset:0;background:url(./assets/order-pour.webp) 36% 50%/cover}
++/* The still picture of the pour, until the first frame is drawn. Below it lies a tiny blurred copy, which is there at once:
++   on a first visit a fast swipe gets here before the picture. */
++.is-near .ride-stage::before{content:"";position:absolute;inset:0;background:url(./assets/order-pour.webp) 36% 50%/cover,url(data:image/webp;base64,UklGRtIAAABXRUJQVlA4IMYAAAAQBQCdASogAA4APjEUiEKiISEYBAAgAwSzAE6ZQjgb0CmAajMBjIm/G5ibVefN25j0AP7/ym3MEZltXvB63lc+7yAKkUf3PxOSLkNiNRrHNn3vwAkRastKmH93XOflNRQ1i3AJXI/8MyP+Ra/LNZGrM4XvhOM/xNf45cFPjMWu2rKWpCLPkXHJIemoKWltMTfbr4fmb+sZrpXnIODdU8UsyjAp7uJtrIu0FYgyWaYy1dophMS05aKYUhBHoTjARPCk5uAAAAA=) 36% 50%/cover}
+ .is-near .has-ride::before{visibility:hidden;transition:visibility 0s .4s}
+ /* The top edge of the order picture stays soft while the amber opens above it. */
+ .custom-order::after{content:"";position:absolute;inset:0 0 auto;height:min(45%,22rem);background:linear-gradient(#1b0f0b,transparent);opacity:var(--veil,0);pointer-events:none}
