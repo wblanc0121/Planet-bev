@@ -1,6 +1,6 @@
 # Project memory
 
-What every AI should know before changing this site. The routine to follow is in [AGENTS.md](AGENTS.md). The plan is in update.txt. When something here changes, update this page in the same commit.
+What every AI should know before changing this site. The routine to follow is in [AGENTS.md](AGENTS.md). The current plan is in [update.txt](https://github.com/wblanc0121/Planet-bev/blob/coordination/update.txt) on the coordination branch. When something here changes, update this page in the same commit.
 
 ## The owner's rules
 
@@ -52,7 +52,7 @@ What every AI should know before changing this site. The routine to follow is in
 - **Long orders are copied, not put in the email link**, because some mail apps cut long links off (`site.js`).
 - **Published from GitHub through Cloudflare Pages** (1858a84). The first ChatGPT Sites address still asked visitors to log in. Never upload by hand: the site and this repo would no longer match.
 - **The branch `live` is the last version that passed every check.** Only the checks move it, so one bad push cannot take the site down.
-- **Each AI reserves files in TASKS.md first**, because several AIs share this repo and one GitHub account.
+- **Each AI reserves files in [TASKS.md](https://github.com/wblanc0121/Planet-bev/blob/coordination/TASKS.md) on coordination first**, because several AIs share this repo and one GitHub account.
 
 ## Tried and dropped
 
@@ -65,4 +65,4 @@ What every AI should know before changing this site. The routine to follow is in
 ## Open questions
 
 - With a mouse, a press on Request this drink or on a link in the store list can still be lost if the page catches up in the middle of the press, right after a fast scroll. Taps with a finger were never lost in our tests. A second press works.
-- Questions waiting for the owner, such as store hours, web address and product data, are at the end of update.txt.
+- Questions waiting for the owner, such as store hours, web address and product data, are at the end of [update.txt](https://github.com/wblanc0121/Planet-bev/blob/coordination/update.txt) on coordination.

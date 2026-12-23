@@ -1,6 +1,7 @@
 name: Record repository activity
 on:
   push:
+    branches-ignore: [coordination]
   create:
   delete:
 permissions:

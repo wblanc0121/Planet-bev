@@ -3,6 +3,5 @@ Use `python3 .github/claims.py`, explained in AGENTS.md. Without a terminal, add
 
 | Since (UTC) | Agent | Branch | Files | Task |
 | --- | --- | --- | --- | --- |
-| 2026-12-22 04:06 | Claude | claude/dazzling-maxwell-uz9q8c | dist/404.html dist/pages.css dist/robots.txt dist/sitemap.xml dist/_headers dist/_redirects dist/stores/* dist/party/* dist/privacy/* checks/* .github/workflows/site-checks.yml .github/workflows/live-health.yml .github/health.py | New pages, search files, security headers, extra checks, live health |
-| 2026-12-22 05:02 | Claude | claude/planet-dive | dist/ride* dist/site.js dist/styles.css dist/guide.js tests/* PROJECT-MEMORY.md | The ride down the pour into the glass, and Find my pour |
-| 2026-12-22 17:32 | Claude | claude/charming-cori-66slyt | dist/cooler* dist/assets/cooler-* | The sliding bar for the cooler picks |
+| 2026-12-23 05:22 | Claude | claude/charming-cori-66slyt | dist/cooler* dist/assets/cooler-* dist/index.html dist/story.js dist/voyage* dist/lakes* README.md art/* | The sliding bar for the cooler picks, and its 3D sources |
+| 2026-12-23 17:23 | Claude | claude/dazzling-maxwell-uz9q8c | dist/site.js dist/styles.css dist/404.html dist/pages.css dist/robots.txt dist/sitemap.xml dist/_headers dist/_redirects dist/stores/* dist/party/* dist/privacy/* checks/* .github/workflows/site-checks.yml .github/workflows/live-health.yml .github/health.py .github/get-webkit.sh | Home page fixes for phones, new pages, security headers, checks, live health |
