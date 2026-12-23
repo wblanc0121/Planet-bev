@@ -761,3 +761,12 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/0b3241c3fe8584f638d9fb193cd6d93c2d4a6532
     A .github/iphone-trial/whomoves.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-23T21:45:10Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51445380194
+  0b3241c3fe8584f638d9fb193cd6d93c2d4a6532 -> 1f32a17486fe8880d29b41f8ead9441008ab0e8f
+  2026-12-23T21:44:57Z | Claude | Temporary: scripts that run before the styles, tried with and without the cure in the iPhone browser engine
+  https://github.com/wblanc0121/Planet-bev/commit/1f32a17486fe8880d29b41f8ead9441008ab0e8f
+    A .github/iphone-trial/failcss.mjs
+    M .github/iphone-trial/fixes.patch
+    M .github/iphone-trial/whomoves.mjs
+    M .github/workflows/iphone-trial.yml
