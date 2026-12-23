@@ -3215,3 +3215,9 @@ Update only the collaboration instructions in AGENTS.md; expected result: all ne
   2026-12-22T22:15:40-05:00 | FireBender777 | JARVIS: make shared agent lifecycle rules the first README instruction
   https://github.com/wblanc0121/Planet-bev/commit/980aa12a0c6e1cfc0f8779933e623b937a40d13b
     M README.md
+
+[2026-12-23T03:16:30Z] JARVIS | jarvis-checkin-rules | PROGRESS
+AGENTS.md now starts with mandatory per-task protocol, README now points to it.
+
+[2026-12-23T03:17:00Z] JARVIS | jarvis-checkin-rules | CHECK-OUT
+DONE. Verified both docs on main. Check-in/progress/check-out apply to new and existing agents. Files: AGENTS.md and README.md. No site code or live deployment changed; no additional work or reservation.
