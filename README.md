@@ -18,7 +18,9 @@ From this directory, run `python3 -m http.server 3000 --directory dist` and open
 - `dist/liquid.js` animates the liquid in the hero backdrop.
 - `dist/orbit.js` implements the interactive Three.js scene and liquid shaders.
 - `dist/cooler.css`, `dist/cooler.js` and `dist/cooler-bar.js` hold the bar of the cooler picks: where everything stands and how it looks at rest, what happens when, and the moving scene.
+- `dist/ride.js` and `dist/ride-*.js` fly the camera down the whiskey pour, from the bar into the glass of the order section.
 - `dist/lakes.js` and `dist/finale.js` move the store map and the night ending. `dist/voyage.css` and `dist/voyage.js` hold what these parts share.
+- `dist/stores`, `dist/party`, `dist/privacy` and `dist/404.html` are the pages beside the home page. They share `dist/pages.css`. `dist/_headers` holds the security rules and `dist/_redirects` the short links, both for Cloudflare.
 
 ## Checks and publishing
 
@@ -35,6 +37,8 @@ npx playwright test
 python3 -m unittest discover -p 'test_*.py'
 node compare.mjs BEFORE_DIR AFTER_DIR   # two copies of dist
 ```
+
+The pages beside the home page, the phone fixes and the security rules have their own checks, also in WebKit, the engine of every iPhone browser. See [checks](checks/README.md).
 
 The steps every AI follows are in [AGENTS.md](AGENTS.md). [PROJECT-MEMORY.md](PROJECT-MEMORY.md) holds the owner's rules and past decisions. [TASKS.md](https://github.com/wblanc0121/Planet-bev/blob/coordination/TASKS.md) shows who has reserved which files.
 
