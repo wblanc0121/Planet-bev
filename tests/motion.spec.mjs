@@ -50,8 +50,7 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
   expect(await page.evaluate(() => document.querySelector('.journey').offsetHeight / innerHeight)).toBeCloseTo(2.55, 1);
   for (const share of [0, .28, .39, .5, .6, .72, 1]) {
     await playSection(page, '#top', share);
-    for (let step = 0; step < 4; step++) await page.clock.fastForward(200);
-    await picture(page);
+    await play(page, 0);   // the jump settles first, and the bar, which prepares itself after it, lets go of the graphics chip
     // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
     const drawn = [];
     for (let moment = 0; moment < 4; moment++) {
@@ -65,6 +64,22 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
     await stills.evaluate(tag => tag.remove());
     expect(await difference(page, still, ...drawn), `${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
   }
+});
+
+// A preparation holds up the page for a moment. In the middle of a change everybody would see it.
+test('no scene prepares itself while words are on their way', async ({ page }) => {
+  await page.goto('/');
+  const waited = await page.evaluate(async () => {
+    const { calm } = await import('./voyage.js');
+    const word = document.body.appendChild(document.createElement('i'));
+    word.style.cssText = 'position: fixed; opacity: 0; transition: opacity 1.5s';
+    word.offsetWidth;   // the browser has to see it at 0 first
+    word.style.opacity = 1;
+    const from = performance.now();
+    await calm(() => false, 0);
+    return performance.now() - from;
+  });
+  expect(waited).toBeGreaterThan(1400);
 });
 
 test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {

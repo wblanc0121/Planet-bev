@@ -96,6 +96,7 @@
    comes in. --veil goes from 1 to 0 while it opens. */
 @media (min-width: 721px) {
   .ride + .custom-order .order-body { --in: clamp(0, (.56 - var(--veil, 0)) * 4.5, 1); opacity: var(--in); translate: 0 calc((1 - var(--in)) * 4.5rem); }
+  .custom-order[data-veiled] .order-body { pointer-events: none; will-change: opacity, translate; }
 }
 /* The bar ends softly over the ride in every layout, also where it does not stay put. */
 [data-motion=on] .cooler:has(+ .ride)::after { content: ""; }

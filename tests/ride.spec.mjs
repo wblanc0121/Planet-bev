@@ -171,6 +171,27 @@ test('the amber opens right on the glass in the picture', async ({ page }) => {
   }
 });
 
+// On wide screens the ticket lies over the glass. It comes in only after the glass has been seen alone.
+test('on a computer the order ticket takes no click before it can be seen', async ({ page }) => {
+  await emptyRide(page);
+  await openPaused(page, 1440, 900);
+  const seen = [];
+  for (const share of [.84, .86, .88, .9, .94, 1]) {
+    await rideTo(page, share);
+    await play(page, 0);
+    const ticket = await page.locator('.order-body').evaluate(body => {
+      const { left, top, width } = body.getBoundingClientRect();
+      const points = Array.from({ length: 90 }, (_, i) => [left + width * (i % 9 + .5) / 9, top + 30 * Math.floor(i / 9) + 15]);
+      return { shade: Number(getComputedStyle(body).opacity), alive: points.some(([x, y]) => body.contains(document.elementFromPoint(x, y))) };
+    });
+    seen.push(ticket.shade);
+    if (ticket.shade < .3) expect(ticket.alive, `invisible but alive, ${share * 100}% down the ride`).toBe(false);
+    if (ticket.shade > .9) expect(ticket.alive, `visible but dead, ${share * 100}% down the ride`).toBe(true);
+  }
+  expect(seen[0], 'the glass is alone at first').toBe(0);
+  expect(seen.at(-1), 'then the ticket is there').toBe(1);
+});
+
 test('links to the order form skip the ride and do not even load it', async ({ page }) => {
   const loaded = [];
   page.on('request', request => { if (/ride/.test(request.url())) loaded.push(request.url()); });

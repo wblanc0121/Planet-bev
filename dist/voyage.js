@@ -50,13 +50,15 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
   addEventListener(sign, () => { touched = performance.now(); }, { passive: true, capture: true });
 }
 const scenes = new Set();   // the scenes that are at work beside the one that prepares itself
+// Words and colors on their way from one planet or drink to the next, as CSS moves them.
+const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition);
 export const addScene = scene => { scenes.add(scene); };
 
 // Each calm moment belongs to one step of one scene, with a breath in between.
 // hurry: this scene is about to be seen, so it cannot wait any longer.
 export async function calm(hurry = () => false, still = 350) {
   const breath = () => new Promise(done => setTimeout(done, 16));
-  const wait = () => performance.now() - Math.max(touched + still, last + 16) < 0 || [...scenes].some(scene => scene.busy);
+  const wait = () => performance.now() - Math.max(touched + still, last + 16) < 0 || [...scenes].some(scene => scene.busy) || changing();
   do await breath(); while (!hurry() && wait());
   last = performance.now();
 }

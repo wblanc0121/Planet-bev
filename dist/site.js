@@ -439,6 +439,7 @@ function paintRide() {
   rideStage.style.visibility = flying ? '' : 'hidden';
   stage.style.transform = flying ? followGlass(open, (lead + end - start) * .16) : '';
   sceneSection.style.setProperty('--veil', flying ? 1 - open : 0);
+  sceneSection.toggleAttribute('data-veiled', flying && open < .67);   // on wide screens the ticket is still coming in, see voyage.css
   const opening = flying && open > 0;
   const glass = opening ? findGlass() : [.5, .5];
   if (!ride?.cuts) cut(glass, opening ? open : 0);
