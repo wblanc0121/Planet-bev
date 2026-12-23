@@ -4,6 +4,7 @@ const header = document.querySelector('[data-header]');
 const menu = document.querySelector('.menu-toggle');
 const hero = document.querySelector('.hero');
 const motionToggle = document.querySelector('[data-motion-toggle]');
+const progressLine = document.querySelector('.scroll-progress');
 const sceneSection = document.querySelector('.custom-order');
 const stage = document.querySelector('[data-stage]');
 const orderForm = document.querySelector('[data-order-form]');
@@ -49,7 +50,7 @@ function paintProgress() {
   progressFrame = 0;
   const scroll = Math.max(0, window.scrollY);
   const range = Math.max(1, root.scrollHeight - innerHeight);
-  root.style.setProperty('--page-progress', Math.min(1, scroll / range));
+  progressLine.style.setProperty('--page-progress', Math.min(1, scroll / range));
   header.classList.toggle('is-scrolled', scroll > 22);
   story.paint(moving);
   paintJourney(scroll);
@@ -85,7 +86,7 @@ function setMotion(enabled) {
   story.enable(enabled);
   updateScroll();
   root.dataset.motion = enabled ? 'on' : 'off';
-  motionToggle.setAttribute('aria-pressed', String(!enabled));
+  motionToggle.removeAttribute('aria-pressed');   // the words on the button say it
   motionToggle.lastElementChild.textContent = enabled ? 'Pause motion' : 'Resume motion';
   scene?.setMotion(enabled && !sceneAsleep);
   liquidBackdrop?.setMotion(enabled);
@@ -169,13 +170,28 @@ async function copyRequest() {
     await navigator.clipboard.writeText(orderPreview.value);
     return true;
   } catch {
-    return false;
+    return oldCopy();
   }
 }
 
+// Browsers inside Android apps can refuse the newer way to copy, so the older one is the second try.
+function oldCopy() {
+  const before = document.activeElement;
+  selectRequestText();
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch {}
+  if (copied) before?.focus({ preventScroll: true });
+  return copied;
+}
+
 function selectRequestText() {
-  orderPreview.focus();
+  orderPreview.focus({ preventScroll: true });
   orderPreview.select();
+}
+
+// The mail app or Messenger opens over the page. Whoever comes back finds what to do next on the screen.
+function showAnswer() {
+  orderSummary.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 
 async function handoffOrder(event) {
@@ -198,6 +214,7 @@ async function handoffOrder(event) {
     orderStatus.textContent = longOrder
       ? `Copy your complete list below and paste it into an email to ${emailAddress}.`
       : `Send the draft from your mail app. You can also copy this request and email it to ${emailAddress}.`;
+    showAnswer();
     orderEmail.click();
     return;
   }
@@ -206,6 +223,7 @@ async function handoffOrder(event) {
   orderStatus.textContent = copied
     ? 'Request copied. Paste it into Messenger and send it to the shop.'
     : 'Copy the request below, then paste it into Messenger and send it to the shop.';
+  showAnswer();
   if (copied) orderChat.click();
   else selectRequestText();
 }
@@ -222,7 +240,12 @@ motionToggle.addEventListener('click', () => {
   setMotion(savedMotion === 'on');
 });
 
-menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+menu.addEventListener('click', event => {
+  const open = menu.getAttribute('aria-expanded') !== 'true';
+  setMenu(open);
+  // The links stand before the button in the page. A keyboard, which clicks without a pointer, would pass them by.
+  if (open && !event.detail) header.querySelector('.site-nav a').focus();
+});
 mobileMenu.addEventListener('change', () => setMenu(false));
 header.addEventListener('click', event => {
   if (event.target.closest('a')) setMenu(false);
@@ -234,7 +257,6 @@ document.addEventListener('keydown', event => {
   }
 });
 
-orderForm.hidden = false;
 orderCategory.addEventListener('change', () => selectCategory(orderCategory.value));
 orderForm.querySelector('[data-add-item]').addEventListener('click', () => addItem());
 orderForm.querySelector('[name="item"]').addEventListener('input', validateItem);
@@ -247,6 +269,13 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
   orderStatus.textContent = copied ? 'Request copied.' : 'Select and copy your request below.';
   if (!copied) selectRequestText();
 });
+// A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
+// That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
+const wanted = new URLSearchParams(location.search).get('pickup');
+const cameBack = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
+if (!cameBack && !pickup.selectedIndex && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
+// Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
+orderForm.hidden = false;
 for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {
   link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -509,10 +538,19 @@ const chapters = hero.querySelector('.chapters');
 const frames = [hero.querySelector('.hero-art')];
 const canvas = frames[0].querySelector('canvas');
 canvas.remove();
+// Copied in a document of its own, a planet does not fetch the wide picture on a phone. The two that are
+// not on the screen yet wait until the first one is there.
+const workshop = document.implementation.createHTMLDocument('');
+const firstPlanet = frames[0].querySelector('img');
 for (const key of keys.slice(1)){
-  const layer = frames[0].cloneNode(true);
-  layer.querySelector('source').srcset = './assets/'+key+'-world-mobile.webp';
-  layer.querySelector('img').src = './assets/'+key+'-world.webp';
+  const layer = workshop.importNode(frames[0], true);
+  const [wide, tall] = [layer.querySelector('img'), layer.querySelector('source')];
+  for (const name of ['src', 'fetchpriority']) wide.removeAttribute(name);
+  tall.removeAttribute('srcset');
+  firstPlanet.decode().catch(() => {}).then(() => {
+    tall.srcset = './assets/'+key+'-world-mobile.webp';
+    wide.src = './assets/'+key+'-world.webp';
+  });
   layer.style.opacity = 0;
   frames[0].parentElement.append(layer);
   frames.push(layer);

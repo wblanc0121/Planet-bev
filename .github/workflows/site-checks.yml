@@ -2,7 +2,7 @@ name: Check the site
 on:
   push:
     branches-ignore: [live]
-    paths: ['dist/**', 'tests/**', '.github/**']
+    paths: ['dist/**', 'tests/**', 'checks/**', '.github/**']
 permissions:
   contents: read
 concurrency:
@@ -56,7 +56,30 @@ jobs:
         id: browser
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: tests
-        run: npx playwright test
+        run: npx playwright test --forbid-only
+      - name: Install the page checks
+        id: install_pages
+        if: ${{ !cancelled() }}
+        working-directory: checks
+        run: npm ci
+      - name: Store pages, party planner, short links and security headers
+        id: pages
+        if: ${{ !cancelled() && steps.install_pages.outcome == 'success' }}
+        working-directory: checks
+        run: npx playwright test --forbid-only
+      - name: Install the iPhone browser engine
+        id: install_iphone
+        if: ${{ !cancelled() && steps.install_pages.outcome == 'success' }}
+        timeout-minutes: 14   # leaves the rest of this job its time
+        working-directory: checks
+        run: bash ../.github/get-webkit.sh
+      - name: The same pages as an iPhone shows them
+        id: iphone
+        if: ${{ !cancelled() && steps.install_iphone.outcome == 'success' }}
+        working-directory: checks
+        env:
+          BROWSER: webkit
+        run: npx playwright test --forbid-only --output=results/iphone
       - name: Before and after pictures
         id: pictures
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.live.outcome == 'success' }}
@@ -68,14 +91,24 @@ jobs:
           RESERVATIONS: ${{ steps.reservations.outcome }}
           UNIT: ${{ steps.unit.outcome }}
           BROWSER: ${{ steps.browser.outcome }}
+          PAGES: ${{ steps.pages.outcome }}
+          IPHONE: ${{ steps.iphone.outcome }}
           PICTURES: ${{ steps.pictures.outcome }}
         run: |
-          line() { if [ "$2" = success ]; then echo "- ✅ $1"; else echo "- ❌ $1"; fi; }
+          line() {
+            case "$2" in
+              success) echo "- ✅ $1" ;;
+              skipped) echo "- ❌ $1: not done, because an earlier step failed. That says nothing about the site: run the checks again." ;;
+              *) echo "- ❌ $1" ;;
+            esac
+          }
           {
             echo "## Is this version safe to publish?"
             line "No clash with files another AI has reserved" "$RESERVATIONS"
             line "The safety tools work" "$UNIT"
             line "The site works on computers, tablets and phones" "$BROWSER"
+            line "Store pages, party planner and security rules work" "$PAGES"
+            line "Store pages and party planner work in the iPhone browser engine" "$IPHONE"
             line "Before and after pictures were taken" "$PICTURES"
             if [ "$GITHUB_REF" = refs/heads/main ]; then
               echo
@@ -92,6 +125,39 @@ jobs:
           name: pictures
           path: tests/results
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && (steps.pages.outcome == 'failure' || steps.iphone.outcome == 'failure') }}
+        with:
+          name: page-check-failures
+          path: checks/results
+          if-no-files-found: ignore
+
+  # The home page's own tests in the iPhone engine. This only reports: it does not hold up or stop a publish.
+  iphone_home:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the browser tests and the iPhone browser engine
+        working-directory: tests
+        run: npm ci && bash ../.github/get-webkit.sh
+      - name: The home page as the iPhone browser engine shows it
+        id: home
+        continue-on-error: true
+        working-directory: tests
+        run: |
+          # This engine has no permission named clipboard-write: a tap may copy without asking.
+          sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" *.spec.mjs
+          npx playwright test --forbid-only --config ../checks/iphone-home.config.mjs
+      - name: Summary
+        env:
+          HOME_PAGE: ${{ steps.home.outcome }}
+        run: |
+          {
+            echo "## The home page in the iPhone browser engine"
+            if [ "$HOME_PAGE" = success ]; then echo "- ✅ All its tests pass there too"
+            else echo "- ⚠️ Some of its tests fail there. The list is on this page. This does not stop a publish."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     needs: check

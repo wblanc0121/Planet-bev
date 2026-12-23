@@ -152,6 +152,8 @@ export function startPlanets({ visual, canvas, images, moving }) {
     if (!state) return;
     images.forEach((image, index) => {
       const planet = planets[index];
+      // A phone turned sideways loads the wide picture. Until it is here the page's still picture stands in, or the upright one is pulled into an egg.
+      if (!image.complete) planet.uploaded = '';
       if (!image.complete || !image.naturalWidth || planet.uploaded === image.currentSrc) return;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, planet.texture);

@@ -1,0 +1,34 @@
+name: Check the live site
+# Runs after each publish, once a day, and on demand. A failure means customers see something
+# other than the tested version: a publish that did not arrive, or a change made outside GitHub.
+on:
+  workflow_run:
+    workflows: [Check the site]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # A failed run on main skips the job below, so it must not cancel the check of an earlier publish.
+  group: live-health-${{ github.event.workflow_run.conclusion || 'success' }}
+  cancel-in-progress: true
+jobs:
+  health:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Compare the live site with the tested version
+        run: |
+          set -o pipefail
+          wait=60
+          # Give Cloudflare a few minutes right after a publish.
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then wait=300; fi
+          python3 .github/health.py --wait "$wait" | tee -a "$GITHUB_STEP_SUMMARY"
