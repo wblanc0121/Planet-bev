@@ -21,20 +21,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [now phone, now computer, tiny phone, tiny computer]
+        part: [now phone 1, now phone 2, tiny phone 1, tiny phone 2, early phone 1, early phone 2, early phone 3, now computer 1, early computer 1, early computer 2]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: The version of today, or the same with a tiny blurred copy of the pour
         run: |
-          mkdir "$RUNNER_TEMP/new"; git archive 06b4171 dist | tar -x -C "$RUNNER_TEMP/new"
-          case "${{ matrix.part }}" in tiny*) cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/dive.patch";; esac
+          mkdir "$RUNNER_TEMP/new"; git archive 06b4171 dist | tar -x -C "$RUNNER_TEMP/new"; cd "$RUNNER_TEMP/new"
+          case "${{ matrix.part }}" in
+            tiny*) patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/dive.patch";;
+            early*) patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/early.patch";;
+          esac
       - name: Install the iPhone browser engine
         working-directory: tests
         run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
-      - name: A fast dive into the ride
+      - name: A fast dive into the ride. The first one is a first visit on a fresh machine
         working-directory: tests
         run: |
-          case "${{ matrix.part }}" in *phone) size=390x664;; *) size=1280x800;; esac
-          for speed in quick slow quick slow; do timeout 200 node ../.github/iphone-trial/dive.mjs webkit "$RUNNER_TEMP/new/dist" $size $speed || true; done
+          case "${{ matrix.part }}" in *phone*) size=390x664;; *) size=1280x800;; esac
+          for speed in quick slow; do timeout 200 node ../.github/iphone-trial/dive.mjs webkit "$RUNNER_TEMP/new/dist" $size $speed || true; done
