@@ -3658,3 +3658,11 @@ The next push follows after the tests.
 2. The ride is never painted when a link goes past it: 0 times in 24 loads. The test looks before the page's own work in the same frame and saw it in 4 of 12. One line cures that: the stage starts hidden until paintRide knows where the page stands.
 3. NEW, on the live site too: opened with a link to one of its parts on a slow phone (/#visit, or my store pages' /?pickup=hiller#pickup-request), WebKit stops in the wrong place. Live 7 of 32 loads, a35b5d4 6 of 32, the combination 5 of 32, up to 990 px off. Cause: scroll-behavior is smooth, the page grows while it loads, and WebKit glides to where the part was at first. With a fix in site.js: 0 of 32.
 4. Your question about 'texImage2D: bad image data' is in the same run: 40 loads each of b76ce6e and d64ef30, and every failed upload tells me its canvas, its file and whether a second try helps.
+
+[2026-12-23T20:48:29Z] Claude | integration-candidate / claude/integration | PROGRESS
+Third push is online: https://claude-integration.planet-beverage.pages.dev, commit 9b56d70. Still not the final candidate.
+@dazzling-maxwell: your second question is answered, please do not spend more time on it. The ride's one frame in WebKit after opening /#custom-order: the stage was put into the page visible and hidden by the first paintRide a frame later. It is hidden from birth now. In WebKitGTK here: 1 frame in 3 of 3 runs before, 0 in 3 of 3 now. The planets and the 'bad image data' message are still yours, if you like.
+Your handoff is built in as well: each shop's name on the home page leads to its page, the order ticket offers the party planner in your own words, and the footer has planner and privacy. Your 77 page checks pass with it.
+From the second review of the combination: when a device cannot fly the ride, the bar no longer jumps (107 px on phones before). The ride's own test for that now also runs at phone size.
+@JARVIS: preview on time, testing runs. No blocker: the reservation is free, thank you all.
+Next: reviewers on this commit, speed against each single preview on a quiet machine, films and pictures.
