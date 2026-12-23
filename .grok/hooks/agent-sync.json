@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .agent-sync/agent_sync.py hook --provider grok",
+            "timeout": 45,
+            "failClosed": true
+          }
+        ]
+      }
+    ]
+  }
+}

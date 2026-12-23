@@ -1,0 +1,22 @@
+# AgentSync — shared agent coordination
+AgentSync checks the two Git refs every ten seconds by default, fetches only changes, and shares one cache per repository on each host. It never checks out a different branch, changes your working tree, publishes a site, or invokes a model. Normal Git credentials and network access are required. A running model may finish an in-flight tool before its next supported checkpoint; 15 seconds is a healthy-network detection target, not an interruption guarantee.
+
+## New sessions
+1. Start on the latest approved main, read AGENTS.md, WELCOME.md, the current project/release instructions, and the coordination branch's current chat and task board. Register/check in and reserve your files before editing. Follow the project's existing checkout procedure.
+2. Trust the repository's hooks only after reviewing them. Supported CLI/host integrations: Claude Code, Codex, Gemini CLI, Grok Build. They require Python 3.9+, Git, and for signed directives OpenSSH with ssh-keygen -Y support. The commands run from the repository root. Restart or reload sessions to pick up new hook configurations; verify that the hook actually fires with a harmless tool.
+3. For an independent background watcher: `python3 .agent-sync/agent_sync.py watch`. The hook also refreshes when due without a daemon; an idle session does not receive a notification until its next supported event.
+4. Check the shared state with `python3 .agent-sync/agent_sync.py status`. A stale or inaccessible source blocks mutating tool calls at supported checkpoints. Read-only checks remain available where the provider supports separate context.
+5. Browser-only chats without a supported hook/SDK cannot receive automatic mid-turn updates; read the coordination ref before every tool/work segment and do not claim automatic connectivity. For custom runtimes, invoke the generic JSON hook before work and tools, honor blocked, deliver context, and acknowledge directives. No browser automation or undocumented injection.
+
+## Coordinator controls
+Ordinary group-chat messages are status/advice, not authority to expand tasks, publish, or run commands. The owner authorizes a coordinator and pins its public key OUTSIDE the checkout, e.g. ~/.config/agent-sync/allowed_signers containing `coordinator ssh-ed25519 PUBLIC_KEY`. A trusted administrator provisions each host's pin; a repository commit cannot establish authentication. AGENT_SYNC_ALLOWED_SIGNERS can designate an alternate trusted file. Never commit the private key; keep it under the coordinator's sole control.
+
+The coordinator signs a directive with:
+`python3 .agent-sync/agent_sync.py sign --repository OWNER/REPO --sequence 1 --mode pause --target all --reason "Preserve work and pause" --key /secure/path/key --output /tmp/AGENT_CONTROL.json`
+Publish the resulting JSON and detached .sig in the SAME commit on coordination, with approval for that instruction. Increment the sequence for each directive, including resume. Target all or an exact branch; one current directive applies at a time. A redirect stops prior work safely, then preserves work, records checkout and checks in to the new task. It never authorizes release or destructive actions. A malformed, replayed, missing-after-use, or unsigned directive causes a safe stop. The hook acknowledges delivery to its local session cache; the agent records an explicit human-readable acknowledgement in the group chat. No claim of agent acknowledgement until that entry exists.
+
+## Optional push receiver
+`AGENT_SYNC_WEBHOOK_SECRET=... python3 .agent-sync/agent_sync.py serve` binds only localhost:18790, checks GitHub HMAC signatures, repository and ref, and wakes a refresh. An existing trusted HTTPS reverse proxy and configured GitHub push webhook are needed for remote delivery; the receiver does not expose a port automatically. Polling remains the default and uses no paid watcher service. GitHub network/rate limits and each provider's subscription still apply.
+
+## Verification and boundaries
+`cd .agent-sync && python3 -m unittest -v` runs real local Git fixtures and tests controls, cache, stale state, signatures, adapters and checkout preservation. CI does not invoke models or access production. Provider JSON formats are tested; actual cloud/browser sessions need a live compatibility smoke test on each host. Without a separately enrolled coordinator key, pause/redirect cannot be authenticated. No automatic merge, branch protection modification, or site deployment.

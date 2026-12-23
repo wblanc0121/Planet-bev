@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .agent-sync/agent_sync.py hook --provider gemini",
+            "timeout": 45000
+          }
+        ]
+      }
+    ],
+    "BeforeAgent": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .agent-sync/agent_sync.py hook --provider gemini",
+            "timeout": 45000
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .agent-sync/agent_sync.py hook --provider gemini",
+            "timeout": 45000
+          }
+        ]
+      }
+    ]
+  }
+}

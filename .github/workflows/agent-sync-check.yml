@@ -1,0 +1,29 @@
+name: AgentSync checks
+on:
+  pull_request:
+    paths:
+      - '.agent-sync/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'GEMINI.md'
+      - '.claude/settings.json'
+      - '.codex/hooks.json'
+      - '.gemini/settings.json'
+      - '.grok/hooks/**'
+      - '.github/workflows/agent-sync-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate hook JSON and AgentSync
+        run: |
+          python3 -m json.tool .claude/settings.json >/dev/null
+          python3 -m json.tool .codex/hooks.json >/dev/null
+          python3 -m json.tool .gemini/settings.json >/dev/null
+          python3 -m json.tool .grok/hooks/agent-sync.json >/dev/null
+          cd .agent-sync
+          python3 -m unittest -v
