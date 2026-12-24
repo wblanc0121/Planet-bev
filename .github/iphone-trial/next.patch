@@ -20,7 +20,7 @@ index 8adafec..ed3afbe 100644
 +</fontconfig>
 +END
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 8f71b0a..81577f6 100644
+index 8f71b0a..1e3563c 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
 @@ -122,7 +122,12 @@ test.describe('opened at one of its parts, with motion on', () => {
@@ -37,7 +37,7 @@ index 8f71b0a..81577f6 100644
        await standsStill(page);
        const chosen = await page.evaluate(() => scrollY);
        expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
-@@ -346,6 +351,119 @@ test('a half-written request waits for the customer, a finished one does not com
+@@ -346,6 +351,143 @@ test('a half-written request waits for the customer, a finished one does not com
    expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
  });
  
@@ -90,6 +90,30 @@ index 8f71b0a..81577f6 100644
 +  if (!await form(page).locator('[data-order-summary]').isVisible()) {
 +    expect((await items()).concat(await field('notes').inputValue()).filter(Boolean), 'sent, then Back').toEqual([]);
 +  }
++});
++
++// Chrome fills in its older answers only when all pictures are here, and they are corrected then. Somebody may be in the form already.
++test('whoever is in the second item when the page has loaded stays there', async ({ page }) => {
++  let arrive;
++  const late = new Promise(done => { arrive = done; });
++  const second = form(page).locator('[name=item]').nth(1);
++  await page.goto('/#pickup-request');
++  await item(page).fill('Bourbon');
++  await form(page).getByRole('button', { name: 'Add another item' }).click();
++  await second.fill('Riesling');
++  await page.goto('/privacy/');
++  // Changed meanwhile on another page of this tab.
++  await page.evaluate(() => sessionStorage.setItem('planet-order', sessionStorage.getItem('planet-order').replace('Bourbon', 'Rye')));
++  await comeLate(page, [[/\.(webp|jpg|png)$/, late]]);
++  await page.goBack({ waitUntil: 'commit' });
++  await expect(second).toHaveValue('Riesling');
++  await second.focus();
++  arrive();
++  await page.waitForLoadState('load');
++  await page.waitForTimeout(500);
++  await expect(second).toBeFocused();
++  await expect(second).toHaveValue('Riesling');
++  await expect(item(page)).toHaveValue('Rye');
 +});
 +
 +// Android closes the whole browser in the background when the phone needs room, and what waits in the tab is lost. The browser then
@@ -233,7 +257,7 @@ index 68c0843..79d4a59 100644
        if (path) {
          const [a, b, c, d] = when, there = from ? 1 - between(fade, c, d) : between(fade, a, b);
 diff --git a/dist/site.js b/dist/site.js
-index b0fb16a..9c74676 100644
+index b0fb16a..4818542 100644
 --- a/dist/site.js
 +++ b/dist/site.js
 @@ -20,6 +20,7 @@ const orderEmail = orderForm.querySelector('[data-order-email]');
@@ -285,7 +309,7 @@ index b0fb16a..9c74676 100644
    orderStatus.textContent = copied
      ? 'Request copied. Paste it into Messenger and send it to the shop.'
      : 'Copy the request below, then paste it into Messenger and send it to the shop.';
-@@ -266,39 +278,78 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
+@@ -266,39 +278,75 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
    const revision = orderRevision;
    const copied = await copyRequest();
    if (revision !== orderRevision) return;
@@ -313,22 +337,19 @@ index b0fb16a..9c74676 100644
 +});
 +// The last thing a phone tells a page that it drops. In sight again, the page may be older than what waits.
 +document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepRequest(); });
-+// Puts into the form what waits there, and nothing else.
++// Puts into the form what waits there, and nothing else. What is right already stays as it is, with the keyboard in it.
 +function bringRequest() {
 +  try {
-+    for (const row of [...orderItems.children].slice(1)) row.remove();
-+    for (const name of ['item', 'quantity', 'notes']) {
-+      const field = orderForm.querySelector(`[name="${name}"]`);
-+      field.value = field.defaultValue;
-+    }
++    const answers = {};
++    for (const [name, value] of JSON.parse(kept) || []) (answers[name] ||= []).push(value);
++    const rows = answers.item?.length || 1;
++    while (orderItems.children.length > rows) orderItems.lastElementChild.remove();
++    while (orderItems.children.length < rows) addItem(false);
 +    invalidateOrder();
-+    const count = {};
-+    for (const [name, value] of JSON.parse(kept) || []) {
-+      count[name] = (count[name] || 0) + 1;
-+      if (name === 'item' && count.item > 1) addItem(false);
-+      const field = orderForm.querySelectorAll(`[name="${name}"]`)[count[name] - 1];
-+      if (field) field.value = value;
-+      if (field?.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
++    for (const field of orderForm.querySelectorAll('[name]:not(button)')) {
++      const value = answers[field.name]?.shift() ?? field.defaultValue ?? field.value;   // a list without an answer keeps its choice
++      if (field.value !== value) field.value = value;
++      if (field.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
 +    }
 +    selectCategory(orderCategory.value);
    } catch {}

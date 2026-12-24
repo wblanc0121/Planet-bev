@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: iphone-trial-final
+  group: iphone-trial-last
   cancel-in-progress: true
 defaults:
   run:
@@ -59,7 +59,7 @@ jobs:
               (cd "$new/tests" && npm ci && bash ../.github/get-webkit.sh); (cd "$new/checks" && npm ci)
               part "planet tests as an iPhone shows them, twelve times" tests npx playwright test motion.spec.mjs -g "keeps its place and size|at rest stay exactly" --retries=0 --repeat-each=12 --reporter=list --config ../checks/iphone-home.config.mjs
               part "opened at one of its parts, as an iPhone, twelve times" checks env BROWSER=webkit npx playwright test home.spec.mjs -g "opened at one of its parts" --retries=0 --repeat-each=12 --reporter=list
-              part "requests, as an iPhone, six times" checks env BROWSER=webkit npx playwright test home.spec.mjs -g "Back never|half-written|took back|drops the page|still has to be copied|store from a link" --retries=0 --repeat-each=6 --reporter=list
+              part "requests, as an iPhone, six times" checks env BROWSER=webkit npx playwright test home.spec.mjs -g "Back never|half-written|took back|drops the page|still has to be copied|store from a link|in the second item" --retries=0 --repeat-each=6 --reporter=list
               part "glides and lakes on an overloaded machine" tests npx playwright test flight.spec.mjs motion.spec.mjs -g "button in the opening leads|unpacked out of sight|a glide ends where|lakes still fill|words are on their way" --retries=0 --workers=6 --repeat-each=4 --reporter=list;;
           esac
           exit $red
