@@ -1855,3 +1855,78 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M dist/orbit.js
     M dist/voyage.js
     M tests/motion.spec.mjs
+
+[2026-12-24T19:53:25Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51656553803
+  3671ab05a7a7bfff0190a9d9362eac896fb3260f -> 023d983b3e00a9ecd932fe5d25fa9839635940ac
+  2026-12-24T18:45:54Z | Claude | In the pour only the whiskey moves: the glass and the ice stand still, on the normal page too
+  https://github.com/wblanc0121/Planet-bev/commit/1591525252bcb07d7c11cfccd1f366c4ba177ea2
+    M PROJECT-MEMORY.md
+    M README.md
+    D dist/assets/fb-businessrate.webp
+    M dist/flight.js
+    M dist/orbit.js
+    M dist/voyage.js
+    M tests/flight.spec.mjs
+    M tests/motion.spec.mjs
+  2026-12-24T18:45:54Z | Claude | On phones held sideways and at 200 % zoom the whole opening fits below a lower header
+  https://github.com/wblanc0121/Planet-bev/commit/a6572f12828e08dbb502cd9aedb88428bd7112bd
+    M dist/styles.css
+  2026-12-24T18:45:54Z | Claude | The drink is sharp a second after it stands on slow computers; award sample out, "21 or older" at the form
+  https://github.com/wblanc0121/Planet-bev/commit/724f37d2300bfa2c3e4e3fc51037d210229d0e68
+    M dist/cooler-bar.js
+    M dist/finale.css
+    M dist/index.html
+  2026-12-24T19:08:19Z | Claude | The lights of the shop come on for whoever takes Find a store, also on upright tablets
+  https://github.com/wblanc0121/Planet-bev/commit/c65e5fda2ebe3988023ce37f64e29099cc7fcfc4
+    M dist/finale-lights.js
+    M dist/orbit.js
+    M dist/voyage.js
+    M tests/night.spec.mjs
+  2026-12-24T19:18:00Z | Claude | The drink guide shows gin as gin, stout as stout and white wine as white wine; the splash above the shop runs out naturally
+  https://github.com/wblanc0121/Planet-bev/commit/3eeaa5c878d157daa4130ba3cb5a09488e0648c0
+    M PROJECT-MEMORY.md
+    M README.md
+    A art/pictures/README.md
+    A art/pictures/bowl.py
+    A art/pictures/finale.py
+    A art/pictures/gin.py
+    A art/pictures/planet.py
+    A art/pictures/retouch.py
+    A art/pictures/stout.py
+    A art/pictures/white_wine.py
+    M dist/assets/finale-tall.webp
+    M dist/assets/finale-wide.webp
+    A dist/assets/gin.webp
+    A dist/assets/stout.webp
+    A dist/assets/white-wine.webp
+    M dist/site.js
+    M dist/styles.css
+    M tests/site.spec.mjs
+  2026-12-24T19:52:31Z | Claude | The three shops are the first thing one sees on the store map, and the lakes are clear whiskey in carved oak
+  https://github.com/wblanc0121/Planet-bev/commit/97a872c1dfcdc595e87d60d50c49a124aad835a4
+    A art/lakes/fill.py
+    A art/lakes/render/tall-data.webp
+    A art/lakes/render/tall.webp
+    A art/lakes/render/wide-data.webp
+    A art/lakes/render/wide.webp
+    A art/lakes/shores.json
+    M dist/assets/lakes-tall-data.webp
+    M dist/assets/lakes-tall-dry.webp
+    M dist/assets/lakes-tall.webp
+    M dist/assets/lakes-wide-data.webp
+    M dist/assets/lakes-wide-dry.webp
+    M dist/assets/lakes-wide.webp
+    M dist/index.html
+    M dist/lakes-water.js
+    M dist/lakes.css
+    M dist/lakes.js
+  2026-12-24T19:52:31Z | Claude | Whiskey, beer and wine melt into each other, and the planets at rest look like photographs
+  https://github.com/wblanc0121/Planet-bev/commit/023d983b3e00a9ecd932fe5d25fa9839635940ac
+    M PROJECT-MEMORY.md
+    M README.md
+    M art/planet-swirl/stir.py
+    D dist/assets/lakes-lights.webp
+    M dist/assets/planet-swirl.webp
+    M dist/bloom.glsl.js
+    M dist/liquid.js
+    M dist/styles.css
