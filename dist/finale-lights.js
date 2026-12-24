@@ -149,7 +149,7 @@ function levels(t) {
   };
 }
 // Seconds from one picture to the next: while lights change, and for what still moves once everything stands. That is slow.
-const QUICK = .028, SLOW = .08;
+const QUICK = .031, SLOW = .08;
 // The largest drawing: every pixel of an ordinary large screen. Only finer screens get fewer than they have.
 const MOST = 2.4e6;
 
@@ -162,11 +162,11 @@ export async function startLights(section, photo, calm, near) {
   canvas.setAttribute('aria-hidden', 'true');
   const shares = new Image();
 
-  let sky, sketch, lamps, desk, drawn = '', ready = false, on = false, far = false;
-  let roof = 0, glass = 0, side = 0;   // rows of the canvas from its foot to the roof and to the windows, columns beside them
-  let deep = 0, dense = 1, hidden = 0;   // where the foot lies below the top of the picture, rows to a CSS pixel, rows below the screen
+  let programs = {}, table, drawn = '', ready = false, on = false, far = false;
+  // Rows of the canvas from its foot: up to the roof, up to the windows, below the screen. Then the columns beside the windows.
+  let roof = 0, glass = 0, hidden = 0, side = 0, rows = () => 0;
   let shown = SHOW, goal = SHOW, painted = NaN, life = 0, clock = 0, before = 0, swayed = 0, even = false, timer = 0;
-  let steady = true, slow = 0, tries = 0;
+  let steady = true, slow = 0, fresh = false, held = 0, tries = 0;
 
   function compile(type, source) {
     const shader = gl.createShader(type);
@@ -198,8 +198,8 @@ export async function startLights(section, photo, calm, near) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    desk = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, desk);
+    table = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, table);
     for (let unit = 0; unit < 5; unit++) {
       const own = gl.createTexture(), filter = unit < 2 ? gl.LINEAR : gl.NEAREST;
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -215,14 +215,14 @@ export async function startLights(section, photo, calm, near) {
     spread(new ImageData(3, 3));
     canvas.width = canvas.height = 1;
     gl.viewport(0, 0, 1, 1);
-    sketch = build(plan);
-    plot();
+    programs.plan = build(plan);
+    workOut();
     yield;
-    sky = build(planet);
-    paint(sky, 0, 0, 1, 1);
+    programs.planet = build(planet);
+    paint(programs.planet, 0, 0, 1, 1);
     yield;
-    lamps = build(lights);
-    paint(lamps, 0, 0, 1, 1);
+    programs.lights = build(lights);
+    paint(programs.lights, 0, 0, 1, 1);
   }
   function upload(unit, image, format, kind) {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -244,27 +244,27 @@ export async function startLights(section, photo, calm, near) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // Works out everything that stays the same, on the same pixels on which it is drawn later.
-  function plot() {
+  function workOut() {
     for (const unit of [2, 3, 4]) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, desk);
-    paint(sketch, 0, 0, canvas.width, canvas.height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, table);
+    paint(programs.plan, 0, 0, canvas.width, canvas.height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   function drawPlanet() {
-    gl.useProgram(sky.program);
-    gl.uniform2f(sky.uLight, Math.cos(clock * .55), -Math.sin(clock * .55));
-    paint(sky, 0, roof, canvas.width, canvas.height);
+    gl.useProgram(programs.planet.program);
+    gl.uniform2f(programs.planet.uLight, Math.cos(clock * .55), -Math.sin(clock * .55));
+    paint(programs.planet, 0, roof, canvas.width, canvas.height);
   }
   function drawLights(left = 0, foot = 0, top = roof) {
     const { run, sign, halo, red, blue, room } = levels(shown);
     const hum = 1 - .06 * life * Math.max(0, Math.sin(clock * 23) * Math.sin(clock * 3.1) * Math.sin(clock * .7));
-    gl.useProgram(lamps.program);
-    gl.uniform4f(lamps.uLevels, sign, halo, room, run);
-    gl.uniform2f(lamps.uOpen, red * hum, blue * hum);
-    paint(lamps, left, foot, canvas.width - left, top);
+    gl.useProgram(programs.lights.program);
+    gl.uniform4f(programs.lights.uLevels, sign, halo, room, run);
+    gl.uniform2f(programs.lights.uOpen, red * hum, blue * hum);
+    paint(programs.lights, left, foot, canvas.width - left, top);
     if (top - foot === roof) painted = shown;
   }
 
@@ -285,40 +285,42 @@ export async function startLights(section, photo, calm, near) {
     const { edges, planet: [x, y, radius, tilt], part } = FRAMES[drawn.includes('tall') ? 'tall' : 'wide'];
     const dots = devicePixelRatio || 1, box = photo.getBoundingClientRect(), outer = section.getBoundingClientRect();
     // Browsers put a picture on whole pixels of the screen. The canvas starts and ends a whole number of them from its corner,
-    // so both land on the same ones. Of the part that changes it covers what the section shows.
+    // so both land on the same ones. It covers the part that changes, as far as the section shows it.
     const [x0, y0, x1, y1] = [box.left, box.top, box.right, box.bottom].map(edge => Math.round(edge * dots));
-    const unit = [(x1 - x0) / (edges[2] - edges[0]), (y1 - y0) / (edges[3] - edges[1])];   // pixels to one width of the shop
-    const rim = [outer.left - box.left, outer.top - box.top, outer.right - box.left, outer.bottom - box.top];
-    const [left, top, right, foot] = part.map((edge, i) => {
-      const inside = (edge - edges[i % 2]) * unit[i % 2];
-      return i < 2 ? Math.floor(Math.max(inside, rim[i] * dots)) : Math.ceil(Math.min(inside, rim[i] * dots));
-    });
-    const wide = right - left, high = foot - top;
-    const full = Math.min(1, (outer.width > 900 ? 1.5 : 2) / dots, Math.sqrt(MOST / (wide * (foot + edges[1] * unit[1]))));
+    const across = (x1 - x0) / (edges[2] - edges[0]), down = (y1 - y0) / (edges[3] - edges[1]);   // pixels to one width of the shop
+    const left = Math.floor(Math.max((part[0] - edges[0]) * across, (outer.left - box.left) * dots));
+    const right = Math.ceil(Math.min((part[2] - edges[0]) * across, (outer.right - box.left) * dots));
+    const top = Math.floor((part[1] - edges[1]) * down);
+    const foot = Math.ceil(Math.min((part[3] - edges[1]) * down, (outer.bottom - box.top) * dots));
+    const full = Math.min(1, (outer.width > 900 ? 1.5 : 2) / dots, Math.sqrt(MOST / ((right - left) * (foot + edges[1] * down))));
     const scale = steady ? full : Math.max(Math.min(full, 1 / dots), full * .7);
-    canvas.width = Math.round(wide * scale);
-    canvas.height = Math.round(high * scale);
-    Object.assign(canvas.style, { left: `${box.left - outer.left + left / dots}px`, top: `${box.top - outer.top + top / dots}px`, width: `${wide / dots}px`, height: `${high / dots}px` });
-    const step = [wide / unit[0] / canvas.width, high / unit[1] / canvas.height], corner = [edges[0] + left / unit[0], edges[1] + foot / unit[1]];
-    roof = Math.round(corner[1] / step[1]);
-    glass = Math.round((corner[1] - .32) / step[1]);
-    side = Math.max(0, Math.round((-.56 - corner[0]) / step[0]));
-    deep = foot / dots;
-    dense = canvas.height / high * dots;
+    canvas.width = Math.round((right - left) * scale);
+    canvas.height = Math.round((foot - top) * scale);
+    Object.assign(canvas.style, {
+      left: `${box.left - outer.left + left / dots}px`, top: `${box.top - outer.top + top / dots}px`,
+      width: `${(right - left) / dots}px`, height: `${(foot - top) / dots}px`,
+    });
+    // The lower left corner of the canvas and the size of its pixels, in widths of the shop.
+    const place = [edges[0] + left / across, edges[1] + foot / down, (right - left) / across / canvas.width, (top - foot) / down / canvas.height];
+    const row = height => Math.round((height - place[1]) / place[3]);
+    roof = row(0);
+    glass = row(.32);
+    side = Math.max(0, Math.round((-.56 - place[0]) / place[2]));
+    rows = below => clamp(row(edges[1] + below * dots / down), 0, roof);
     // As fine as the picture itself where the screen has as many pixels, and as calm where it has fewer.
-    const small = Math.max(0, Math.log2(photo.naturalWidth / (edges[2] - edges[0]) * step[0]) - .6);
+    const small = Math.max(0, Math.log2(photo.naturalWidth / (edges[2] - edges[0]) * place[2]) - .6);
     gl.activeTexture(gl.TEXTURE0);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    for (const at of [sky, sketch, lamps]) {
+    for (const at of Object.values(programs)) {
       gl.useProgram(at.program);
-      gl.uniform4f(at.uPlace, ...corner, step[0], -step[1]);
+      gl.uniform4fv(at.uPlace, place);
       gl.uniform4fv(at.uEdges, edges);
       gl.uniform1f(at.uSmall, small);
       gl.uniform3f(at.uPlanet, x, y, radius);
       gl.uniform2f(at.uAlong, Math.cos(tilt), Math.sin(tilt));
     }
-    plot();
+    workOut();
     drawPlanet();
     drawLights();
     show();
@@ -348,7 +350,10 @@ export async function startLights(section, photo, calm, near) {
     before ||= now;
     // Real time, so the show takes as long on a slow phone as on a fast one.
     const passed = Math.min(now - before, .5);
-    if (passed >= (shown === goal ? SLOW : QUICK)) {
+    // However long a drawing holds up the page, the page gets as much time for itself afterwards.
+    if (fresh) held = Math.min(passed, .1);
+    fresh = false;
+    if (passed >= (shown === goal ? SLOW : Math.max(QUICK, 1.9 * held))) {
       before = now;
       clock += passed;
       life = Math.min(1, life + passed / 1.5);
@@ -356,7 +361,7 @@ export async function startLights(section, photo, calm, near) {
         shown += clamp(goal - shown, -PACE * passed, PACE * passed);
         // A device that cannot keep up gets fewer pixels, not a slower show.
         slow = passed > .055 ? slow + 1 : Math.max(0, slow - 1);
-        if (steady && slow > 24) { steady = false; fit(); }
+        if (steady && slow > 24) { steady = false; if (devicePixelRatio > 1) fit(); }
       }
       const sways = now - swayed > SLOW - .01;
       if (sways) {
@@ -364,8 +369,10 @@ export async function startLights(section, photo, calm, near) {
         even = !even;
         drawPlanet();
       }
+      // Rows well below the screen wait for the end of the show.
       if (painted !== shown) drawLights(0, shown === goal ? 0 : hidden);
       else if (sways && even && shown) drawLights(side, 0, glass);
+      fresh = shown !== goal;
     }
     if (shown !== goal) return;
     // Until the next picture the page has nothing to do.
@@ -409,8 +416,7 @@ export async function startLights(section, photo, calm, near) {
       far = Math.min(height, bottom) - Math.max(0, top) < height * .1;
       if (far) before = 0;
       if (!loop.visible || far) shown = goal;
-      // Rows well below the screen can wait.
-      hidden = clamp(Math.floor((top + deep - height * 1.15) * dense), 0, roof);
+      hidden = rows(height * 1.15 - top);
       show();
       loop.queue();
     },
