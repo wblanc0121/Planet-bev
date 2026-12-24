@@ -38,16 +38,21 @@ test('Find my pour suggests a drink and adds it to the request', async ({ page }
   const guide = page.getByRole('dialog');
   const open = () => page.getByRole('button', { name: 'Find my pour' }).click();
   await open();
-  const found = new Set();
+  const found = new Set(), pictures = {};
   for (const drink of ['Spirits', 'Craft beer', 'Wine']) {
     await guide.getByLabel('Drink').selectOption(drink);
     for (const index of [0, 1, 2]) {
       await guide.getByLabel('Flavor').selectOption({ index });
-      found.add(await guide.locator('.result h3').innerText());
+      const style = await guide.locator('.result h3').innerText();
+      found.add(style);
+      pictures[style] = await guide.locator('.pair-photo').evaluate(photo => getComputedStyle(photo).backgroundImage.match(/assets\/([\w-]+)/)[1]);
       expect((await guide.locator('.result p').innerText()).length).toBeGreaterThan(20);
     }
   }
   expect(found.size).toBe(9);
+  // A clear gin is no whiskey, a stout is not golden and a white wine is not red. A shop that sells drinks must not mix them up.
+  expect(pictures).toMatchObject({ 'London dry gin': 'gin', 'Oatmeal stout': 'stout', 'Sauvignon Blanc': 'white-wine' });
+  for (const name of new Set(Object.values(pictures))) expect((await page.request.get(`/assets/${name}.webp`)).ok(), name).toBe(true);
   for (const close of [
     () => page.keyboard.press('Escape'),
     () => guide.getByRole('button', { name: 'Close pairing guide' }).click(),

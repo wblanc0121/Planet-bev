@@ -443,6 +443,7 @@ h2 em { display: inline-block; color: #8a4125; }
 #pair::backdrop{background:#080503cc;backdrop-filter:blur(8px)}
 body:has(#pair[open]){overflow:hidden}
 .pair-photo{background:center/cover}
+.pair-photo.is-tall{background-position:50% 24%} /* phones show a strip: the foam and the wine, not the stem */
 .pair-body{padding:3rem 2rem 2rem;min-width:0}
 #dismiss{position:absolute;right:.8rem;top:.8rem;border:1px solid #ffffff55;border-radius:3px;background:#140e0ace;width:2.4rem;height:2.4rem;font-size:1.35rem}
 #pair h2{font:800 clamp(2.5rem,5vw,4rem)/1 var(--display)}

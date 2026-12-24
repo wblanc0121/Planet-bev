@@ -389,22 +389,23 @@ if (new URLSearchParams(location.search).has('drone')) {
   }
 }
 
-// Style suggestions only. Inventory and prices are confirmed by the shop.
+// Style suggestions only. Inventory and prices are confirmed by the shop. After the words comes the picture, and where it needs one a
+// colour of its own.
 const guide = {
   spirits: ['Spirits', '#ffc28c', 'hero-wide', [
-    ['London dry gin','Juniper and citrus cut through the richness of smoked salmon. Try it with tonic and a twist of lemon.'],
-    ['Aged rum','Look for banana and vanilla notes. Grilled pineapple brings out the caramel in the rum.'],
-    ['Bourbon','Toasted oak and brown sugar play well with smoky ribs. Try a splash of water to soften the finish.']
+    ['London dry gin','Juniper and citrus cut through the richness of smoked salmon. Try it with tonic and a twist of lemon.','gin','#b4dfe6'],
+    ['Aged rum','Look for banana and vanilla notes. Grilled pineapple brings out the caramel in the rum.','spirits'],
+    ['Bourbon','Toasted oak and brown sugar play well with smoky ribs. Try a splash of water to soften the finish.','spirits']
   ]],
   beer: ['Craft beer','#ffdc75','beer-world',[
-    ['German pilsner','A snappy hop finish and lively bubbles refresh your palate between bites of fried perch.'],
-    ['Hazy IPA','Mango and peach aromas echo the sweetness of barbecue chicken. Look for a softer, low-bitterness IPA.'],
-    ['Oatmeal stout','A silky texture and roasted malt make a good match for a warm brownie or a slice of chocolate cake.']
+    ['German pilsner','A snappy hop finish and lively bubbles refresh your palate between bites of fried perch.','craft-beer'],
+    ['Hazy IPA','Mango and peach aromas echo the sweetness of barbecue chicken. Look for a softer, low-bitterness IPA.','craft-beer'],
+    ['Oatmeal stout','A silky texture and roasted malt make a good match for a warm brownie or a slice of chocolate cake.','stout','#ecbf94']
   ]],
   wine: ['Wine','#ff9cae','wine-world',[
-    ['Sauvignon Blanc','Lime and fresh herb notes brighten a goat cheese salad. Serve chilled alongside a lemon vinaigrette.'],
-    ['Gamay','Look for a juicy, cherry-forward Beaujolais. Serve slightly cool with a Detroit-style pepperoni pizza.'],
-    ['Malbec','Dark plum and firm tannins balance the richness of grilled steak. Add chimichurri for a fresh herbal contrast.']
+    ['Sauvignon Blanc','Lime and fresh herb notes brighten a goat cheese salad. Serve chilled alongside a lemon vinaigrette.','white-wine','#dfe496'],
+    ['Gamay','Look for a juicy, cherry-forward Beaujolais. Serve slightly cool with a Detroit-style pepperoni pizza.','wine'],
+    ['Malbec','Dark plum and firm tannins balance the richness of grilled steak. Add chimichurri for a fresh herbal contrast.','wine']
   ]]
 };
 const pair = document.querySelector('#pair');
@@ -415,11 +416,13 @@ const finder = hero.querySelector('.finder');
 const journey = hero.parentElement;
 function recommend(){
   const [name,color,,styles] = guide[drink.value];
-  const [style,notes] = styles[flavor.selectedIndex];
+  const [style,notes,photo,tone = color] = styles[flavor.selectedIndex];
   pair.querySelector('.result h3').textContent = style;
   pair.querySelector('.result p').textContent = notes;
-  pair.style.setProperty('--accent',color);
-  pair.querySelector('.pair-photo').style.backgroundImage = 'url("./assets/'+(drink.value==='beer'?'craft-beer':drink.value)+'.webp")';
+  pair.style.setProperty('--accent',tone);
+  const glass = pair.querySelector('.pair-photo');
+  glass.style.backgroundImage = `url("./assets/${photo}.webp")`;
+  glass.classList.toggle('is-tall',!['gin','spirits'].includes(photo));
   request.dataset.category = drink.value;
   request.dataset.product = style;
 }
