@@ -109,6 +109,7 @@ uniform vec4 uLean[2];                // liquid forward and sideways, rocking, l
 uniform vec4 uLight;                  // coolers on, second drink, mist, life
 uniform float uLit;                   // for how many seconds the first drink has stood in the lit ring
 uniform vec4 uNative[2];              // size of the drink in both frames, detail of the plate under frames and floor
+uniform vec4 uReach[2], uShape[2];    // outside of these edges nothing of a drink can be seen: with its mirror image, and alone
 uniform vec2 uEye, uPlate;            // step of the eye, detail of the plates
 uniform float uCall;                  // how near the light on the rails is
 uniform bool uFilm;                   // something is wet
@@ -116,6 +117,7 @@ uniform float uTime, uSide, uWet[48]; // the bend of the way out, how wet the la
 const vec2 FOOT = vec2(${float(BAR.x0 / BAR.hc)}, 1.);
 out vec4 color;
 
+bool beyond(vec2 p, vec4 edges) { return p.x < edges.x || p.y < edges.y || p.x > edges.z || p.y > edges.w; }
 bool within(vec2 p, vec4 box, out vec2 at) {
   at = (p - box.xy) / (box.zw - box.xy);
   return at == clamp(at, 0., 1.);
@@ -176,7 +178,7 @@ vec2 turned(vec2 w, float size, float now) {
 vec3 drink(int n, sampler2D body, sampler2D under, sampler2D run, vec2 q, vec2 p, vec2 dice, vec2 look, vec3 here, out float solid) {
   vec4 share = uShare[n], soft = uSoft[n];
   solid = 0.;
-  if (share.w <= 0.) return here;
+  if (share.w <= 0. || beyond(q, uReach[n])) return here;
   vec2 on, w = lean((q - .5 * (uFrom[n].xy + uTo[n].xy)) * 2. / (uFrom[n].z + uTo[n].z), uLean[n]);
   // First what it does to the bar.
   vec3 far = here, rest = here;
@@ -197,6 +199,7 @@ vec3 drink(int n, sampler2D body, sampler2D under, sampler2D run, vec2 q, vec2 p
     rest = mix(here, rest, share.z);
   }
   vec3 c = mix(here, mix(far, rest, share.y), share.w);
+  if (beyond(q, uShape[n])) return c;
   // Then the drink itself, several times while the shutter is open.
   bool still = uFrom[n] == uTo[n] && soft.w <= 0.;
   int looks = still ? 1 : 8;
@@ -539,7 +542,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
 
   function render() {
     const part = owed / STEP, { view } = BAR.plates[shape], dense = slot => broad[slot] / (view[2] - view[0]);
-    const each = { uFrom: [], uTo: [], uFar: [], uNear: [], uShare: [], uSoft: [], uLean: [], uNative: [] };
+    const each = { uFrom: [], uTo: [], uFar: [], uNear: [], uShare: [], uSoft: [], uLean: [], uNative: [], uReach: [], uShape: [] };
     drinks.forEach((drink, index) => {
       const { run, atlas, frames, body, floor } = BAR[drink.name], { fine } = drink, last = frames.length - 1, end = frames[last][0];
       const u = drink.was + (drink.place - drink.was) * part, to = spot(u), from = spot(u - drink.speed / 60), near = to[2];
@@ -549,6 +552,11 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
       // A blurred picture needs less detail.
       const lens = near < 1 ? .0085 * (1 - near) : .025 * (near - 1), blur = Math.max(1, Math.hypot(to[0] - from[0], to[1] - from[1]) * unit / 8, lens * unit * 1.5);
       const detail = density => Math.log2(density / near / unit * blur), rest = [body, floor].map((box, i) => broad[(index ? 7 : 3) + i] / (box[2] - box[0]));
+      // With room for the lens, for a drink that leans and for a can that turns.
+      const edges = (side, up, down) => [[-side, 0], [-up, 1], [side, 0], [down, 1]].map(([way, axis], i) =>
+        (i < 2 ? Math.min : Math.max)(from[axis] + way * from[2], to[axis] + way * to[2]) + (i < 2 ? -1 : 1) * (lens + .01));
+      each.uReach.push(...edges(1, 1.25, 1.25));
+      each.uShape.push(...edges(.55, 1.25, .25));
       each.uFrom.push(...from);
       each.uTo.push(...to);
       each.uFar.push(...inAtlas(a));

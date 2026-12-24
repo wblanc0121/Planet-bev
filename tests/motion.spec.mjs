@@ -242,6 +242,50 @@ test('the pour is animated', async ({ page }) => {
   expect(await moves(page)).toBe(true);
 });
 
+// The owner found an earlier version laggy on his computer. Scenes were drawn again and again where nothing moved or where
+// nobody could see them. So each has a limit for a second in which nobody scrolls, and out of sight none draws at all.
+const limits = {
+  '.hero-liquid': 34, '.cooler canvas': 34, '#order-canvas': 34, '.lakes-board canvas': 23, '.arrival-shop canvas': 14,
+};
+test('at rest every scene draws little, and not where nobody sees it', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.drawings = new Map();
+    for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
+      const draw = prototype[name];
+      prototype[name] = function (...all) {
+        if (!drawings.has(this.canvas)) drawings.set(this.canvas, new Set());
+        drawings.get(this.canvas).add(performance.now());
+        draw.apply(this, all);
+      };
+    }
+  });
+  await openPaused(page, 1000, 640);
+  await playUntil(page, '.hero-visual', 'has-swirl');
+  const seen = {};
+  for (const [place, section, share, scene, ready] of [
+    ['whiskey', '#top', 0], ['the change to beer', '#top', .335], ['wine', '#top', .95],
+    ['the bar', '#shelves', .1, '.cooler', 'has-bar'], ['the order form', '#custom-order', .5, '[data-stage]', 'has-scene'],
+    ['the map', '#visit', 0, '.lakes-board', 'is-live'], ['the shop at night', '.arrival', 1, '.arrival', 'has-lights'],
+  ]) {
+    await playSection(page, section, share);
+    if (scene) await playUntil(page, scene, ready);
+    for (let step = 0; step < 20; step++) await page.clock.fastForward(200);   // lights, lamps and drinks come to rest
+    await page.evaluate(() => drawings.clear());
+    await page.clock.runFor(1000);
+    const counted = await page.evaluate(names => names.map(name => {
+      const canvas = document.querySelector(name), box = canvas?.getBoundingClientRect();
+      const rows = box ? Math.max(0, Math.min(innerHeight, box.bottom) - Math.max(0, box.top)) / innerHeight : 0;
+      return [name, drawings.get(canvas)?.size ?? 0, rows];
+    }), Object.keys(limits));
+    for (const [name, times, rows] of counted) {
+      if (rows === 0) expect(times, `${place}: ${name} is out of sight`).toBeLessThan(3);   // one that gets ready there draws once
+      else expect(times, `${place}: drawings of ${name} in a second`).toBeLessThanOrEqual(limits[name]);
+      if (times) seen[name] = Math.max(times, seen[name] ?? 0);
+    }
+  }
+  expect(Object.keys(seen).sort(), 'every scene has drawn something').toEqual(Object.keys(limits).sort());
+});
+
 test('the planet follows the mouse', async ({ page }) => {
   await page.goto('/');
   const shift = () => page.locator('.hero').evaluate(hero => parseFloat(hero.style.getPropertyValue('--hero-x')) || 0);
