@@ -20,7 +20,7 @@ index 8adafec..ed3afbe 100644
 +</fontconfig>
 +END
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 8f71b0a..1e3563c 100644
+index 8f71b0a..82a6795 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
 @@ -122,7 +122,12 @@ test.describe('opened at one of its parts, with motion on', () => {
@@ -37,7 +37,7 @@ index 8f71b0a..1e3563c 100644
        await standsStill(page);
        const chosen = await page.evaluate(() => scrollY);
        expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
-@@ -346,6 +351,143 @@ test('a half-written request waits for the customer, a finished one does not com
+@@ -346,6 +351,187 @@ test('a half-written request waits for the customer, a finished one does not com
    expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
  });
  
@@ -92,8 +92,9 @@ index 8f71b0a..1e3563c 100644
 +  }
 +});
 +
-+// Chrome fills in its older answers only when all pictures are here, and they are corrected then. Somebody may be in the form already.
-+test('whoever is in the second item when the page has loaded stays there', async ({ page }) => {
++// Chrome fills in its older answers after the script, while the pictures still load. On a slow phone they stood there for eight seconds,
++// and whoever left in that time kept them. And whoever is in the form already when they are corrected stays there.
++test('while the pictures still load after Back, the newer request is there already, and the keyboard stays', async ({ page }) => {
 +  let arrive;
 +  const late = new Promise(done => { arrive = done; });
 +  const second = form(page).locator('[name=item]').nth(1);
@@ -108,12 +109,33 @@ index 8f71b0a..1e3563c 100644
 +  await page.goBack({ waitUntil: 'commit' });
 +  await expect(second).toHaveValue('Riesling');
 +  await second.focus();
++  await page.waitForTimeout(700);
++  expect(await item(page).inputValue(), 'long before the pictures').toBe('Rye');
 +  arrive();
 +  await page.waitForLoadState('load');
 +  await page.waitForTimeout(500);
 +  await expect(second).toBeFocused();
 +  await expect(second).toHaveValue('Riesling');
 +  await expect(item(page)).toHaveValue('Rye');
++});
++
++test('a blank item is refused when it comes back, too, and a name that comes later is not', async ({ page }) => {
++  await page.goto('/#pickup-request');
++  await item(page).fill('   ');
++  await form(page).locator('[name=notes]').fill('For Friday');
++  await page.goto('/privacy/');
++  await page.goto('/');
++  await button(page, 'Email request').click();
++  await expect(form(page).locator('[data-order-summary]'), 'nothing to send').toBeHidden();
++  expect(await item(page).evaluate(field => field.validationMessage)).toBe('Enter the name of an item.');
++  // Meanwhile written on another page of this tab.
++  await page.evaluate(() => {
++    sessionStorage.setItem('planet-order', JSON.stringify([['pickup', 'any'], ['category', ''], ['item', 'Rye'], ['quantity', '1'], ['notes', '']]));
++    dispatchEvent(new StorageEvent('storage', { key: 'planet-order' }));
++  });
++  await button(page, 'Email request').click();
++  expect(await opened(page)).toContain('Rye');
++  expect(await page.evaluate(() => sessionStorage.length), 'sent, so nothing waits any more').toBe(0);
 +});
 +
 +// Android closes the whole browser in the background when the phone needs room, and what waits in the tab is lost. The browser then
@@ -130,6 +152,23 @@ index 8f71b0a..1e3563c 100644
 +  await page.waitForTimeout(500);
 +  await expect(form(page).locator('[name=item]')).toHaveValue('Bourbon');
 +  await expect(form(page).locator('[name=notes]')).toHaveValue('For Friday');
++});
++
++// But where Chrome says why it did not keep a page, it was open all the time. Then nothing waits because the request was sent.
++test('a page that Chrome loads anew does not bring back what was sent from another one', async ({ page, browserName }) => {
++  test.skip(browserName !== 'chromium', 'only Chrome says so');
++  await page.addInitScript(() => Object.defineProperty(PerformanceNavigationTiming.prototype, 'notRestoredReasons', { get: () => ({ reasons: [{ reason: 'masked' }] }) }));
++  await page.goto('/#pickup-request');
++  await item(page).fill('Bourbon');
++  await form(page).locator('[name=notes]').fill('For Friday');
++  await form(page).locator('[name=pickup]').selectOption('hiller');
++  await page.goto('/privacy/');
++  await page.evaluate(() => sessionStorage.clear());   // as when it was sent from another page of this tab
++  await page.goBack();
++  await page.waitForTimeout(700);
++  await expect(item(page)).toHaveValue('');
++  await expect(form(page).locator('[name=notes]')).toHaveValue('');
++  await expect(form(page).locator('[name=pickup]'), 'the store is no request').toHaveValue('hiller');
 +});
 +
 +// A long list does not fit into the link to the mail app, and Messenger takes no text at all. Then the customer copies it from this
@@ -167,6 +206,11 @@ index 8f71b0a..1e3563c 100644
 +  await expect(status(page)).toContainText('Copy the request below');
 +  await dropped();
 +  await expect(item(page), 'Messenger without a copy').toHaveValue('Zebra rye');
++  await button(page, 'Use Messenger').click();
++  await page.waitForTimeout(200);
++  await form(page).locator('[data-order-preview]').evaluate(text => { text.select(); text.dispatchEvent(new ClipboardEvent('copy', { bubbles: true })); });
++  await dropped();
++  await expect(item(page), 'copied by hand').toHaveValue('');
 +});
 +
 +test('a store that somebody took back stays taken back when the page is loaded again', async ({ page }) => {
@@ -257,7 +301,7 @@ index 68c0843..79d4a59 100644
        if (path) {
          const [a, b, c, d] = when, there = from ? 1 - between(fade, c, d) : between(fade, a, b);
 diff --git a/dist/site.js b/dist/site.js
-index b0fb16a..4818542 100644
+index b0fb16a..14c94ef 100644
 --- a/dist/site.js
 +++ b/dist/site.js
 @@ -20,6 +20,7 @@ const orderEmail = orderForm.querySelector('[data-order-email]');
@@ -268,7 +312,7 @@ index b0fb16a..4818542 100644
  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
  const mobileMenu = matchMedia('(max-width: 650px)');
-@@ -134,8 +135,16 @@ function validateItem(event) {
+@@ -134,8 +135,17 @@ function validateItem(event) {
    input.setCustomValidity(input.value && !input.value.trim() ? 'Enter the name of an item.' : '');
  }
  
@@ -277,6 +321,7 @@ index b0fb16a..4818542 100644
 +function handOver(done) {
 +  handedOver = done;
 +  orderForm.autocomplete = done ? 'off' : 'on';
++  if (done) keepRequest();
 +}
 +
  function invalidateOrder() {
@@ -285,7 +330,7 @@ index b0fb16a..4818542 100644
    orderSummary.hidden = true;
  }
  
-@@ -195,6 +204,7 @@ async function handoffOrder(event) {
+@@ -195,6 +205,7 @@ async function handoffOrder(event) {
    orderEmail.hidden = !email;
    orderChat.hidden = email;
    orderSummary.hidden = false;
@@ -293,7 +338,7 @@ index b0fb16a..4818542 100644
    if (email) {
      const subject = encodeURIComponent('Custom pickup request | Planet Beverage');
      const body = encodeURIComponent(message.replaceAll('\n', '\r\n'));
-@@ -203,6 +213,7 @@ async function handoffOrder(event) {
+@@ -203,6 +214,7 @@ async function handoffOrder(event) {
      // Long mailto URLs get truncated by some mail apps. Keep the complete request available to copy.
      const longOrder = fullLink.length > 1950;
      orderEmail.href = longOrder ? subjectLink : fullLink;
@@ -301,7 +346,7 @@ index b0fb16a..4818542 100644
      orderStatus.textContent = longOrder
        ? `Copy your complete list below and paste it into an email to ${emailAddress}.`
        : `Send the draft from your mail app. You can also copy this request and email it to ${emailAddress}.`;
-@@ -212,6 +223,7 @@ async function handoffOrder(event) {
+@@ -212,6 +224,7 @@ async function handoffOrder(event) {
    }
    const copied = await copyRequest();
    if (revision !== orderRevision) return;
@@ -309,7 +354,7 @@ index b0fb16a..4818542 100644
    orderStatus.textContent = copied
      ? 'Request copied. Paste it into Messenger and send it to the shop.'
      : 'Copy the request below, then paste it into Messenger and send it to the shop.';
-@@ -266,39 +278,75 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
+@@ -266,39 +279,87 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
    const revision = orderRevision;
    const copied = await copyRequest();
    if (revision !== orderRevision) return;
@@ -317,6 +362,10 @@ index b0fb16a..4818542 100644
    orderStatus.textContent = copied ? 'Request copied.' : 'Select and copy your request below.';
    if (!copied) selectRequestText();
  });
++// Or by hand, all of it.
++orderPreview.addEventListener('copy', () => {
++  if (orderPreview.selectionEnd - orderPreview.selectionStart === orderPreview.value.length) handOver(true);
++});
  // The store pages lead away from here and back, and a phone may drop the page while somebody looks something up. A request
  // that is written but not handed over yet waits in this tab and nowhere else, as the privacy page says.
 +let kept = null;   // what this page has left there or found there
@@ -349,6 +398,7 @@ index b0fb16a..4818542 100644
 +    for (const field of orderForm.querySelectorAll('[name]:not(button)')) {
 +      const value = answers[field.name]?.shift() ?? field.defaultValue ?? field.value;   // a list without an answer keeps its choice
 +      if (field.value !== value) field.value = value;
++      if (field.name === 'item') validateItem({ target: field });
 +      if (field.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
 +    }
 +    selectCategory(orderCategory.value);
@@ -369,14 +419,16 @@ index b0fb16a..4818542 100644
 -  selectCategory(orderCategory.value);
 -} catch {}
 +// If nothing waits, the form stays as it is. A phone that closes the whole browser in the background forgets what waits in its tabs, and
-+// what the browser fills in by itself is then all that is left.
++// what the browser fills in by itself is then all that is left. Only if Chrome says why it did not keep this page, it was open all the
++// time. Then the request was handed over or given up, and what it fills in is old.
 +try { kept = sessionStorage.getItem('planet-order'); } catch {}
 +if (kept) bringRequest();
  // A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
  // That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
  const wanted = new URLSearchParams(location.search).get('pickup');
- const arrival = performance.getEntriesByType?.('navigation')[0]?.type;
+-const arrival = performance.getEntriesByType?.('navigation')[0]?.type;
 -const cameBack = arrival === 'back_forward' || arrival === 'reload' && pickup.selectedIndex;
++const { type: arrival, notRestoredReasons: stayedOpen } = performance.getEntriesByType?.('navigation')[0] || {};
 +const cameBack = arrival === 'back_forward' || arrival === 'reload' && (kept || pickup.selectedIndex);
  if (untouched && !cameBack && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
 +// After Back a browser may show the page just as it was left. The request has gone on without it since then: it is newer by now, or it was
@@ -389,13 +441,19 @@ index b0fb16a..4818542 100644
 +  bringRequest();
 +}
 +addEventListener('storage', renewRequest);
-+// Or it loads the page anew, and Chrome fills in its own older answers only now. What somebody has typed in the meantime stays.
-+const filled = orderRevision;
++// Or it loads the page anew, and Chrome fills in its own older answers: soon after this script, or at the latest when all pictures are
++// here. What somebody has typed in the meantime stays.
++let filled = orderRevision;
++function correctRequest() {
++  if (!kept && !stayedOpen || arrival !== 'back_forward' || orderRevision !== filled || JSON.stringify([...new FormData(orderForm)]) === kept) return;
++  bringRequest();
++  filled = orderRevision;
++}
++document.addEventListener('DOMContentLoaded', () => setTimeout(() => setTimeout(correctRequest)));
 +addEventListener('pageshow', event => {
-+  if (event.persisted) {
-+    handOver(handedOver);
-+    renewRequest();
-+  } else if (kept && arrival === 'back_forward' && orderRevision === filled && JSON.stringify([...new FormData(orderForm)]) !== kept) bringRequest();
++  if (!event.persisted) return correctRequest();
++  handOver(handedOver);
++  renewRequest();
 +});
  // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
  orderForm.hidden = false;
@@ -429,7 +487,7 @@ index 2baa850..18ce29a 100644
  }
  
 diff --git a/dist/voyage.js b/dist/voyage.js
-index ba03df9..900d1b2 100644
+index ba03df9..282bcf5 100644
 --- a/dist/voyage.js
 +++ b/dist/voyage.js
 @@ -53,12 +53,21 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
@@ -457,7 +515,7 @@ index ba03df9..900d1b2 100644
  export const addScene = scene => { scenes.add(scene); };
  
  // Each calm moment belongs to one step of one scene, with a frame in between.
-@@ -67,38 +76,44 @@ export async function calm(hurry = () => false, still = 350) {
+@@ -67,38 +76,47 @@ export async function calm(hurry = () => false, still = 350) {
    const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
    const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || busy() || changing();
    waiting++;
@@ -472,17 +530,21 @@ index ba03df9..900d1b2 100644
  }
  
 -// A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.
+-let goal = null, until = 0, left = Infinity;   // where to, how long at most, and how far it still is
 +// A link glides past other parts of the page on the way to its goal. It has landed once nothing moves any more, for a while and for some
-+// frames: a slow computer needs longer than that while for a single one. It stays the goal until the visitor moves on.
- let goal = null, until = 0, left = Infinity;   // where to, how long at most, and how far it still is
++// frames: a slow computer needs longer than that while for a single one, and more than a second to begin. It stays the goal until the
++// visitor moves on.
++let goal = null, until = 0, left = Infinity;   // where to, how long without a movement, and how far it still is
 +let lands = 0, step = -3;                      // how far below the upper edge of the window it comes to rest, and the frame of its last step
 +const glides = () => performance.now() < until || frames < step + 3;
  addEventListener('click', event => {
    const link = event.target.closest?.('a[href^="#"]');
 -  if (link) [goal, until, left] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity];
 +  if (!link) return;
-+  [goal, until, left, step] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity, frames];
-+  if (goal) lands = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + parseFloat(getComputedStyle(goal).scrollMarginTop);
++  goal = document.getElementById(link.hash.slice(1));
++  if (!goal) return;
++  [until, left, step] = [performance.now() + 3000, Infinity, frames];
++  lands = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + parseFloat(getComputedStyle(goal).scrollMarginTop);
 +  countOn();
  }, { passive: true, capture: true });
  addEventListener('scroll', () => {
@@ -494,7 +556,7 @@ index ba03df9..900d1b2 100644
 -  left = far;
 +  // Later, or away from it, only the visitor moves the page, by the scroll bar for example.
 +  if (!glides() || far > left) goal = null;
-+  else [until, left, step] = [Math.max(until, performance.now() + 300), far, frames];
++  else [until, left, step] = [performance.now() + 300, far, frames];
  }, { passive: true });
 -for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
 +for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, ({ type, target }) => {
@@ -544,7 +606,7 @@ index 54124c9..6f33c2f 100644
    for (const [who, address, reducedMotion, files, change] of [
      ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..7203847 100644
+index 6f4d63f..7d9994b 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
 @@ -48,6 +48,9 @@ const still = async page => {
@@ -565,12 +627,12 @@ index 6f4d63f..7203847 100644
  test('no scene prepares itself while words are on their way', async ({ page }) => {
    await page.goto('/');
 -  const waited = await page.evaluate(async () => {
-+  const waited = place => page.evaluate(async place => {
++  const waited = (place, seconds) => page.evaluate(async ([place, seconds]) => {
      const { calm } = await import('./voyage.js');
      const word = document.body.appendChild(document.createElement('i'));
 -    word.style.cssText = 'position: fixed; opacity: 0; transition: opacity 1.5s';
 +    word.textContent = 'In orbit.';
-+    word.style.cssText = `position: fixed; left: 0; ${place}; opacity: 0; transition: opacity 1.5s`;
++    word.style.cssText = `position: fixed; left: 0; ${place}; opacity: 0; transition: opacity ${seconds}s`;
      word.offsetWidth;   // the browser has to see it at 0 first
      word.style.opacity = 1;
      const from = performance.now();
@@ -581,19 +643,20 @@ index 6f4d63f..7203847 100644
 +    const time = performance.now() - from;
 +    word.remove();
 +    return time;
-+  }, place);
-+  expect(await waited('top: 40%'), 'in sight').toBeGreaterThan(1400);
-+  expect(await waited('bottom: 101%'), 'above the window').toBeLessThan(1000);
++  }, [place, seconds]);
++  expect(await waited('top: 40%', 1.5), 'in sight').toBeGreaterThan(1400);
++  expect(await waited('bottom: 101%', 9), 'above the window').toBeLessThan(7000);
  });
  
  // The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
-@@ -192,6 +200,80 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -192,6 +200,83 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
 +// Unpacking a picture for the graphics chip holds up the page. In a glide everybody sees that, and while somebody types the letters come
 +// late. What the page passes, and what lies below the end of the glide, has time.
 +test('nothing is unpacked out of sight while the page glides to the order form, nor while somebody types there', async ({ page }) => {
++  test.slow();   // two scenes get ready first
 +  await page.goto('/');
 +  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
 +  await page.evaluate(() => {
@@ -635,6 +698,7 @@ index 6f4d63f..7203847 100644
 +// A very slow computer needs longer for one picture than the pause after which the page counts as landed. It took the middle of the
 +// glide for its end, and the bar, which was in sight just then, unpacked its pictures on the way.
 +test('a glide ends where the link leads, also on a very slow computer', async ({ page }) => {
++  test.slow();
 +  await page.goto('/');
 +  await page.evaluate(async () => {
 +    const { calm, glidesTo } = await import('./voyage.js'), seen = [];
@@ -653,6 +717,7 @@ index 6f4d63f..7203847 100644
 +// The map lies just below the order form. On these windows its wooden edge is already in sight there. It gets ready after the glide, and
 +// has to begin with empty lakes, or nobody would see the whiskey run into them.
 +for (const [width, height] of [[1440, 900], [412, 839]]) test(`the lakes still fill for whoever comes by Start a custom order, ${width} pixels wide`, async ({ page }) => {
++  test.slow();   // three scenes get ready one after the other
 +  await page.setViewportSize({ width, height });
 +  await page.goto('/');
 +  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
@@ -668,7 +733,7 @@ index 6f4d63f..7203847 100644
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +383,7 @@ const limits = {
+@@ -301,7 +386,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
@@ -677,7 +742,7 @@ index 6f4d63f..7203847 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
-@@ -384,7 +466,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+@@ -384,7 +469,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
    for (const [index, share] of [.1, .9].entries()) {
      await playSection(page, '#shelves', share);
      await expect(picks.nth(index)).toBeVisible();
