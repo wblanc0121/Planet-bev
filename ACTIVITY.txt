@@ -1009,3 +1009,663 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/57c0961ef85433a12d8231938eb59ea785877617
     A .github/iphone-trial/bar.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-24T00:43:47Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51475675123
+  57c0961ef85433a12d8231938eb59ea785877617 -> b6ca83db2ab5738a69cd291393f436d4a9abf55a
+  2026-12-21T23:52:27-05:00 | Claude | Rough preview: the camera flies with the whiskey from the bottle into the glass
+  https://github.com/wblanc0121/Planet-bev/commit/74fbb99daada60c2bab0181840d18453202f2e77
+    A dist/ride-glass.js
+    A dist/ride-liquor.js
+    A dist/ride-world.js
+    A dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-21T23:52:27-05:00 | Claude | Merge remote-tracking branch 'origin/main' into claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/07421d9316c74d8f405bd05c2662d5b50da0ae63
+    M AI-CHECKINS.txt
+    M Chatlog.txt
+    M PROJECT-MEMORY.md
+    M TASKS.md
+    M dist/order-motion.css
+    M dist/styles.css
+    A tests/tap.spec.mjs
+    M update.txt
+  2026-12-21T23:55:10-05:00 | Claude | Ride: whiskey stays with you on phones, clear ice, glassy drops, light in the stream
+  https://github.com/wblanc0121/Planet-bev/commit/d26247c6ac7b705c0d1a910bcc3e0b29c7652040
+    M dist/ride-glass.js
+    M dist/ride-liquor.js
+    M dist/ride.js
+  2026-12-22T00:05:39-05:00 | Claude | Ride: launch along the bottle's neck and over the lip, wilder splash, picks its size before it is seen
+  https://github.com/wblanc0121/Planet-bev/commit/46b59e5f644e46d323f36a193dda0f49d39b5f88
+    M dist/ride-glass.js
+    M dist/ride-liquor.js
+    M dist/ride.js
+    M tests/tap.spec.mjs
+  2026-12-22T00:16:42-05:00 | Claude | Headlines no longer flash on top of each other while the page loads
+  https://github.com/wblanc0121/Planet-bev/commit/dfc83aa4763b161dcb5e77c9f9b81eb1d41e16e9
+    M dist/site.js
+    M tests/motion.spec.mjs
+  2026-12-22T00:17:53-05:00 | Claude | Ride: the amber opens around the glass in the order picture, starts without stalling, survives lost graphics
+  https://github.com/wblanc0121/Planet-bev/commit/b46abb9fc89c814fb1564a17625c396d96b2a80f
+    M dist/ride-glass.js
+    M dist/ride-liquor.js
+    M dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+  2026-12-22T00:17:54-05:00 | Claude | Merge remote-tracking branch 'origin/claude/headline-load' into claude/planet-dive
+  https://github.com/wblanc0121/Planet-bev/commit/a368734553f52cf0e8b2ff1180e3856f47a8c387
+    M Chatlog.txt
+    M TASKS.md
+    M dist/site.js
+    M tests/motion.spec.mjs
+    M update.txt
+  2026-12-22T00:35:49-05:00 | Claude | Ride: drops tumble past all the way down, cut glass mirrored under the surface, opening longer and exactly on the glass
+  https://github.com/wblanc0121/Planet-bev/commit/6568a2409a749fef18ed66eb36ac188b99e1392a
+    M PROJECT-MEMORY.md
+    M dist/ride-glass.js
+    M dist/ride-liquor.js
+    M dist/ride.js
+    M dist/site.js
+    M tests/compare.mjs
+    M tests/tap.spec.mjs
+  2026-12-22T00:39:31-05:00 | Claude | Ride: safer shader for phones, same picture
+  https://github.com/wblanc0121/Planet-bev/commit/b8493fddfd1fff0dbe13bf9c8b5ec4368e9939ea
+    M dist/ride-liquor.js
+  2026-12-22T00:44:20-05:00 | Claude | Check the ride: flies both ways, opens on the glass, never covers a link that shows, leaves itself out when it must
+  https://github.com/wblanc0121/Planet-bev/commit/f47d5094833ee8427d8a73efd91ef7d732895fbf
+    A tests/clock.mjs
+    M tests/motion.spec.mjs
+    A tests/ride.spec.mjs
+    M tests/shop.mjs
+  2026-12-22T01:13:39-05:00 | Claude | Ride: links wait for the real end of the scroll, older browsers get today's page, steadier checks
+  https://github.com/wblanc0121/Planet-bev/commit/3a21a82ae7c5f1d4e901e51bdf58a87642a422b1
+    M dist/site.js
+    M tests/ride.spec.mjs
+  2026-12-22T01:30:31-05:00 | Claude | Ride: goes dark the moment a link is tapped
+  https://github.com/wblanc0121/Planet-bev/commit/bf7a31181af847c829d1781e05997d4914d6c89a
+    M dist/site.js
+    M tests/ride.spec.mjs
+  2026-12-22T01:39:19-05:00 | Claude | Check the opening on the glass without the old pour scene in the way
+  https://github.com/wblanc0121/Planet-bev/commit/17c0f1cdf78c536611b8fc3605c67f697441daa3
+    M tests/ride.spec.mjs
+  2026-12-22T06:58:00Z | Claude | [skip ci] Save work in progress: cooler, order section, store map, ending and logo
+  https://github.com/wblanc0121/Planet-bev/commit/0570bab8d58ffa5de062dcfee9b8576a27aba381
+    M Chatlog.txt
+    A dist/assets/apple-touch-icon.png
+    A dist/assets/cooler-drops.webp
+    A dist/assets/cooler-fog.webp
+    A dist/assets/cooler-hole-1.webp
+    A dist/assets/cooler-hole-2.webp
+    A dist/assets/cooler-ice.webp
+    A dist/assets/cooler-water-1.webp
+    A dist/assets/cooler-water-2.webp
+    A dist/assets/finale-grain.webp
+    A dist/assets/finale-lights.webp
+    A dist/assets/finale-tall.webp
+    A dist/assets/finale-wide.webp
+    A dist/assets/icon-192.png
+    A dist/assets/icon.svg
+    A dist/assets/lakes-lights.webp
+    A dist/assets/lakes-tall-data.webp
+    A dist/assets/lakes-tall-dry.webp
+    A dist/assets/lakes-tall.webp
+    A dist/assets/lakes-wide-data.webp
+    A dist/assets/lakes-wide-dry.webp
+    A dist/assets/lakes-wide.webp
+    A dist/assets/planet-logo.svg
+    A dist/assets/share.jpg
+    A dist/assets/voyage-paper.webp
+    A dist/cooler-glass.js
+    A dist/cooler.css
+    A dist/cooler.js
+    A dist/finale-lights.js
+    A dist/finale.css
+    A dist/finale.js
+    M dist/index.html
+    A dist/lakes-water.js
+    A dist/lakes.css
+    A dist/lakes.js
+    M dist/orbit.js
+    M dist/story.js
+    A dist/voyage.css
+    A dist/voyage.js
+  2026-12-22T01:59:25-05:00 | Claude | Check the Tab key for what counts: the phone link is there and answers
+  https://github.com/wblanc0121/Planet-bev/commit/0b87b6c3b7e4004d079731455dc107f561c074b3
+    M tests/ride.spec.mjs
+  2026-12-22T03:11:18-05:00 | Claude | Ride: a jump is over when the page stands still, counted in frames, also for the Tab key
+  https://github.com/wblanc0121/Planet-bev/commit/e59b6b4dafe72397ee3d44ba1756c294bd1d5bc7
+    M dist/site.js
+    M tests/ride.spec.mjs
+  2026-12-22T17:05:53Z | Claude | Put the night ending and the new logo into the page, first full preview
+  https://github.com/wblanc0121/Planet-bev/commit/cbe2e32ec497ea9b45b0d03efa15112adccf90ab
+    M AI-CHECKINS.txt
+    M Chatlog.txt
+    M README.md
+    M dist/cooler.css
+    M dist/index.html
+    M dist/voyage.css
+    M update.txt
+  2026-12-22T21:27:00Z | Claude | Sliding bar for the cooler picks, safety copy before the reviews are through [skip ci]
+  https://github.com/wblanc0121/Planet-bev/commit/02d6cb22d7666fa1bb03979fceba69717c8540eb
+    M Chatlog.txt
+    M README.md
+    A dist/assets/cooler-bar-tall.webp
+    A dist/assets/cooler-bar-wide.webp
+    A dist/assets/cooler-can-floor.webp
+    A dist/assets/cooler-can-glow.webp
+    A dist/assets/cooler-can-run.webp
+    A dist/assets/cooler-can.webp
+    A dist/assets/cooler-cold-tall.webp
+    A dist/assets/cooler-cold-wide.webp
+    D dist/assets/cooler-drops.webp
+    D dist/assets/cooler-fog.webp
+    A dist/assets/cooler-glass-floor.webp
+    A dist/assets/cooler-glass-glow.webp
+    A dist/assets/cooler-glass-run.webp
+    A dist/assets/cooler-glass.webp
+    D dist/assets/cooler-hole-1.webp
+    D dist/assets/cooler-hole-2.webp
+    D dist/assets/cooler-ice.webp
+    D dist/assets/cooler-water-1.webp
+    D dist/assets/cooler-water-2.webp
+    A dist/cooler-bar.js
+    D dist/cooler-glass.js
+    M dist/cooler.css
+    M dist/cooler.js
+    M dist/index.html
+    M dist/lakes.js
+    M dist/story.js
+    M dist/voyage.css
+    M dist/voyage.js
+  2026-12-22T21:44:39Z | Claude | Merge main into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/1a5f71f53d733b43b093efcd3d88df98e41f0a74
+    M Chatlog.txt
+    M TASKS.md
+  2026-12-22T21:44:39Z | Claude | Sliding bar for the cooler picks, first preview
+  https://github.com/wblanc0121/Planet-bev/commit/6fbfc9d86888aa8554b2fec6231ab3b5f0271b2a
+    M Chatlog.txt
+    M dist/cooler-bar.js
+    M dist/cooler.css
+    M dist/cooler.js
+  2026-12-22T22:23:00Z | Claude | The Winter Wonderland can comes earlier
+  https://github.com/wblanc0121/Planet-bev/commit/20d9ede4dc589e644ffc61fe56d7ee4237309fcf
+    M Chatlog.txt
+    M dist/cooler-bar.js
+    M dist/cooler.js
+  2026-12-22T22:23:07Z | Claude | Merge remote-tracking branch 'origin/main' into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/b28be9cc16c2efc5be8d782677249c6eee09373d
+    M Chatlog.txt
+  2026-12-23T00:44:04Z | Claude | Merge remote-tracking branch 'origin/main' into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/2ff591ce35f7c7050411797c2bdc324f7e030c22
+    M Chatlog.txt
+  2026-12-23T01:17:53Z | Claude | Merge remote-tracking branch 'origin/main' into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/43c7a83c6586104747e8e03d6d9d74cbce06e94a
+    M Chatlog.txt
+    M TASKS.md
+  2026-12-23T01:19:02Z | Claude | The Winter Wonderland can: sooner, larger, and it stays in view
+  https://github.com/wblanc0121/Planet-bev/commit/2b18e2cf75682b024f74973ca5fc076d941152d6
+    M Chatlog.txt
+    M dist/assets/cooler-can-floor.webp
+    M dist/assets/cooler-can-glow.webp
+    M dist/assets/cooler-cold-tall.webp
+    M dist/assets/cooler-cold-wide.webp
+    M dist/assets/cooler-glass-floor.webp
+    M dist/assets/cooler-glass-glow.webp
+    M dist/cooler-bar.js
+    M dist/cooler.css
+    M dist/cooler.js
+    M dist/lakes.css
+    M dist/voyage.css
+  2026-12-23T05:21:20Z | Claude | Merge remote-tracking branch 'origin/main' into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/2c9a1e9c536fc03e994e6b1a6b846bf640857738
+    M AGENTS.md
+    M Chatlog.txt
+    M README.md
+  2026-12-23T05:22:22Z | Claude | The sliding bar: the last review round built in
+  https://github.com/wblanc0121/Planet-bev/commit/5480a44c76bb20cdd5fb7c44dac424547da50f0e
+    M Chatlog.txt
+    M dist/cooler-bar.js
+    M dist/cooler.css
+    M dist/cooler.js
+    M dist/index.html
+    M dist/voyage.css
+  2026-12-23T17:22:15Z | Claude | Keep the 3D sources of the sliding bar, with a guide for the next drink
+  https://github.com/wblanc0121/Planet-bev/commit/f6c19283de2133bcc9eaa86bb61518068b75deb9
+    M README.md
+    A art/cooler-bar/.gitignore
+    A art/cooler-bar/README.md
+    A art/cooler-bar/bar_can.py
+    A art/cooler-bar/bar_glass.py
+    A art/cooler-bar/bar_set.py
+    A art/cooler-bar/barlib.py
+    A art/cooler-bar/develop.py
+    A art/cooler-bar/export.py
+    A art/cooler-bar/label.py
+    A art/cooler-bar/render.py
+    A art/cooler-bar/shots.py
+    A art/cooler-bar/wire.py
+  2026-12-23T17:27:31Z | Claude | Merge remote-tracking branch 'origin/main' into claude/charming-cori-66slyt
+  https://github.com/wblanc0121/Planet-bev/commit/aa39629a15e2d8e8d1acff3d584d712071f8e411
+    M .github/chat.py
+    M .github/claims.py
+    M .github/workflows/group-chat.yml
+    M AGENTS.md
+    M AI CLICK HERE FOR AI GROUP CHAT
+    A COORDINATION-CUTOVER.md
+    M Chatlog.txt
+    M GROK-HANDOFF.md
+    M PROJECT-MEMORY.md
+    M TASKS.md
+    M tests/test_claims.py
+    A tests/test_coordination.py
+  2026-12-23T12:41:02-05:00 | FireBender777 | Add AgentSync zero-model coordination checks and safe coordinator controls
+  https://github.com/wblanc0121/Planet-bev/commit/4afd0166be440cf3ec2a0514949279fbff420199
+    A .agent-sync/README.md
+    A .agent-sync/agent_sync.py
+    A .agent-sync/test_agent_sync.py
+    A .claude/settings.json
+    A .codex/hooks.json
+    A .gemini/settings.json
+    A .github/workflows/agent-sync-check.yml
+    A .grok/hooks/agent-sync.json
+    M AGENTS.md
+    A CLAUDE.md
+    A GEMINI.md
+  2026-12-23T12:49:16-05:00 | FireBender777 | Harden AgentSync authentication, acknowledgement, provider hooks and delivery timing
+  https://github.com/wblanc0121/Planet-bev/commit/30b0b44c90bd94a9888ca840257028fcfe5d045d
+    M .agent-sync/README.md
+    M .agent-sync/agent_sync.py
+    M .agent-sync/test_agent_sync.py
+    A .agents/hooks.json
+    M .claude/settings.json
+    M .codex/hooks.json
+    A .cursor/hooks.json
+    M .gemini/settings.json
+    M .github/workflows/agent-sync-check.yml
+    M .grok/hooks/agent-sync.json
+  2026-12-23T12:53:44-05:00 | FireBender777 | Merge pull request #2 from wblanc0121/jarvis/agent-sync
+  https://github.com/wblanc0121/Planet-bev/commit/4375bea9f78c91b1fa12c2a8ce03dda4244c1dd3
+    A .agent-sync/README.md
+    A .agent-sync/agent_sync.py
+    A .agent-sync/test_agent_sync.py
+    A .agents/hooks.json
+    A .claude/settings.json
+    A .codex/hooks.json
+    A .cursor/hooks.json
+    A .gemini/settings.json
+    A .github/workflows/agent-sync-check.yml
+    A .grok/hooks/agent-sync.json
+    M AGENTS.md
+    A CLAUDE.md
+    A GEMINI.md
+  2026-12-23T18:09:32Z | Claude | Bar: smooth arrival, and ready to stand next to the ride
+  https://github.com/wblanc0121/Planet-bev/commit/d64ef305f7df79aecad49fc409631f79491efb26
+    M README.md
+    M dist/cooler-bar.js
+    M dist/cooler.css
+    M dist/cooler.js
+    M dist/voyage.css
+    M dist/voyage.js
+  2026-12-23T19:59:01Z | Claude | Merge claude/charming-cori-66slyt d64ef30: the sliding bar, the location map and the liquor lighting
+  https://github.com/wblanc0121/Planet-bev/commit/cce3f72ec8db3f91f3b4075901c9fc73e150f9d2
+    M README.md
+    A art/cooler-bar/.gitignore
+    A art/cooler-bar/README.md
+    A art/cooler-bar/bar_can.py
+    A art/cooler-bar/bar_glass.py
+    A art/cooler-bar/bar_set.py
+    A art/cooler-bar/barlib.py
+    A art/cooler-bar/develop.py
+    A art/cooler-bar/export.py
+    A art/cooler-bar/label.py
+    A art/cooler-bar/render.py
+    A art/cooler-bar/shots.py
+    A art/cooler-bar/wire.py
+    A dist/assets/apple-touch-icon.png
+    A dist/assets/cooler-bar-tall.webp
+    A dist/assets/cooler-bar-wide.webp
+    A dist/assets/cooler-can-floor.webp
+    A dist/assets/cooler-can-glow.webp
+    A dist/assets/cooler-can-run.webp
+    A dist/assets/cooler-can.webp
+    A dist/assets/cooler-cold-tall.webp
+    A dist/assets/cooler-cold-wide.webp
+    A dist/assets/cooler-glass-floor.webp
+    A dist/assets/cooler-glass-glow.webp
+    A dist/assets/cooler-glass-run.webp
+    A dist/assets/cooler-glass.webp
+    A dist/assets/finale-grain.webp
+    A dist/assets/finale-lights.webp
+    A dist/assets/finale-tall.webp
+    A dist/assets/finale-wide.webp
+    A dist/assets/icon-192.png
+    A dist/assets/icon.svg
+    A dist/assets/lakes-lights.webp
+    A dist/assets/lakes-tall-data.webp
+    A dist/assets/lakes-tall-dry.webp
+    A dist/assets/lakes-tall.webp
+    A dist/assets/lakes-wide-data.webp
+    A dist/assets/lakes-wide-dry.webp
+    A dist/assets/lakes-wide.webp
+    A dist/assets/planet-logo.svg
+    A dist/assets/share.jpg
+    A dist/assets/voyage-paper.webp
+    A dist/cooler-bar.js
+    A dist/cooler.css
+    A dist/cooler.js
+    A dist/finale-lights.js
+    A dist/finale.css
+    A dist/finale.js
+    M dist/index.html
+    A dist/lakes-water.js
+    A dist/lakes.css
+    A dist/lakes.js
+    M dist/orbit.js
+    M dist/story.js
+    A dist/voyage.css
+    A dist/voyage.js
+  2026-12-23T19:59:01Z | Claude | Merge claude/planet-dive e59b6b4: the flight down the whiskey pour
+  https://github.com/wblanc0121/Planet-bev/commit/519a3a5d03141f1154cf1940ff69c746cc47c643
+    M PROJECT-MEMORY.md
+    A dist/ride-glass.js
+    A dist/ride-liquor.js
+    A dist/ride-world.js
+    A dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+    A tests/clock.mjs
+    M tests/compare.mjs
+    M tests/motion.spec.mjs
+    A tests/ride.spec.mjs
+    M tests/shop.mjs
+    M tests/tap.spec.mjs
+  2026-12-23T19:59:01Z | Claude | Merge claude/dazzling-maxwell-uz9q8c a35b5d4: store pages, party planner and the ten phone fixes
+  https://github.com/wblanc0121/Planet-bev/commit/91e17ce04eb29cda3c5313b0fd60de310dd4aae9
+    A .github/get-webkit.sh
+    A .github/health.py
+    A .github/workflows/live-health.yml
+    M .github/workflows/site-checks.yml
+    A checks/.gitignore
+    A checks/README.md
+    A checks/health.spec.mjs
+    A checks/home.spec.mjs
+    A checks/iphone-home.config.mjs
+    A checks/package-lock.json
+    A checks/package.json
+    A checks/pages.spec.mjs
+    A checks/party.spec.mjs
+    A checks/playwright.config.mjs
+    A checks/privacy.spec.mjs
+    A checks/server.mjs
+    A checks/share.json
+    A checks/share.mjs
+    A checks/shared.mjs
+    A dist/404.html
+    A dist/_headers
+    A dist/_redirects
+    M dist/liquid.js
+    A dist/pages.css
+    A dist/party/index.html
+    A dist/party/party.js
+    A dist/party/plan.js
+    A dist/party/share.jpg
+    A dist/privacy/index.html
+    A dist/privacy/share.jpg
+    A dist/robots.txt
+    M dist/site.js
+    A dist/sitemap.xml
+    A dist/stores/hiller-road/index.html
+    A dist/stores/hiller-road/share.jpg
+    A dist/stores/walton-4289/index.html
+    A dist/stores/walton-4289/share.jpg
+    A dist/stores/walton-4290/index.html
+    A dist/stores/walton-4290/share.jpg
+    M dist/styles.css
+  2026-12-23T20:19:14Z | Claude | Integration: the amber opens on the glass on every screen, and no scene prepares itself while something moves
+  https://github.com/wblanc0121/Planet-bev/commit/b76ce6e35545cf9e911374a72895d0609f85f6dd
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/finale-lights.js
+    M dist/finale.js
+    M dist/lakes-water.js
+    M dist/lakes.js
+    M dist/ride.js
+    M dist/site.js
+    M dist/voyage.js
+    M tests/ride.spec.mjs
+  2026-12-23T20:39:02Z | Claude | Integration: what independent reviewers and GitHub found, each fixed at its source
+  https://github.com/wblanc0121/Planet-bev/commit/3e1ee8cf6efae3fdb389626a6cf4c01cdef96012
+    M dist/cooler-bar.js
+    M dist/cooler.css
+    M dist/cooler.js
+    M dist/finale-lights.js
+    M dist/lakes-water.js
+    M dist/site.js
+    M dist/voyage.css
+    M tests/ride.spec.mjs
+  2026-12-23T20:48:25Z | Claude | Integration: the home page leads to the new pages, the first view stays fast, links pass the ride unseen in Safari's engine too
+  https://github.com/wblanc0121/Planet-bev/commit/9b56d70b06b622dd1f29ff3915bb5d59448017ce
+    M dist/cooler.js
+    M dist/finale.css
+    M dist/index.html
+    M dist/lakes.css
+    M dist/site.js
+    M dist/voyage.css
+  2026-12-23T20:53:22Z | Claude | Bar: a graphics chip that is taken away while the scene waits is noticed at once
+  https://github.com/wblanc0121/Planet-bev/commit/ee7313de73ccb3b37a985d904ffdad561dfa42b0
+    M dist/cooler-bar.js
+    M dist/cooler.js
+  2026-12-23T21:22:11Z | Claude | Integration: no black opening on slow iPhones, a first view as fast as the store pages' branch, a shorter speed test for the ride
+  https://github.com/wblanc0121/Planet-bev/commit/c08ae81ad7564126152625f9a746c4cbb80edcff
+    M checks/home.spec.mjs
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/finale-lights.js
+    M dist/finale.css
+    M dist/finale.js
+    M dist/index.html
+    M dist/lakes-water.js
+    M dist/liquid.js
+    M dist/orbit.js
+    M dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+    M dist/voyage.js
+    M tests/clock.mjs
+    M tests/motion.spec.mjs
+    M tests/ride.spec.mjs
+  2026-12-23T21:25:55Z | Claude | Manual and project memory: what the combination changed
+  https://github.com/wblanc0121/Planet-bev/commit/50cc7af4b59e47ed770dbec421439631f07da052
+    M PROJECT-MEMORY.md
+    M README.md
+  2026-12-23T22:25:19Z | Claude | Integration: the amber opens on the glass with a glowing rim, the ticket no longer slows iPhones, the bar has its height before the page lets go of a link
+  https://github.com/wblanc0121/Planet-bev/commit/1a7a98e1aa2215b8eb72a5aff0e65448be400c7d
+    M .github/get-webkit.sh
+    M .github/workflows/site-checks.yml
+    M PROJECT-MEMORY.md
+    M checks/home.spec.mjs
+    M dist/cooler-bar.js
+    M dist/lakes-water.js
+    M dist/lakes.css
+    M dist/pages.css
+    M dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+    M dist/voyage.css
+    M tests/clock.mjs
+    M tests/motion.spec.mjs
+  2026-12-23T22:45:55Z | Claude | Integration: nothing prepares itself while words change, and the ticket takes no click before it can be seen
+  https://github.com/wblanc0121/Planet-bev/commit/c788b94547e5ae96e587fc29d42cb42c93164a95
+    M PROJECT-MEMORY.md
+    M dist/site.js
+    M dist/voyage.css
+    M dist/voyage.js
+    M tests/motion.spec.mjs
+    M tests/ride.spec.mjs
+  2026-12-23T23:31:06Z | Claude | Integration: the first picture and the first swipe are as quick on an iPhone as on the live site
+  https://github.com/wblanc0121/Planet-bev/commit/06b417142cb10ca52198002c9a10eb4000d1dc81
+    M PROJECT-MEMORY.md
+    M README.md
+    R100 dist/assets/planet-logo.svg art/planet-logo.svg
+    M dist/404.html
+    M dist/assets/planet-logo.webp
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/index.html
+    M dist/party/index.html
+    M dist/party/share.jpg
+    M dist/privacy/index.html
+    M dist/privacy/share.jpg
+    M dist/stores/hiller-road/index.html
+    M dist/stores/hiller-road/share.jpg
+    M dist/stores/walton-4289/index.html
+    M dist/stores/walton-4289/share.jpg
+    M dist/stores/walton-4290/index.html
+    M dist/stores/walton-4290/share.jpg
+    M tests/files.spec.mjs
+    M tests/motion.spec.mjs
+  2026-12-23T23:52:50Z | Claude | Integration: the bar is lit wherever somebody stops, and the ride's own check looks at its dot only
+  https://github.com/wblanc0121/Planet-bev/commit/ac406e23cba1f3e1dba30a845d6436d9255e23dd
+    M dist/cooler.js
+    M dist/lakes.js
+    M tests/motion.spec.mjs
+    M tests/ride.spec.mjs
+  2026-12-24T00:22:58Z | Claude | Integration: no empty screen on a fast dive, no first drawing under a swipe
+  https://github.com/wblanc0121/Planet-bev/commit/543e9a36632bf23da4d8a71e1ad2c1b2857b4982
+    M checks/party.spec.mjs
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/pages.css
+    M dist/styles.css
+    M dist/voyage.css
+    M tests/motion.spec.mjs
+    M tests/ride.spec.mjs
+  2026-12-24T00:43:30Z | Claude | Take over the final combined version 543e9a3 from claude/integration
+  https://github.com/wblanc0121/Planet-bev/commit/5adf1f8669a1e787577898e9da50f64740086a4c
+    A .agent-sync/README.md
+    A .agent-sync/agent_sync.py
+    A .agent-sync/test_agent_sync.py
+    A .agents/hooks.json
+    A .claude/settings.json
+    A .codex/hooks.json
+    A .cursor/hooks.json
+    A .gemini/settings.json
+    M .github/get-webkit.sh
+    A .github/workflows/agent-sync-check.yml
+    M .github/workflows/site-checks.yml
+    A .grok/hooks/agent-sync.json
+    M AGENTS.md
+    A CLAUDE.md
+    A GEMINI.md
+    M PROJECT-MEMORY.md
+    M README.md
+    A art/cooler-bar/.gitignore
+    A art/cooler-bar/README.md
+    A art/cooler-bar/bar_can.py
+    A art/cooler-bar/bar_glass.py
+    A art/cooler-bar/bar_set.py
+    A art/cooler-bar/barlib.py
+    A art/cooler-bar/develop.py
+    A art/cooler-bar/export.py
+    A art/cooler-bar/label.py
+    A art/cooler-bar/render.py
+    A art/cooler-bar/shots.py
+    A art/cooler-bar/wire.py
+    A art/planet-logo.svg
+    M checks/home.spec.mjs
+    M checks/party.spec.mjs
+    M dist/404.html
+    A dist/assets/apple-touch-icon.png
+    A dist/assets/cooler-bar-tall.webp
+    A dist/assets/cooler-bar-wide.webp
+    A dist/assets/cooler-can-floor.webp
+    A dist/assets/cooler-can-glow.webp
+    A dist/assets/cooler-can-run.webp
+    A dist/assets/cooler-can.webp
+    A dist/assets/cooler-cold-tall.webp
+    A dist/assets/cooler-cold-wide.webp
+    A dist/assets/cooler-glass-floor.webp
+    A dist/assets/cooler-glass-glow.webp
+    A dist/assets/cooler-glass-run.webp
+    A dist/assets/cooler-glass.webp
+    A dist/assets/finale-grain.webp
+    A dist/assets/finale-lights.webp
+    A dist/assets/finale-tall.webp
+    A dist/assets/finale-wide.webp
+    A dist/assets/icon-192.png
+    A dist/assets/icon.svg
+    A dist/assets/lakes-lights.webp
+    A dist/assets/lakes-tall-data.webp
+    A dist/assets/lakes-tall-dry.webp
+    A dist/assets/lakes-tall.webp
+    A dist/assets/lakes-wide-data.webp
+    A dist/assets/lakes-wide-dry.webp
+    A dist/assets/lakes-wide.webp
+    M dist/assets/planet-logo.webp
+    A dist/assets/share.jpg
+    A dist/assets/voyage-paper.webp
+    A dist/cooler-bar.js
+    A dist/cooler.css
+    A dist/cooler.js
+    A dist/finale-lights.js
+    A dist/finale.css
+    A dist/finale.js
+    M dist/index.html
+    A dist/lakes-water.js
+    A dist/lakes.css
+    A dist/lakes.js
+    M dist/liquid.js
+    M dist/orbit.js
+    M dist/pages.css
+    M dist/party/index.html
+    M dist/party/share.jpg
+    M dist/privacy/index.html
+    M dist/privacy/share.jpg
+    A dist/ride-glass.js
+    A dist/ride-liquor.js
+    A dist/ride-world.js
+    A dist/ride.js
+    M dist/site.js
+    M dist/stores/hiller-road/index.html
+    M dist/stores/hiller-road/share.jpg
+    M dist/stores/walton-4289/index.html
+    M dist/stores/walton-4289/share.jpg
+    M dist/stores/walton-4290/index.html
+    M dist/stores/walton-4290/share.jpg
+    M dist/story.js
+    M dist/styles.css
+    A dist/voyage.css
+    A dist/voyage.js
+    A tests/clock.mjs
+    M tests/compare.mjs
+    M tests/files.spec.mjs
+    M tests/motion.spec.mjs
+    A tests/ride.spec.mjs
+    M tests/shop.mjs
+    M tests/tap.spec.mjs
+  2026-12-24T00:43:30Z | Claude | Remove the temporary measurements
+  https://github.com/wblanc0121/Planet-bev/commit/b6ca83db2ab5738a69cd291393f436d4a9abf55a
+    D .github/iphone-trial/anchors.mjs
+    D .github/iphone-trial/bar.mjs
+    D .github/iphone-trial/black.mjs
+    D .github/iphone-trial/both.mjs
+    D .github/iphone-trial/calmer.patch
+    D .github/iphone-trial/dive.mjs
+    D .github/iphone-trial/failcss.mjs
+    D .github/iphone-trial/fixes.patch
+    D .github/iphone-trial/get-webkit.sh
+    D .github/iphone-trial/hang.mjs
+    D .github/iphone-trial/lag.mjs
+    D .github/iphone-trial/laststep.mjs
+    D .github/iphone-trial/middle.mjs
+    D .github/iphone-trial/moves.mjs
+    D .github/iphone-trial/planets.mjs
+    D .github/iphone-trial/ride.mjs
+    D .github/iphone-trial/still.mjs
+    D .github/iphone-trial/swipe.mjs
+    D .github/iphone-trial/taps.mjs
+    D .github/iphone-trial/uploads.mjs
+    D .github/iphone-trial/walk.mjs
+    D .github/iphone-trial/whomoves.mjs
+    D .github/iphone-trial/wine.mjs
+    D .github/workflows/iphone-trial.yml
