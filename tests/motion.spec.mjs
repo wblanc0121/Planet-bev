@@ -247,7 +247,8 @@ test('the pour is animated', async ({ page }) => {
 const limits = {
   '.hero-liquid': 34, '.cooler canvas': 34, '#order-canvas': 34, '.lakes-board canvas': 23, '.arrival-shop canvas': 14,
 };
-test('at rest every scene draws little, and not where nobody sees it', async ({ page }) => {
+for (const [version, address, pour] of [['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight']]) {
+test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
   await page.addInitScript(() => {
     window.drawings = new Map();
     for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
@@ -259,17 +260,19 @@ test('at rest every scene draws little, and not where nobody sees it', async ({ 
       };
     }
   });
-  await openPaused(page, 1000, 640);
+  await openPaused(page, 1000, 640, address);
   await playUntil(page, '.hero-visual', 'has-swirl');
   const seen = {};
   for (const [place, section, share, scene, ready] of [
-    ['whiskey', '#top', 0], ['the change to beer', '#top', .335], ['wine', '#top', .95],
-    ['the bar', '#shelves', .1, '.cooler', 'has-bar'], ['the order form', '#custom-order', .5, '[data-stage]', 'has-scene'],
+    ['whiskey', '#top', 0], ['the change to beer', '#top', .335], ['wine', '#top', .95, '[data-stage]', pour],
+    ['the bar', '#shelves', .1, '.cooler', 'has-bar'],
+    ['the way to the order form', '#custom-order', -.45, '[data-stage]', pour], ['the order form', '#custom-order', .5, '[data-stage]', pour],
     ['the map', '#visit', 0, '.lakes-board', 'is-live'], ['the shop at night', '.arrival', 1, '.arrival', 'has-lights'],
   ]) {
     await playSection(page, section, share);
     if (scene) await playUntil(page, scene, ready);
-    for (let step = 0; step < 20; step++) await page.clock.fastForward(200);   // lights, lamps and drinks come to rest
+    // Lights, lamps and drinks come to rest, and the camera lands. Each step counts as a tenth of a second at most.
+    for (let step = 0; step < (section === '#custom-order' ? 45 : 20); step++) await page.clock.fastForward(200);
     await page.evaluate(() => drawings.clear());
     await page.clock.runFor(1000);
     const counted = await page.evaluate(names => names.map(name => {
@@ -285,6 +288,7 @@ test('at rest every scene draws little, and not where nobody sees it', async ({ 
   }
   expect(Object.keys(seen).sort(), 'every scene has drawn something').toEqual(Object.keys(limits).sort());
 });
+}
 
 test('the planet follows the mouse', async ({ page }) => {
   await page.goto('/');

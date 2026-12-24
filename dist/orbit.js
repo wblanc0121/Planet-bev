@@ -1,6 +1,6 @@
 // The pour behind the order form. The photograph lies on a net that comes forward where the glass, the bottle and the counter
 // stand, so they shift a little against the shelves as the pointer and the page move. The stream and the drink ripple.
-import { between, calm, clamp, createLoop, refused } from './voyage.js';
+import { between, calm, clamp, createLoop, ease, refused } from './voyage.js';
 
 const lighting = {
   beer: [1.06, 1.12, .89],
@@ -20,6 +20,7 @@ uniform mat4 uCamera;
 uniform sampler2D uShade;
 out vec2 vPhoto;
 out vec4 vShade;
+out float vDepth;
 invariant gl_Position;
 void main() {
   gl_Position = uCamera * vec4(aPlace, 1.);
@@ -28,6 +29,7 @@ void main() {
   vec4 down = texture(uShade, vec2(1. - at.y, .25)), across = texture(uShade, vec2(at.x, .75));
   vShade = vec4(across.rgb * down.a + down.rgb, across.a * down.a);
   vPhoto = aPhoto;
+  vDepth = aPlace.z;
 }`;
 
 // Most of the picture only lies on the net. To multiply light means to stretch the colors of the screen, counted from a little
@@ -122,12 +124,15 @@ export function startOrbit({ stage, canvas, category, moving }) {
   if (!gl) return null;
 
   let programs = [];       // for what rests and for what ripples
-  let net = {};
+  let net = {}, buffer;
   let ready = false;       // everything is on the graphics chip
   let stale = true;        // everything has to be drawn, not only what ripples
   let aspect = 1, time = 0, waited = 0, passed = 0;   // passed: the frames since the last drawing
   let aim = [0, 0], light = lighting[category] || lighting.spirits;
   let shown = [0, 0, 0, ...light];   // the pointer across and up, the scroll and the light, as they are drawn now
+  let trip = null, flight = null;    // the camera's way down to the glass, see flight.js, and the same once the chip has it
+  let away = true, fresh = false, life = 1, spot = [.5, .5];   // life: how much the picture follows pointer and scroll. spot: where the flight begins
+  let pace = 0, fine = 1;            // seconds from one drawing of the flight to the next, and how fine they are
 
   function translate(source) {
     const program = gl.createProgram();
@@ -150,7 +155,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
       for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer = gl.createBuffer());
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, 60, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -194,16 +199,17 @@ export function startOrbit({ stage, canvas, category, moving }) {
         top[k] = Math.max(top[k], points[corner * 5 + k]);
       }
     }
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([...wet, ...still]), gl.STATIC_DRAW);
-    net = { wet: wet.length, still: still.length, box: [low, top] };
+    net = { wet: wet.length, still: still.length, box: [low, top], frame: { wide, high, anchor } };
   }
 
   function resize() {
     const width = stage.clientWidth, height = stage.clientHeight;
     if (!ready || !width || !height || gl.isContextLost()) return;
     aspect = width / height;
-    const ratio = Math.min(devicePixelRatio || 1, width > 720 ? 1.4 : 2, Math.sqrt(PIXELS / (width * height)));
+    const ratio = Math.min(devicePixelRatio || 1, width > 720 ? 1.4 : 2, Math.sqrt(PIXELS / (width * height))) * fine;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -237,12 +243,12 @@ export function startOrbit({ stage, canvas, category, moving }) {
 
   // Draws inside a part of the canvas and says whether something in it ripples.
   function render(part) {
-    const [across, up, scroll] = moving ? shown : [0, 0, 0];
+    const [across, up, scroll] = shown.map(value => moving ? value * ease(life) : 0);
     // Push in on the falling stream before pulling back to show the glass.
     const push = .36 * Math.max(0, -scroll) + .12 * Math.abs(scroll);
-    const view = camera(.135 * across + .035 * scroll, .072 * up + .12 * scroll, 4 - FOCUS - push);
+    const rest = camera(.135 * across + .035 * scroll, .072 * up + .12 * scroll, 4 - FOCUS - push);
     const tint = share => shown.slice(3).map(value => (1 + (value - 1) * share) ** (1 / 2.4));
-    const paint = ({ program, at }, first, count, [left, bottom, right, top]) => {
+    const paint = ({ program, at }, first, count, [left, bottom, right, top], view = rest) => {
       gl.useProgram(program);
       gl.uniformMatrix4fv(at.uCamera, false, view);
       gl.uniform3fv(at.uTint, tint(.24));
@@ -250,16 +256,51 @@ export function startOrbit({ stage, canvas, category, moving }) {
       gl.uniform1f(at.uTime, time);
       gl.uniform1f(at.uMotion, Number(moving));
       gl.uniform1f(at.uPointer, across);
+      if (at.uNear) flight.tell(at, canvas.width / net.frame.wide / photo.naturalWidth);
       gl.scissor(left, bottom, right - left, top - bottom);
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, first * 2);
     };
-    const [rests, ripples] = programs;
-    const inner = around(view).map((side, k) => k < 2 ? Math.max(part[k], Math.floor(side)) : Math.min(part[k], Math.ceil(side)));
+    if (flight?.at < 1) {
+      const view = flight.look({ ...net.frame, middle: spot });
+      flight.draw((one, { array, count }) => {
+        gl.bindVertexArray(array);
+        paint(one, 0, count, part, view);
+      });
+      gl.bindVertexArray(null);
+      return stale = true;
+    }
+    const rests = programs[0], ripples = flight?.pours || programs[1];
+    const inner = around(rest).map((side, k) => k < 2 ? Math.max(part[k], Math.floor(side)) : Math.min(part[k], Math.ceil(side)));
     const wet = inner[2] > inner[0] && inner[3] > inner[1];
     if (stale) paint(rests, net.wet, net.still, part);
     if (wet) paint(ripples, 0, net.wet, inner);
     stale = false;
     return wet;
+  }
+
+  // Out of sight the camera goes to where the next visit begins: up at the bottle, or at rest for those who come from below.
+  function takeOff(place) {
+    flight?.jump(place);
+    life = flight ? place : 1;
+    stale = fresh = true;
+  }
+  // It lands a little before the picture is in its place, and then small steps of the page beside the form no longer move it.
+  // Neither does a form that grows with every item, because only the upper part of the picture counts.
+  function fly({ left, top, bottom, width, height }, time) {
+    if (!flight) return;
+    flight.move(clamp((1.12 - (top + Math.min(height, innerHeight) / 2) / innerHeight) / .48), time);
+    if (life < 1) stale = true;      // the view changes with it, for all of the picture
+    life = flight.at < 1 ? 0 : Math.min(1, life + time);
+    // A computer that cannot keep up gets a coarser flight, not a jerky one. Once the camera stands still, all is as fine as ever.
+    pace = flight.at < 1 ? pace + (time - pace) * .25 : 0;
+    const enough = pace > .05 ? .6 : pace ? fine : 1;
+    if (enough !== fine) {
+      fine = enough;
+      resize();
+    }
+    // Close up, the whiskey stands between the words and the ticket, in the middle of what the window shows of the picture.
+    const across = innerWidth > 720 ? .41 : .5, down = (Math.max(top, 70) + Math.min(bottom, innerHeight)) / 2;
+    spot = [(innerWidth * across - left) / width, clamp((down - top) / height, .1, .9)];
   }
 
   const loop = createLoop(stage, step => {
@@ -268,20 +309,25 @@ export function startOrbit({ stage, canvas, category, moving }) {
     const top = Math.max(box.top, frame.top), bottom = Math.min(box.bottom, frame.bottom), seen = Math.min(bottom, innerHeight) - Math.max(top, 0);
     const scroll = clamp((innerHeight - 2 * frame.top - frame.height) / (innerHeight + frame.height), -1, 1), way = Math.abs(scroll - shown[2]);
     // While less than a tenth of the window shows the pour, the last drawing stays, as long as it was made for about this place.
-    if (seen <= 0 || seen < innerHeight / 10 && way < .05) return false;
+    if (seen <= 0 || seen < innerHeight / 10 && way < .05 && !fresh) return false;
     waited += step;
     const goal = [...aim, scroll, ...light];
     const arrived = () => goal.every((value, i) => value === shown[i]);
     stale ||= !arrived();
-    // 30 drawings a second are plenty for the whiskey. While one scrolls, all of the page has to be drawn anew, so the pour takes
-    // part in every second frame at most, also where frames come slowly. The pointer moves nothing but this picture, so it gets
-    // every frame of an ordinary screen.
+    // 30 drawings a second are plenty for the whiskey, also while the camera waits on its way for the next step of the page.
+    // While one scrolls, all of the page has to be drawn anew, so the pour takes part in every second frame at most, also where
+    // frames come slowly. The pointer moves nothing but this picture, so it gets every frame of an ordinary screen.
     passed++;
-    if (moving && step && (waited < (stale && !way ? .012 : .031) || way && passed < 2)) return true;
+    const quick = stale && !way && (!(flight?.at < 1) || flight.moves);
+    if (moving && step && (waited < (quick ? .012 : .031) || way && passed < 2)) return true;
     const share = moving ? 1 - Math.exp(-waited * 7) : 1;
     shown = shown.map((value, i) => i === 2 || Math.abs(goal[i] - value) < .002 ? goal[i] : value + (goal[i] - value) * share);
-    if (moving) time += waited;
+    if (moving) {
+      time += waited;
+      fly(box, waited);
+    }
     waited = passed = 0;
+    fresh = false;
     // Only what is in the window, and a little more: the browser scrolls ahead of the script, and the stage moves in its section.
     const wide = canvas.width / box.width, high = canvas.height / box.height;
     return render(moving ? [
@@ -291,6 +337,11 @@ export function startOrbit({ stage, canvas, category, moving }) {
       Math.ceil((box.bottom - Math.max(box.top, top - 15, -120)) * high),
     ] : [0, 0, canvas.width, canvas.height]) || !arrived();
   });
+  const above = () => stage.getBoundingClientRect().top > 0;
+  new IntersectionObserver(entries => {
+    away = !entries.at(-1).isIntersecting;
+    if (away) takeOff(above() ? 0 : 1);
+  }).observe(stage);
 
   section.addEventListener('pointermove', event => {
     if (!moving || event.pointerType === 'touch') return;
@@ -304,7 +355,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     ready = false;
-    stage.classList.remove('has-scene');
+    flight = null;
+    stage.classList.remove('has-scene', 'has-flight');
   });
   canvas.addEventListener('webglcontextrestored', begin);
 
@@ -316,6 +368,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
       const isGone = async () => { await calm(); return mine !== programs || gl.isContextLost(); };
       if (await isGone()) return;
       setup();
+      photo.loading = 'eager';
       if (!photo.complete || !photo.naturalWidth) await new Promise(done => photo.addEventListener('load', done, { once: true }));
       for (let tries = 0; ; tries++) {
         if (await isGone() || tries > 50) return;
@@ -327,8 +380,25 @@ export function startOrbit({ stage, canvas, category, moving }) {
       ready = true;
       resize();
       loop.queue();
+      await board();
     } catch (error) {
       console.warn('Planet Beverage is using the static order backdrop.', error);
+    }
+  }
+  // The flight comes last. Until then, and if anything goes wrong with it, the camera simply stays in front of the glass.
+  async function board() {
+    if (!trip || !ready || flight) return;
+    const mine = programs;
+    const isGone = async () => { await calm(); return mine !== programs || gl.isContextLost(); };
+    try {
+      if (!await trip.prepare(gl, translate, isGone)) return;
+      flight = trip;
+      stage.classList.add('has-flight');
+      if (away) takeOff(above() ? 0 : 1);
+      stale = true;
+      loop.queue();
+    } catch (error) {
+      console.warn('The camera stays in front of the glass.', error);
     }
   }
   loop.run(moving);
@@ -337,9 +407,16 @@ export function startOrbit({ stage, canvas, category, moving }) {
   return {
     setMotion(enabled) {
       moving = enabled;
-      if (!enabled) aim = [0, 0];
+      if (!enabled) {
+        aim = [0, 0];
+        takeOff(1);
+      }
       stale = true;
       loop.run(enabled);
+    },
+    setFlight(way) {
+      trip = way;
+      board();
     },
     setCategory(key) {
       light = lighting[key] || lighting.spirits;

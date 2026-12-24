@@ -2,11 +2,11 @@
 import { expect } from '@playwright/test';
 
 // Opens the site with its clock standing still. A running clock owes a slow machine more frames than it can draw.
-export async function openPaused(page, width = 800, height = 600) {
+export async function openPaused(page, width = 800, height = 600, address = '/') {
   await page.setViewportSize({ width, height });
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
-  await page.goto('/');
+  await page.goto(address);
 }
 
 // Moves the clock on until the element has the class. Every step draws one frame at most. A scene needs many steps

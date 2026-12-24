@@ -1,5 +1,5 @@
 import {createStory} from './story.js';
-import {calm} from './voyage.js';
+import {calm, whenNear} from './voyage.js';
 const root = document.documentElement;
 const header = document.querySelector('[data-header]');
 const menu = document.querySelector('.menu-toggle');
@@ -353,19 +353,30 @@ if (location.hash) {
   addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
 }
 
-const sceneObserver = new IntersectionObserver(async entries => {
-  if (!entries.some(entry => entry.isIntersecting)) return;
-  sceneObserver.disconnect();
+// The pour gets ready while people still look at the bar, or the camera could not fly through it when they come. The close-up
+// for the flight is not for visitors who want no motion or have no data to spare.
+// The flight waits for the owner's word. Until then only the address with ?drone shows it.
+async function loadWay() {
+  if (!new URLSearchParams(location.search).has('drone')) return;
+  if (!moving || navigator.connection?.saveData) return;
+  try {
+    const { loadFlight } = await import('./flight.js');
+    return await loadFlight(innerWidth <= 720);
+  } catch (error) {
+    console.warn('The camera stays in front of the glass.', error);
+  }
+}
+whenNear(stage, async () => {
+  const way = loadWay();
   try {
     const { startOrbit } = await import('./orbit.js');
-    const canvas = document.getElementById('order-canvas');
     await calm();
-    scene = startOrbit({ stage, canvas, category: selected, moving });
+    scene = startOrbit({ stage, canvas: document.getElementById('order-canvas'), category: selected, moving });
+    scene?.setFlight(await way);
   } catch (error) {
     console.warn('Planet Beverage is using the static order backdrop.', error);
   }
-}, { rootMargin: '340px' });
-sceneObserver.observe(stage);
+}, '250%');
 
 // Style suggestions only. Inventory and prices are confirmed by the shop.
 const guide = {
