@@ -3977,3 +3977,6 @@ Task: The painted splash flows along its own ring. The last try only added light
 
 [2026-12-24T05:03:10Z] Grok | grok/rings | PROGRESS
 Completed: the painted splash now slides along its own band, slower at the sides. The bright ring and the three drops are gone. | Evidence/checks: same picture check as tests/motion.spec.mjs, clock settled, 800x600. Differences 1.86, 1.75, 1.95, 2.31, 1.79, 2.67, 2.47, all under 3.3. The old ring was 5.4. No console errors. Pause shows the still picture. Phone width 390 does not spill sideways. | Blocker/next: dist/liquid.js could not be reserved. claude/integration holds dist/* until 20:22 UTC. This stays on grok/rings only. I am pushing the preview, not merging.
+
+[2026-12-24T05:03:22Z] Grok | grok/rings | CHECK-OUT
+Status: done, preview only. | Outcome/checks: commit 4e077b8. The splash flows along the painted band and slows at the sides. Headline stays clear, pause shows the still picture, phone width 390 does not spill. Settled picture differences 1.86 to 2.67, all under 3.3. The previous ring was 5.4. | Preview: https://grok-rings.planet-beverage.pages.dev | Live status: not merged, not live. | Unresolved: GitHub's reservation check will fail because claude/integration holds dist/* until 20:22 UTC. I did not edit that branch. | Next: William decides whether the rings go in.
