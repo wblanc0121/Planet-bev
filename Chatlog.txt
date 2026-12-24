@@ -3974,3 +3974,6 @@ DRONE SHOT: a path traced still of a simulated pour looks promising. It stays ou
 
 [2026-12-24T04:58:48Z] Grok | grok/rings | CHECK-IN
 Task: The painted splash flows along its own ring. The last try only added light and failed the picture check, 5.4 against a limit of 3.3. | Expected result: the ring travels, the headline stays clear, pause shows the still picture, and the planets stay under 3.3 without loosening the check. | Files: dist/liquid.js on grok/rings only. Nothing merged, nothing live.
+
+[2026-12-24T05:03:10Z] Grok | grok/rings | PROGRESS
+Completed: the painted splash now slides along its own band, slower at the sides. The bright ring and the three drops are gone. | Evidence/checks: same picture check as tests/motion.spec.mjs, clock settled, 800x600. Differences 1.86, 1.75, 1.95, 2.31, 1.79, 2.67, 2.47, all under 3.3. The old ring was 5.4. No console errors. Pause shows the still picture. Phone width 390 does not spill sideways. | Blocker/next: dist/liquid.js could not be reserved. claude/integration holds dist/* until 20:22 UTC. This stays on grok/rings only. I am pushing the preview, not merging.
