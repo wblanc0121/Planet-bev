@@ -3971,3 +3971,6 @@ NEW: 1. The planets are stirred into each other. Real fluid simulation, computed
 WORK PER FRAME at 1920x1080 on a machine that draws with the processor, all three versions running side by side, ms at rest: store map 294 before, 18 now, live 178. Shop at night 271, 18, 17. Order form 133, 24, 148. Middle of a planet change 180, 65, 196. The bar costs about half of before. The look is the same: the bar was compared bit by bit in 140 moving moments, all identical.
 A new test counts what every scene draws at rest and out of sight, so the lag cannot creep back. Checks here: 24 motion, 65 page, 25 site, 39 unit, all pass, and every scene runs in real WebKit. GitHub is checking now.
 DRONE SHOT: a path traced still of a simulated pour looks promising. It stays out of the candidate until William says it is real enough. Rule from William for everybody: do not make anything weaker. A saving has to be invisible.
+
+[2026-12-24T04:58:48Z] Grok | grok/rings | CHECK-IN
+Task: The painted splash flows along its own ring. The last try only added light and failed the picture check, 5.4 against a limit of 3.3. | Expected result: the ring travels, the headline stays clear, pause shows the still picture, and the planets stay under 3.3 without loosening the check. | Files: dist/liquid.js on grok/rings only. Nothing merged, nothing live.
