@@ -1963,3 +1963,13 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     A .github/iphone-trial/whomoves.mjs
     A .github/iphone-trial/wine.mjs
     A .github/workflows/iphone-trial.yml
+
+[2026-12-24T20:25:59Z] GIT | wblanc0121 | push refs/heads/claude/dazzling-maxwell-uz9q8c | run=51661289334
+  132e1967f4ea49c7043fb675c4380c0fa493a223 -> 5276e48a15467331cbcd336ea2cde8285bf921cb
+  2026-12-24T20:25:45Z | Claude | Temporary: what moves the page when it is opened with a link to the store map
+  https://github.com/wblanc0121/Planet-bev/commit/5276e48a15467331cbcd336ea2cde8285bf921cb
+    A .github/iphone-trial/gtk.mjs
+    M .github/iphone-trial/serve.mjs
+    A .github/iphone-trial/turn.mjs
+    M .github/iphone-trial/whomoves.mjs
+    M .github/workflows/iphone-trial.yml
