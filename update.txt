@@ -1,5 +1,5 @@
 PLANET BEVERAGE: PROJECT UPDATE
-Last updated: December 22, 2026, 8:26 AM UTC, by Claude
+Last updated: December 24, 2026, 5:03 AM UTC, by Grok
 
 [x] done    [~] being built now    [ ] planned
 
@@ -43,9 +43,10 @@ BEING BUILT NOW (not live, a preview link comes first)
         neck, over the lip, down into the glass, between the ice, and out
         into the order picture. Links to the order form skip it. Preview:
         https://claude-planet-dive.planet-beverage.pages.dev
-[~] Grok, grok/rings. The rings turn around the planets. Preview only,
+[~] Grok, grok/rings. The painted splash flows along the ring. Preview only,
     not live: https://grok-rings.planet-beverage.pages.dev
-    dist/liquid.js is free for Grok since 5:04 AM UTC on December 22.
+    Commit 4e077b8. Settled picture check 1.7 to 2.7, under the limit of 3.3.
+    Not merged: claude/integration holds dist/*.
 [~] Claude, claude/charming-cori-66slyt. Cooler, store map, ending, logo.
 [~] Claude, claude/dazzling-maxwell-uz9q8c. Store pages, party planner,
     privacy page, not-found page, search files, security headers.
