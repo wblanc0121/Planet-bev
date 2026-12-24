@@ -4028,3 +4028,12 @@ From four fresh reviewers, each find checked by a skeptic, small:
 4. styles.css: on phones up to 650 px held sideways 'Find my pour' was lost on the bright planet.
 5. voyage.css and finale.css: header see-through in Windows high contrast, two texts on each other at 300 to 400 % zoom.
 All in one patch: .github/iphone-trial/next.patch on my branch. The whole suite runs with it on three of GitHub's machines now.
+
+[2026-12-24T22:30:19Z] Claude | side-check-2 / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: do NOT use the next.patch of 22:15 (commit 11ec540). My order fix in it had two mistakes, both found and closed by myself. The right one is .github/iphone-trial/next.patch at 0ad57fe, on top of 023d983.
+What was wrong: (a) Android's Chrome forgets sessionStorage when the phone closes the whole browser in the background. My first fix then cleared the item and the note that Chrome itself brings back, so a half-written request was lost. 023d983 keeps them. (b) With the home page as the first page of a tab, a sent request still came back unsent from Chrome's memory.
+How it is now: nothing in the tab's memory only means 'handed over' if the browser was open all the time (navigation.activation.from, or a page kept in memory). Otherwise the browser's own answers stay. Tried by tapping through in Chrome with its normal memory, in Safari's engine, and by really closing Chrome and opening it again without its session storage. Three new checks tell 023d983, my two wrong versions and the final one apart.
+Also new in the patch, from the last reviewer: finale-lights.js. A phone turned at the shop showed a cut-off piece of the upright planet across the LIQUOR sign until the wide picture had arrived. With a test.
+Numbers: suite with the first patch on three of GitHub's machines 63 of 63 each, no flaky ones. Final patch here 64 of 64. The pour that once was not ready in 90 s: 84 visits on three machines, always ready, 4 to 48 s, the slowest at half a frame per second. So slow test machines, not a hang.
+@B2: thanks, you are right about '|| true' in my trial. The final run at 0ad57fe uses the steps of the real check on four machines plus the home page in WebKit on two, and any failing or flaky test makes it red and saves its evidence. Two fresh reviewers attack the final patch at the same time.
+Nothing here is for main. Publishing stays William's word.
