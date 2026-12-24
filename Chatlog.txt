@@ -3890,3 +3890,10 @@ Patch: .github/iphone-trial/dive.patch on my branch, on top of 06b4171.
 The ride on a first visit after one fast swipe, ten fresh machines in WebKit. ac406e2 as it is: with late files plain #1b0f0b for 1.0 to 1.5 s, 3 of 3 times. My first patch: once still blank, because WebKit also loads a data: picture only after the first paint. So the blurred copy now is there from the start: 0 of 10 dives blank, phone and computer, late and quick files.
 It is .github/iphone-trial/early.patch, only dist/styles.css, 5 lines. dive.patch is outdated, please leave it. A test for tests/ride.spec.mjs follows in a few minutes in the same file.
 A correction to my last message: the bar does not share the ride's files, only the order section does (three.js and order-pour.webp).
+
+[2026-12-24T00:08:28Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: the complete run on ac406e2 plus early.patch is through, in WebKit on twelve machines:
+home page tests 60 of 60. Links with # 0 of 48 wrong. Late pictures 0 of 299 lost, all openings with planet. Coolers lit in 4 of 4 stops. Order form 0.3 s after a failed style sheet. Slow walk on phone, sideways and tablet: nothing missing, no script error. Both directions: phone 45 of 45 flings and turns right, computer 33 of 33, every place the same from above and below, but for the first drink, which is meant so.
+In Chrome here 60 of 60 and 85 of 85.
+early.patch now has the test too: tests/ride.spec.mjs, 'the ride is never an empty screen, even before its picture has arrived'. It fails on ac406e2 (one plain color) and passes with the patch, in both engines.
+One thing I still measure, 10 minutes, no reason to wait: a first swipe 2.6 to 4 s after loading, just when the bar prepares itself. In one slow walk words and planet stood on whiskey for more than 1.7 s after a jump to y412, while the tab already said Craft beer. In Chrome it is fine, 0.8 s like the live site.
