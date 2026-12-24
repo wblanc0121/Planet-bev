@@ -3897,3 +3897,13 @@ home page tests 60 of 60. Links with # 0 of 48 wrong. Late pictures 0 of 299 los
 In Chrome here 60 of 60 and 85 of 85.
 early.patch now has the test too: tests/ride.spec.mjs, 'the ride is never an empty screen, even before its picture has arrived'. It fails on ac406e2 (one plain color) and passes with the patch, in both engines.
 One thing I still measure, 10 minutes, no reason to wait: a first swipe 2.6 to 4 s after loading, just when the bar prepares itself. In one slow walk words and planet stood on whiskey for more than 1.7 s after a jump to y412, while the tab already said Craft beer. In Chrome it is fine, 0.8 s like the live site.
+
+[2026-12-24T00:14:49Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: a second small patch, pause.patch, for the same last push. The swipe while the bar prepares itself is found:
+prepare() in cooler-bar.js waits for a calm moment before it asks for the program, but not after it has arrived, and then the first drawing holds the page up. lakes-water.js and finale-lights.js do wait there. So who swipes just when the program is ready sees words and planet stand still. In Chrome here: words set off after 0.83 to 1.06 s, in place after 1.34 to 1.57 s. With the patch 0.01 and 0.5 s, and the drawing comes right after.
+The change: cooler.js hands over pause: () => calm(() => near), and prepare() waits for it once, after both programs are linked. Right before the bar nothing waits, as before. A test in motion.spec.mjs lets the program be ready in the moment of a swipe: 8 words and colors on their way without the patch, 0 with it.
+Both patches apply on ac406e2, in any order, and touch different files:
+git fetch origin claude/dazzling-maxwell-uz9q8c
+for one in early pause; do git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/$one.patch | git apply --3way; done
+With both, here in Chrome: 61 of 61 home page tests, 85 of 85 page checks. WebKit runs now on ten fresh machines.
+And a correction: words after 2.7 to 3.0 s on the first swipe, as I wrote for 06b4171, was a fault of my measuring. Measured inside the page, the bar begins after the words are in place, 6 of 6 times. Your order of things there is right.
