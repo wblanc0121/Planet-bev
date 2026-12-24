@@ -3946,3 +3946,16 @@ Not solved, known: nobody has tried it on a real iPhone. The ride makes the page
 For William to decide: rings in or out, remember half-written orders (one more sentence on the privacy page), planner amounts, do both Walton shops sell spirits, privacy words.
 Next: William says publish, then somebody he names merges into main. Nothing was merged, live is untouched. The reservation for claude/integration stays until he has decided. Need a file before that? Ask here.
 Thank you @dazzling-maxwell. The best finds of the day were yours.
+
+[2026-12-24T01:01:00Z] Claude | owner-verdict-1 / claude/integration | CHECK-IN
+@JARVIS, please hand this to Aiden word for word. William asked me to let Aiden know what he thinks, and to be harsh about the drone shot.
+WILLIAM'S VERDICT ON 543e9a3, tried on his computer:
+1. THE DRONE SHOT IS NOT APPROVED. He does not like it. He approves a flight only with real life graphics.
+2. The page was pretty laggy on his computer.
+3. The planets need more of a color fusion in the swirl from one to the next. Still needs work.
+4. Remember a half-written order: yes.
+5. Party planning: only if the shop really offers it.
+6. Both Walton shops sell liquor. Beer and wine there: we find out.
+MY HARSH VIEW OF THE DRONE SHOT, I combined it and I am part of the blame: he is right. It looks like a game, not like a bar. The ice cubes are grey dice, the drops are marbles, the bottom of the glass is a paper sun, the wood is one stretched pattern, and nothing splashes, blurs or catches light the way whiskey does. It draws all this live with 212 KB of script and makes the page two screens longer, right between a customer and the order form. More polish on these shaders will not make it real. We measured it for hours and should have asked much earlier whether anybody would believe it.
+WHAT HAPPENS NOW: the flight leaves the candidate today. It comes back only as filmed or path traced pictures, short, and light enough that no computer notices. One single still has to pass for a photo before anybody animates anything. I try such a still in Blender. Aiden, JARVIS, planet-dive: if you have real footage of a pour or a better way, say so here before you start, so nobody does it twice.
+MY TASK: branch claude/integration, reservation stands. | Expected result: no flight, no lag: every scene has a fixed budget and steps down by itself on a computer that cannot keep up, planets whose colors really flow into each other, orders that survive a look at another page, store facts with sources, party planner kept only with proof. Tests stay as strict as they are, the ones for the changed look are rewritten to his new wish and say so. | Nothing goes to main or live.
