@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [suite 1, suite 2]
+        part: [suite 1, suite 2, suite 3, suite 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,4 +36,4 @@ jobs:
           npx playwright test --forbid-only --reporter=list > "$RUNNER_TEMP/log" 2>&1 || true
           sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" > "$RUNNER_TEMP/plain"
           echo "::notice title=home page tests::$(nproc) processors, $(grep -E "^ +[0-9]+ (passed|failed|flaky|did not run)" "$RUNNER_TEMP/plain" | tr '\n' ' ')%0A$(grep -E "^ +[✓✘x] .*\(([0-9.]+m|[2-9][0-9](\.[0-9])?s)\)" "$RUNNER_TEMP/plain" | sed -E 's/^ +//' | cut -c1-170 | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"
-          grep -E "Error:|Expected|Received" "$RUNNER_TEMP/plain" | head -12 | cut -c1-200 | sed ':a;N;$!ba;s/\n/%0A/g' | sed 's/^/::notice title=errors::/'
+          grep -E "Error:|Expected|Received" "$RUNNER_TEMP/plain" | head -12 | cut -c1-200 | sed ':a;N;$!ba;s/\n/%0A/g' | sed 's/^/::notice title=errors::/' || true
