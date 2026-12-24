@@ -21,19 +21,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [suite 1, suite 2, suite 3, suite 4]
+        part: [suite 1, suite 2, suite 3, probe 1, probe 2, probe 3, probe 4]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: 023d983 with more time for three tests
+      - name: 023d983, for the suite with all fixes
         run: |
-          mkdir "$RUNNER_TEMP/new" && git archive 023d983 | tar -x -C "$RUNNER_TEMP/new"
-          cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/time.patch"
-      - name: All tests of the home page, as the main check runs them
+          mkdir "$RUNNER_TEMP/new" && git archive 023d983 | tar -x -C "$RUNNER_TEMP/new"; cd "$RUNNER_TEMP/new"
+          case "${{ matrix.part }}" in suite*) patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/next.patch";; *) cp "$GITHUB_WORKSPACE/.github/iphone-trial/probe.spec.mjs" tests/;; esac
+      - name: All tests of the home page as the main check runs them, or the same visit again and again
+        env:
+          OUT: ${{ runner.temp }}/visits
         run: |
           cd "$RUNNER_TEMP/new/tests" && npm ci
-          npx playwright test --forbid-only --reporter=list > "$RUNNER_TEMP/log" 2>&1 || true
-          sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" > "$RUNNER_TEMP/plain"
-          echo "::notice title=home page tests::$(nproc) processors, $(grep -E "^ +[0-9]+ (passed|failed|flaky|did not run)" "$RUNNER_TEMP/plain" | tr '\n' ' ')%0A$(grep -E "^ +[✓✘x] .*\(([0-9.]+m|[2-9][0-9](\.[0-9])?s)\)" "$RUNNER_TEMP/plain" | sed -E 's/^ +//' | cut -c1-170 | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"
-          grep -E "Error:|Expected|Received" "$RUNNER_TEMP/plain" | head -12 | cut -c1-200 | sed ':a;N;$!ba;s/\n/%0A/g' | sed 's/^/::notice title=errors::/' || true
+          case "${{ matrix.part }}" in
+            suite*)
+              npx playwright test --forbid-only --reporter=list > "$RUNNER_TEMP/log" 2>&1 || true
+              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" > "$RUNNER_TEMP/plain"
+              echo "::notice title=home page tests::$(nproc) processors, $(grep -E "^ +[0-9]+ (passed|failed|flaky|did not run)" "$RUNNER_TEMP/plain" | tr '\n' ' ')%0A$(grep -E "^ +[0-9]+\) |Error:|^ +[-+] " "$RUNNER_TEMP/plain" | cut -c1-190 | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')";;
+            *)
+              TURNS=14 timeout 1500 npx playwright test probe.spec.mjs --retries=0 --reporter=list > "$RUNNER_TEMP/log" 2>&1 || true
+              echo "::notice title=visits::$(sort "$OUT" | cut -c1-1500 | sed ':a;N;$!ba;s/\n/%0A/g')";;
+          esac
