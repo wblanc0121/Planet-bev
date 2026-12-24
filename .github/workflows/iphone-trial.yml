@@ -32,7 +32,10 @@ jobs:
           mkdir "$RUNNER_TEMP/new" && git archive "$what" dist | tar -x -C "$RUNNER_TEMP/new"
       - name: Install the iPhone browser engine
         working-directory: tests
-        run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
+        run: |
+          npm ci && bash ../.github/iphone-trial/get-webkit.sh
+          # On an iPhone the stand-in fonts find Arial Bold and Times New Roman Italic. Here fontconfig has to be told what they are.
+          mkdir -p ~/.config/fontconfig && cp ../.github/iphone-trial/fonts.conf ~/.config/fontconfig/fonts.conf && fc-match "Arial Bold"
       - name: Measure
         working-directory: tests
         env:
