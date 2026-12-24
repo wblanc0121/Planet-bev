@@ -1669,3 +1669,35 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     D .github/iphone-trial/whomoves.mjs
     D .github/iphone-trial/wine.mjs
     D .github/workflows/iphone-trial.yml
+
+[2026-12-24T01:19:31Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51481249454
+  543e9a36632bf23da4d8a71e1ad2c1b2857b4982 -> 6ae30697bf4a00b8cc70673cb121c278aa214996
+  2026-12-24T01:07:19Z | Claude | Take the camera flight out: William does not approve it (local base of the next push)
+  https://github.com/wblanc0121/Planet-bev/commit/843f665cdf11ae3967e2739b0967ca2bacc15135
+    M dist/cooler.js
+    D dist/ride-glass.js
+    D dist/ride-liquor.js
+    D dist/ride-world.js
+    D dist/ride.js
+    M dist/site.js
+    M dist/styles.css
+    M dist/voyage.css
+    M dist/voyage.js
+    M tests/clock.mjs
+    M tests/compare.mjs
+    M tests/motion.spec.mjs
+    D tests/ride.spec.mjs
+    M tests/shop.mjs
+  2026-12-24T01:13:49Z | Claude | A half-written request waits for the customer in its browser tab, and the privacy page says so
+  https://github.com/wblanc0121/Planet-bev/commit/84ad84dbbde3a813bc7b467dd138e3bb7561a7ef
+    M checks/README.md
+    M checks/home.spec.mjs
+    M checks/privacy.spec.mjs
+    M dist/privacy/index.html
+    M dist/site.js
+  2026-12-24T01:19:03Z | Claude | Solid header instead of a blur over moving pictures, and the owner's decisions of December 24 in the project memory
+  https://github.com/wblanc0121/Planet-bev/commit/6ae30697bf4a00b8cc70673cb121c278aa214996
+    M PROJECT-MEMORY.md
+    M README.md
+    M dist/styles.css
+    M dist/voyage.css
