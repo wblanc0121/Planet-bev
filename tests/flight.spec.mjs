@@ -18,17 +18,18 @@ const goTo = async (page, share) => {
   }, share);
   await noticed(page);
 };
+// Counts the pictures of the flight. Only in flight the glass lies as a layer over the bar behind it.
+const watchLayers = page => page.evaluate(() => {
+  const { enable } = WebGL2RenderingContext.prototype;
+  window.layers = 0;
+  WebGL2RenderingContext.prototype.enable = function (what) {
+    if (what === this.BLEND && this.canvas.id === 'order-canvas') window.layers++;
+    enable.call(this, what);
+  };
+});
 async function getReady(page) {
-  // Only in flight the glass lies as a layer over the bar behind it.
-  await page.addInitScript(() => {
-    const { enable } = WebGL2RenderingContext.prototype;
-    window.layers = 0;
-    WebGL2RenderingContext.prototype.enable = function (what) {
-      if (what === this.BLEND && this.canvas.id === 'order-canvas') window.layers++;
-      enable.call(this, what);
-    };
-  });
   await openPaused(page, 1040, 600, '/?drone');
+  await watchLayers(page);
   // Only the pour counts here. The second line takes the drawing away, and the photograph below it shows, in the same place.
   await page.addStyleTag({ content: `.order-layout { opacity: 0; }
     .plain #order-canvas { opacity: 0 !important; } .plain .order-world *, .plain .order-world::after { visibility: visible !important; transition: none !important; }` });
@@ -101,6 +102,74 @@ test('the flight follows the scroll, down and up again', async ({ page }) => {
   const up = await at(.86);
   const same = await difference(page, down, up), other = await difference(page, down, further);
   expect(same * 4, `${same} against ${other}`).toBeLessThan(other);
+});
+
+// All of these were found by a tester on December 24. Beside the form the glass has to stand at rest, whatever came before.
+test('the camera never flies for people who paused motion, nor by itself in front of their eyes', async ({ page }) => {
+  await getReady(page);
+  const toggle = name => page.getByRole('button', { name }).evaluate(button => button.click());
+  const flown = () => page.evaluate(() => { const { layers } = window; window.layers = 0; return layers; });
+  // Paused above the pour, then to the form, up past the pour and down again.
+  await toggle('Pause motion');
+  for (const share of [.5, 1.8, .5]) {
+    await goTo(page, share);
+    await wait(page, .5);
+  }
+  expect(await flown(), 'with motion paused').toBe(0);
+  // Resumed in the opening, where the button is, and a link that leads right past the pour to the map.
+  await jump(page, 0);
+  await noticed(page);
+  await toggle('Resume motion');
+  await noticed(page);
+  await jump(page, await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top + scrollY));
+  await noticed(page);
+  await wait(page, .3);
+  await flown();
+  // From there up to the form.
+  for (const share of [.1, .5]) {
+    await goTo(page, share);
+    await wait(page, .6);
+  }
+  expect(await flown(), 'from below').toBe(0);
+  // Whoever comes from above gets the flight, and only then.
+  await goTo(page, 1.8);
+  await wait(page, .3);
+  await goTo(page, .5);
+  await wait(page, 1);
+  expect(await flown(), 'from above').toBeGreaterThan(5);
+});
+
+test('a flight that gets ready in front of somebody waits for the next visit', async ({ page }) => {
+  let arrive;
+  const late = new Promise(done => { arrive = done; });
+  await page.route('**/order-pour-close*', async route => { await late; await route.continue(); });
+  await openPaused(page, 1040, 600, '/?drone');
+  await watchLayers(page);
+  await goTo(page, .8);
+  await playUntil(page, '[data-stage]', 'has-scene');
+  arrive();
+  await playUntil(page, '[data-stage]', 'has-flight');
+  await wait(page, 2);
+  expect(await page.evaluate(() => window.layers)).toBe(0);
+});
+
+test('the button in the opening leads into the flight', async ({ page }) => {
+  await page.goto('/?drone');
+  // A long look at the opening is enough to get everything ready.
+  await expect(page.locator('[data-stage]')).toHaveClass(/has-flight/, { timeout: 45_000 });
+  await watchLayers(page);
+  // The bar and the map lie on the way or just below. Their pictures must not arrive on the graphics chip while the camera flies.
+  await page.evaluate(() => {
+    const { texImage2D } = WebGL2RenderingContext.prototype;
+    window.unpacked = [];
+    WebGL2RenderingContext.prototype.texImage2D = function (...all) {
+      if (all.at(-1) instanceof HTMLImageElement && this.canvas.id !== 'order-canvas') window.unpacked.push(all.at(-1).src);
+      return texImage2D.apply(this, all);
+    };
+  });
+  await page.getByRole('link', { name: 'Start a custom order' }).click();
+  await expect.poll(() => page.evaluate(() => window.layers), { timeout: 20_000 }).toBeGreaterThan(5);
+  expect(await page.evaluate(() => window.unpacked)).toEqual([]);
 });
 
 test('the close-up is only for those who can use it', async ({ page, browser, baseURL }) => {

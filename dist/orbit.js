@@ -1,6 +1,6 @@
 // The pour behind the order form. The photograph lies on a net that comes forward where the glass, the bottle and the counter
 // stand, so they shift a little against the shelves as the pointer and the page move. The stream and the drink ripple.
-import { between, calm, clamp, createLoop, refused } from './voyage.js';
+import { addScene, between, calm, clamp, createLoop, refused } from './voyage.js';
 
 const lighting = {
   beer: [1.06, 1.12, .89],
@@ -119,7 +119,7 @@ function readShade(element) {
 // Without WebGL 2 there is no scene, and the still picture stays.
 export function startOrbit({ stage, canvas, category, moving }) {
   const photo = stage.querySelector('img');
-  const section = stage.closest('section') || stage;
+  const section = stage.closest('section') || stage, ticket = section.querySelector('.order-body') || section;
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
   if (!gl) return null;
 
@@ -132,6 +132,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
   let shown = [0, 0, 0, ...light];   // the pointer across and up, the scroll and the light, as they are drawn now
   let trip = null, flight = null;    // the camera's way down to the glass, see flight.js, and the same once the chip has it
   let away = true, fresh = false;    // out of sight, and not drawn since then
+  let flies = false;                 // only once the part was out of sight with the flight ready, or it would change before one's eyes
+  let before = scrollY, now = before;        // where the page stood one step ago, and where it stands
   let spot = [.5, .5], words = [0, false];   // where the flight begins in the picture, and how far the words reach over it
   let pace = 0, dense = true, fine = 1;      // seconds between two drawings of the flight, whether every frame gets one, how fine they are
 
@@ -222,6 +224,9 @@ export function startOrbit({ stage, canvas, category, moving }) {
     stale = true;
     render([0, 0, canvas.width, canvas.height]);
     stage.classList.add('has-scene');
+    // Another window shows another part of the picture, also while nobody scrolls.
+    fresh = true;
+    loop.queue();
   }
 
   // How far the words of this part of the page reach over the picture: from the left, or from above on phones.
@@ -255,10 +260,21 @@ export function startOrbit({ stage, canvas, category, moving }) {
     return sides.map((side, k) => (side + 1) / 2 * [canvas.width, canvas.height][k % 2]);
   }
 
+  // How far the glass moves over the canvas with the pointer.
+  function lean(across, up) {
+    const { wide, high, anchor } = net.frame, forward = depth(.36, .432), size = 2 - forward / 2;
+    const [x, y, z] = [((.36 - anchor) / wide + anchor - .5) * size * aspect, (.432 - .5) / high * size, forward - FOCUS];
+    const [moved, still] = [[across, up], [0, 0]].map(([a, u]) => {
+      const view = camera(.135 * a, .072 * u, 4 - FOCUS), far = view[3] * x + view[7] * y + view[11] * z + view[15];
+      return [0, 1].map(k => (view[k] * x + view[4 + k] * y + view[8 + k] * z + view[12 + k]) / far);
+    });
+    return [0, 1].map(k => moved[k] - still[k]);
+  }
+
   // Draws inside a part of the canvas and says whether something in it ripples.
   function render(part) {
     // After a flight the picture follows the scroll only once it leaves, or it would creep on after the landing.
-    const [across, up, scroll] = moving ? [shown[0], shown[1], flight ? Math.max(0, shown[2] - .1) : shown[2]] : [0, 0, 0];
+    const [across, up, scroll] = moving ? [shown[0], shown[1], flies ? Math.max(0, shown[2] - .1) : shown[2]] : [0, 0, 0];
     // Push in on the falling stream before pulling back to show the glass.
     const push = .36 * Math.max(0, -scroll) + .12 * Math.abs(scroll);
     const rest = camera(.135 * across + .035 * scroll, .072 * up + .12 * scroll, 4 - FOCUS - push);
@@ -276,15 +292,17 @@ export function startOrbit({ stage, canvas, category, moving }) {
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, first * 2);
     };
     if (flight?.at < 1) {
-      const view = flight.look({ ...net.frame, middle: spot });
-      flight.draw((one, { array, count }) => {
+      const view = flight.look({ ...net.frame, middle: spot, size: stage.clientHeight / net.frame.high / photo.naturalHeight });
+      // What the pointer had moved in front does not jump back when the camera takes off. It glides back along with it.
+      const [x, y] = lean(across, up), ahead = view.map((value, i) => value + (i % 4 < 2 ? [x, y][i % 4] * view[i - i % 4 + 3] : 0));
+      flight.draw((one, { array, count }, isAhead) => {
         gl.bindVertexArray(array);
-        paint(one, 0, count, part, view);
+        paint(one, 0, count, part, isAhead ? ahead : view);
       });
       gl.bindVertexArray(null);
       return stale = true;
     }
-    const rests = programs[0], ripples = flight?.pours || programs[1];
+    const rests = programs[0], ripples = flies ? flight.pours : programs[1];
     const inner = around(rest).map((side, k) => k < 2 ? Math.max(part[k], Math.floor(side)) : Math.min(part[k], Math.ceil(side)));
     const wet = inner[2] > inner[0] && inner[3] > inner[1];
     if (stale) paint(rests, net.wet, net.still, part);
@@ -293,30 +311,38 @@ export function startOrbit({ stage, canvas, category, moving }) {
     return wet;
   }
 
-  // Out of sight the camera goes to where the next visit begins: up at the bottle, or at rest for those who come from below.
-  function takeOff(place) {
-    flight?.jump(place);
+  // Out of sight the camera goes to where the next visit begins: up at the bottle for those who come from above, and at rest for
+  // everybody else, also while motion is off.
+  function takeOff(fromAbove) {
+    flies = !!flight;
+    flight?.jump(moving && fromAbove ? 0 : 1);
     aim = [0, 0];
     dense = stale = fresh = true;
   }
   // The camera waits at the bottle until the picture fills about half the window, and lands a little before it is in its place, so
   // that small steps of the page beside the form no longer move it. Neither does a form that grows with every item, because only
   // the upper part of the picture counts.
-  function fly({ left, top, bottom, width, height }, time) {
-    if (!flight) return;
-    flight.move(clamp((.88 - (top + Math.min(height, innerHeight) / 2) / innerHeight) / .22), time);
-    // A computer that cannot keep up draws every second frame, and then a coarser flight, not a jerky one. Once the camera stands
-    // still, all is as fine as ever.
+  function fly({ left, top, bottom, width, height }, start, time) {
+    if (!flies) return;
+    const middle = (top + Math.min(height, innerHeight) / 2) / innerHeight, upper = Math.max(top, 70);
+    // On phones and upright tablets the ticket lies over the lower part. A link that leads to it leaves only a stripe of the picture.
+    const lower = Math.min(bottom, innerHeight, innerWidth > 1023 ? bottom : ticket.getBoundingClientRect().top);
+    if (top < 0 && lower - upper < innerHeight * .2) flight.jump(1);
+    else flight.move(clamp(Math.max((.88 - middle) / .22, (.26 - start / innerHeight) / .15)), time);
+    if (flight.at < 1) aim = [0, 0];
+    // A computer that cannot keep up draws fewer pictures, and then a coarser flight, not a jerky one. Once the camera stands still,
+    // all is as fine as ever.
     pace = flight.at < 1 && flight.moves ? pace + (time - pace) * .2 : 0;
     if (pace > .024) dense = false;
-    const enough = pace > .05 ? .6 : flight.at < 1 ? fine : 1;
-    if (enough !== fine) {
-      fine = enough;
-      resize();
-    }
-    // Close up, the whiskey stands between the words and the ticket, in the middle of what the window shows of the picture.
-    const across = innerWidth > 720 ? .41 : .5, down = (Math.max(top, 70) + Math.min(bottom, innerHeight)) / 2;
-    spot = [(innerWidth * across - left) / width, clamp((down - top) / height, .1, .9)];
+    refine(pace > .05 ? .6 : flight.at < 1 ? fine : 1);
+    // Close up, the whiskey stands where the words and the ticket leave room, in the middle of what the window shows of the picture.
+    const across = innerWidth > 1023 ? .41 : innerWidth > 720 ? .66 : .5;
+    spot = [(innerWidth * across - left) / width, clamp(((upper + lower) / 2 - top) / height, .1, .9)];
+  }
+  function refine(enough) {
+    if (enough === fine) return;
+    fine = enough;
+    resize();
   }
 
   const loop = createLoop(stage, step => {
@@ -324,6 +350,11 @@ export function startOrbit({ stage, canvas, category, moving }) {
     const frame = section.getBoundingClientRect(), box = stage.getBoundingClientRect();
     const top = Math.max(box.top, frame.top), bottom = Math.min(box.bottom, frame.bottom), seen = Math.min(bottom, innerHeight) - Math.max(top, 0);
     const scroll = clamp((innerHeight - 2 * frame.top - frame.height) / (innerHeight + frame.height), -1, 1), way = Math.abs(scroll - shown[2]);
+    // Once the page has gone past, what is left above belongs to the picture at rest.
+    if (flies && flight.at < 1 && top < 0 && seen < innerHeight * .2) {
+      flight.jump(1);
+      fresh = stale = true;
+    }
     // While less than a tenth of the window shows the pour, the last drawing stays, as long as it was made for about this place.
     if (seen <= 0 || seen < innerHeight / 10 && way < .05 && !fresh) return false;
     waited += step;
@@ -334,31 +365,38 @@ export function startOrbit({ stage, canvas, category, moving }) {
     // While one scrolls, all of the page has to be drawn anew, so the pour takes part in every second frame at most, also where
     // frames come slowly. The pointer moves nothing but this picture, so it gets every frame of an ordinary screen.
     passed++;
-    // The camera in flight gets every frame, too, as long as the computer keeps up.
-    const quick = flight?.at < 1 ? flight.moves && dense : stale && !way;
-    if (moving && step && (waited < (quick ? .012 : .031) || way && !quick && passed < 2)) return true;
+    // The camera in flight gets every frame, too, as long as the computer keeps up. A screen may have only 30 frames a second.
+    const flying = flight?.at < 1, quick = flying ? flight.moves && dense : stale && !way;
+    if (moving && step && (waited < (quick ? .012 : .031) || way && !quick && passed < 2 && !(flying && pace < .04))) return true;
     const share = moving ? 1 - Math.exp(-waited * 7) : 1;
     shown = shown.map((value, i) => i === 2 || Math.abs(goal[i] - value) < .002 ? goal[i] : value + (goal[i] - value) * share);
     if (moving) {
       time += waited;
-      fly(box, waited);
+      fly(box, frame.top, waited);
     }
     waited = passed = 0;
     fresh = false;
     // Only what is in the window, and a little more: the browser scrolls ahead of the script, and the stage moves in its section.
     const wide = canvas.width / box.width, high = canvas.height / box.height;
     return render(moving ? [
-      Math.floor(Math.max(0, -box.left) * wide),
+      flying ? 0 : Math.floor(Math.max(0, -box.left) * wide),
       Math.floor(Math.max(0, box.bottom - Math.min(bottom + 15, innerHeight + 120)) * high),
-      Math.ceil((Math.min(box.right, innerWidth) - box.left) * wide),
+      flying ? canvas.width : Math.ceil((Math.min(box.right, innerWidth) - box.left) * wide),
       Math.ceil((box.bottom - Math.max(box.top, top - 15, -120)) * high),
     ] : [0, 0, canvas.width, canvas.height]) || !arrived();
   });
   const above = () => stage.getBoundingClientRect().top > 0;
   new IntersectionObserver(entries => {
-    away = !entries.at(-1).isIntersecting;
-    if (away) takeOff(above() ? 0 : 1);
+    const { isIntersecting, boundingClientRect: box } = entries.at(-1);
+    // A link can lead right past this part, so what counts is where the page stood one step ago.
+    const fromAbove = before + innerHeight / 2 < box.top + scrollY + box.height / 2;
+    if (away && isIntersecting && flight && flight.at !== Number(!(moving && fromAbove))) takeOff(fromAbove);
+    away = !isIntersecting;
+    if (away) takeOff(box.top > 0);
   }).observe(stage);
+  // Until the camera has landed, the other parts of the page wait with their preparations. Where it stops on its way, because nobody
+  // scrolls on, they need not wait.
+  addScene({ get busy() { return loop.visible && flies && (flight.moves || fresh); } });
 
   section.addEventListener('pointermove', event => {
     if (!moving || event.pointerType === 'touch' || flight?.at < 1) return;
@@ -367,11 +405,19 @@ export function startOrbit({ stage, canvas, category, moving }) {
     loop.queue();
   });
   section.addEventListener('pointerleave', () => { aim = [0, 0]; if (moving) loop.queue(); });
-  addEventListener('scroll', () => { if (moving || stale) loop.queue(); }, { passive: true });
+  addEventListener('scroll', () => {
+    [before, now] = [now, scrollY];
+    if (moving || stale) loop.queue();
+  }, { passive: true });
   new ResizeObserver(resize).observe(stage);
+  // Another window can bring this part into sight without a scroll and without another size.
+  addEventListener('resize', () => {
+    fresh = true;
+    loop.queue();
+  });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    ready = false;
+    ready = flies = false;
     flight = null;
     stage.classList.remove('has-scene', 'has-flight');
   });
@@ -411,7 +457,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
       if (!await trip.prepare(gl, translate, isGone)) return;
       flight = trip;
       stage.classList.add('has-flight');
-      if (away) takeOff(above() ? 0 : 1);
+      flight.jump(1);
+      if (away) takeOff(above());
       stale = true;
       loop.queue();
     } catch (error) {
@@ -424,8 +471,9 @@ export function startOrbit({ stage, canvas, category, moving }) {
   return {
     setMotion(enabled) {
       moving = enabled;
-      if (!enabled) takeOff(1);
-      stale = true;
+      takeOff(away && above());
+      flies &&= away;
+      refine(1);
       loop.run(enabled);
     },
     setFlight(way) {

@@ -1,6 +1,6 @@
 // The cooler picks. The bar stays put while the shop slides one drink after the other down to the visitor.
 // cooler.css says where everything is, cooler-bar.js draws the scene, and this file says what happens when.
-import { addScene, calm, clamp, ease, set, whenNear } from './voyage.js';
+import { addScene, calm, clamp, ease, set, urgent, whenNear } from './voyage.js';
 
 const NUDGE = .1;         // the second drink comes once the visitor has looked at the first one and scrolls on by this much
 const NEXT = .48;         // or this far down the section at the latest
@@ -14,7 +14,7 @@ const STILL = 10;         // by no more than this many pixels: a swipe on a phon
 const PATIENCE = 2500;    // the empty bar waits this long for its scene, then the still drink steps in
 
 export function createCooler() {
-  const section = document.querySelector('.cooler');
+  const section = document.querySelector('.cooler'), hurry = urgent(section);
   const stage = section.querySelector('.cooler-stage');
   const picks = [...section.querySelectorAll('.feature-card')];
   // Its box holds the three measures of cooler.css. It is as high as the window with the browser's toolbar.
@@ -127,7 +127,7 @@ export function createCooler() {
       cover();
     }
     if (held && (near || quiet)) load();
-    if (held && near) come();
+    if (held && near) calm(hurry).then(come);
     place();
   }
   const isTall = () => Number(getComputedStyle(probe).getPropertyValue('--tall')) === 1;
@@ -156,7 +156,7 @@ export function createCooler() {
     try {
       const { startBar } = await import('./cooler-bar.js');
       bar = await startBar({
-        canvas, tall: isTall, wanted, pause: () => calm(() => near),
+        canvas, tall: isTall, wanted, pause: () => calm(hurry),
         lost: () => { drawn = false; cover(); },
         ready: () => { drawn = true; cover(); },
       });
@@ -175,7 +175,7 @@ export function createCooler() {
       canvas.remove();
       asked = false;
       const unseen = !near;
-      calm(() => near).then(() => { if (held) load(); });
+      calm(hurry).then(() => { if (held) load(); });
       // Nobody has seen the bar yet, so its first drink may still slide in.
       if (unseen) return;
     }
@@ -255,7 +255,7 @@ export function createCooler() {
   [probe, ...section.querySelectorAll('h2, h3, .category-link')].forEach(element => resized.observe(element));
   // The program of the scene is made ready long before the bar comes near: in the first calm moment after the page has
   // been moved, or after a long look at the opening. It must not slow down the first view.
-  const ready = still => calm(() => near, still).then(() => {
+  const ready = still => calm(hurry, still).then(() => {
     if (quiet) return;
     quiet = true;
     if (held) load();
@@ -272,7 +272,7 @@ export function createCooler() {
   whenNear(section, () => {
     if (!held) return;
     import('./cooler-bar.js').then(({ travel }) => travel(isTall())).catch(() => {});
-    calm(() => near).then(come);
+    calm(hurry).then(come);
   });
   whenNear(section, () => {
     near = true;

@@ -55,13 +55,33 @@ const changing = () => !!document.getAnimations?.().some(one => one instanceof C
 export const addScene = scene => { scenes.add(scene); };
 
 // Each calm moment belongs to one step of one scene, with a breath in between.
-// hurry: this scene is about to be seen, so it cannot wait any longer.
+// hurry: this scene cannot wait any longer. It is told whether another one is at work right now.
 export async function calm(hurry = () => false, still = 350) {
-  const breath = () => new Promise(done => setTimeout(done, 16));
-  const wait = () => performance.now() - Math.max(touched + still, last + 16) < 0 || [...scenes].some(scene => scene.busy) || changing();
-  do await breath(); while (!hurry() && wait());
+  const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
+  const wait = () => performance.now() - Math.max(touched + still, last + 16) < 0 || busy() || changing();
+  do await breath(); while (!hurry(busy()) && wait());
   last = performance.now();
 }
+
+// A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.
+let goal = null, until = 0;
+addEventListener('click', event => {
+  const link = event.target.closest?.('a[href^="#"]');
+  if (link) [goal, until] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000];
+}, { passive: true, capture: true });
+addEventListener('scroll', () => {
+  const now = performance.now();
+  if (now < until) until = Math.max(until, now + 300);
+}, { passive: true });
+for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
+
+// Whoever is about to see something cannot wait for a calm moment. But a part that is only passed is not meant, and beside a scene at
+// work it has to be well inside the window.
+export const urgent = element => atWork => {
+  if (performance.now() < until && goal && !goal.contains(element) && !element.contains(goal)) return false;
+  const { top, bottom } = element.getBoundingClientRect(), more = atWork ? -innerHeight / 4 : 250;
+  return top < innerHeight + more && bottom > -more;
+};
 
 // WebKit, the engine of every iPhone browser, refuses a picture that it is decoding at that moment, also for the page
 // itself, and the scene would stay black there. So a refused picture is handed over again a little later. Only WebKit is

@@ -1,5 +1,5 @@
 // The shop at night. The picture is finished without this file; here its lights follow the scroll.
-import { calm, clamp, whenNear } from './voyage.js';
+import { calm, clamp, urgent, whenNear } from './voyage.js';
 
 export function createFinale() {
   const section = document.querySelector('.arrival');
@@ -13,7 +13,7 @@ export function createFinale() {
     asked = true;
     try {
       const { startLights } = await import('./finale-lights.js');
-      const begin = () => startLights(section, photo, () => calm(() => photo.getBoundingClientRect().top < innerHeight + 250), near);
+      const begin = () => startLights(section, photo, () => calm(urgent(photo)), near);
       // The graphics chip can be taken away while the program waits for its pictures. Then it gets a second try.
       lights = await begin() || await near.then(begin);
       if (view) lights?.aim(share, view);

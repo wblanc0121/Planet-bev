@@ -433,22 +433,23 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   }
 
   const plates = () => (stage?.tall ?? tall()) ? 'tall' : 'wide';
-  // Hands a group to the graphics chip, one picture per frame, so that the page keeps moving.
+  // Hands a group to the graphics chip, one picture at a time, so that the page keeps moving. Whoever only glides past the bar on the
+  // way to another part is not disturbed there.
   async function fill(name, gently) {
     const images = await load(name), slot = { glass: 3, can: 7 }[name] ?? 0;
     if (!slot && name !== plates()) return;
     due.push(...images.map((image, i) => {
       let tries = 0;
       return function hand() {
-        if (!texture(slot + i, image) && tries++ < 50) due.unshift(hand);
+        if (!texture(slot + i, image) && tries++ < 50) return due.unshift(hand);
+        if (i < images.length - 1) return;
+        if (slot) drinks.find(drink => drink.name === name).here = true;
+        else shape = name;
       };
-    }), () => {
-      if (slot) drinks.find(drink => drink.name === name).here = true;
-      else shape = name;
-    });
+    }));
     while (due.length && (!gently || !on)) {
-      due.shift()();
-      if (due.length > 1) await new Promise(done => setTimeout(done, 16));
+      await pause();
+      if (!gently || !on) due.shift()?.();
     }
   }
   function finish() {

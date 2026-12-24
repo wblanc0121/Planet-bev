@@ -1,4 +1,4 @@
-import { calm, clamp, whenNear } from './voyage.js';
+import { calm, clamp, urgent, whenNear } from './voyage.js';
 
 // The store map. The list lights its shop on the board, and whiskey fills the lakes once the board is in place.
 export function createLakes() {
@@ -61,7 +61,7 @@ export function createLakes() {
     fetched = true;
     try {
       const { createWater } = await import('./lakes-water.js');
-      const start = () => createWater(board, level, () => calm(() => board.getBoundingClientRect().top < innerHeight + 250), near);
+      const start = () => createWater(board, level, () => calm(urgent(board)), near);
       // The graphics chip can be taken away while the program waits for its pictures. Then it gets a second try.
       water = await start() || await near.then(start);
       if (!water) return;

@@ -21,8 +21,8 @@ const WAY = [
 const LONGEST = 1 / 3.2;        // of the way per second, however fast somebody scrolls: a camera needs its time to land
 const PULL = 4;                 // how closely it follows the scroll below that speed
 
-// A soft line through all stops.
-function place(t) {
+// A soft line through all stops. closest: how much larger the picture may get, because in a high window it is large already.
+function place(t, closest = 3) {
   const next = Math.max(1, WAY.findIndex(([when]) => when >= t)), stop = i => WAY[clamp(i, 0, WAY.length - 1)];
   const [a, b, c, d] = [stop(next - 2), stop(next - 1), stop(next), stop(next + 1)], long = c[0] - b[0], s = (t - b[0]) / long;
   const value = k => k === 3 ? stop => Math.log(stop[3]) : stop => stop[k];
@@ -30,7 +30,7 @@ function place(t) {
     const [p, q, r, w] = [a, b, c, d].map(value(k)), go = (r - p) / (c[0] - a[0] || 1) * long, come = (w - q) / (d[0] - b[0] || 1) * long;
     return (2 * s ** 3 - 3 * s ** 2 + 1) * q + (s ** 3 - 2 * s ** 2 + s) * go + (3 * s ** 2 - 2 * s ** 3) * r + (s ** 3 - s ** 2) * come;
   });
-  return { x, y, zoom: Math.exp(zoom), side, up };
+  return { x, y, zoom: 1 + (Math.exp(zoom) - 1) * (closest - 1) / 2, side, up };
 }
 
 // How far a point stands in front of the middle of the glass, in the same measure.
@@ -189,6 +189,7 @@ async function picture(name) {
 export async function loadFlight(small) {
   const images = await Promise.all([small ? 'order-pour-close-small' : 'order-pour-close', 'order-pour-behind', 'order-pour-maps'].map(picture));
   let at = 1, speed = 0;        // 0 at the bottle, 1 at rest in front of the glass
+  let closest = 3;
   let gl, programs = [], nets = [];
 
   // A net over a part of the photograph, bent into depth, and left out where nothing is.
@@ -215,11 +216,15 @@ export async function loadFlight(small) {
   }
 
   // Sees the photograph as it lies on the page at the end, but from a place on the way. { wide, high, anchor }: the part of
-  // the photograph that the page shows. middle: the place of the page to which the way begins, as shares of that part.
-  function look({ wide, high, anchor, middle }) {
-    const { x, y, zoom, side, up } = place(at), far = FAR / zoom, [endX, endY] = WAY.at(-1).slice(1), end = ease((at - .42) / .58);
+  // the photograph that the page shows. middle: the place of the page to which the way begins, as shares of that part. size: of
+  // one point of the photograph on the page. More than five times that it looks painted.
+  function look({ wide, high, anchor, middle, size: point }) {
+    closest = clamp(5 / point, 1.3, 3);
+    const { x, y: aim, zoom, side, up } = place(at, closest), far = FAR / zoom, [endX, endY] = WAY.at(-1).slice(1), end = ease((at - .42) / .58);
     const from = [((middle[0] - anchor) * wide + anchor) * WIDE, ((middle[1] - .5) * high + .5) * HIGH];
-    const eye = [x + far * side, y - far * up], goal = [from[0] + (endX - from[0]) * end, from[1] + (endY - from[1]) * end];
+    const goal = [from[0] + (endX - from[0]) * end, from[1] + (endY - from[1]) * end];
+    // Above its upper edge there is no picture.
+    const y = Math.max(aim, (goal[1] - (.5 - .5 * high) * HIGH) / zoom), eye = [x + far * side, y - far * up];
     const size = [2 / wide / WIDE, -2 / high / HIGH], move = [2 * (anchor - .5 - anchor / wide), 1 / high];
     const [across, down] = [0, 1].map(k => size[k] * (goal[k] - ([x, y][k] - eye[k]) * zoom) + move[k]);
     return [size[0] * zoom, 0, 0, 0, 0, size[1] * zoom, 0, 0, -across / far, -down / far, 0, -1 / far,
@@ -305,7 +310,7 @@ export async function loadFlight(small) {
     // What a program needs to know about this moment. dots: of the canvas for each point of the photograph, at the end.
     // words: how far they reach over the picture, as a share, and whether they stand above it instead of beside it.
     tell(names, dots, [reach, above]) {
-      const { x, y, zoom } = place(at);
+      const { x, y, zoom } = place(at, closest);
       gl.uniform1f(names.uNear, at < 1 ? ease((zoom - 1.05) / 1.3) : 0);
       gl.uniform4f(names.uWords, above ? .6 * (1 - between(at, .15, .4)) : .8 * (1 - between(at, .9, 1)), reach, Number(above), 0);
       gl.uniform2f(names.uSize, gl.canvas.width, gl.canvas.height);
@@ -316,12 +321,12 @@ export async function loadFlight(small) {
       gl.uniform1f(names.uFine, Math.max(0, Math.log2(images[0].naturalWidth / WINDOW[2] / dots / zoom)));
     },
     look,
-    // Draws both layers with paint(program, net).
+    // Draws both layers with paint(program, net, isAhead).
     draw(paint) {
       paint(programs[0], nets[0]);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      paint(programs[1], nets[1]);
+      paint(programs[1], nets[1], true);
       gl.disable(gl.BLEND);
     },
   };

@@ -365,8 +365,12 @@ async function loadWay() {
     console.warn('The camera stays in front of the glass.', error);
   }
 }
-// The pour gets ready while people still look at the bar, or the camera could not take off when they come.
-whenNear(stage, async () => {
+// The pour gets ready while people still look at the bar, or the camera could not take off when they come. With the flight it also
+// gets ready during a long quiet look at the opening, and as soon as somebody reaches for a link that leads to it.
+let begun = false;
+async function preparePour() {
+  if (begun) return;
+  begun = true;
   const way = loadWay();
   try {
     const { startOrbit } = await import('./orbit.js');
@@ -376,7 +380,14 @@ whenNear(stage, async () => {
   } catch (error) {
     console.warn('Planet Beverage is using the static order backdrop.', error);
   }
-}, '250%');
+}
+whenNear(stage, preparePour, '250%');
+if (new URLSearchParams(location.search).has('drone')) {
+  calm(() => begun, 4000).then(preparePour);
+  for (const link of document.querySelectorAll('a[href="#pickup-request"], a[href="#custom-order"]')) {
+    for (const sign of ['pointerenter', 'pointerdown', 'focus']) link.addEventListener(sign, preparePour, { once: true, passive: true });
+  }
+}
 
 // Style suggestions only. Inventory and prices are confirmed by the shop.
 const guide = {
