@@ -1801,3 +1801,12 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   2026-12-24T05:02:46Z | Grok | Grok: Let the painted splash flow along the ring
   https://github.com/wblanc0121/Planet-bev/commit/4e077b851754b981c1d55133a41bf4210f228c39
     M dist/liquid.js
+
+[2026-12-24T05:07:08Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51514795335
+  31703c3b644d0310c0035f0d629f223cf093c5fa -> a2ad3fa53234fb126ccc038d1cf2691a08fa5f93
+  2026-12-24T05:06:54Z | Claude | The flight tests are lighter, and the guard waits until the browser has reported what is out of sight
+  https://github.com/wblanc0121/Planet-bev/commit/a2ad3fa53234fb126ccc038d1cf2691a08fa5f93
+    M dist/site.js
+    M tests/clock.mjs
+    M tests/flight.spec.mjs
+    M tests/motion.spec.mjs
