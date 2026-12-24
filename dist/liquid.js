@@ -205,8 +205,8 @@ export function startPlanets({ visual, canvas, images, moving }) {
     return !refused || planet.tries++ >= 50;
   }
 
-  // Draws something once, into a picture of its own.
-  function drawInto(part, width, height, types) {
+  // Draws something once, into a picture of its own that stays in this place.
+  function drawInto(place, part, width, height, types) {
     use(part, { uGlass: 0 });
     const texture = createTexture(), target = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
@@ -222,7 +222,8 @@ export function startPlanets({ visual, canvas, images, moving }) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(target);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    return texture;
+    gl.activeTexture(place);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
   }
 
   // The stirred glass comes last, when the first planet already moves, and only while nobody is on the way.
@@ -230,25 +231,31 @@ export function startPlanets({ visual, canvas, images, moving }) {
     const mine = state;
     if (!mine || !gl.getExtension('OES_standard_derivatives')) return;
     try {
-      const [ball, space, tiles, dye] = [[vertexBall, inside], [vertexBall, outside], [vertexSource, unpack], [vertexSource, slopes]].map(both => build(...both));
+      const parts = [[vertexBall, inside], [vertexBall, outside], [vertexSource, unpack], [vertexSource, slopes]].map(both => build(...both));
+      const [ball, space, tiles, dye] = parts;
+      // Asking for a program too early would hold up the page, and so would its first drawing, which is why draw() makes one unseen.
+      const parallel = gl.getExtension('KHR_parallel_shader_compile');
+      const translated = ({ program }) => !parallel || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR);
       do {
         await calm();
         if (state !== mine) return;
-      } while (!upload(planets[3], glass, gl.LUMINANCE));
+      } while (!parts.every(translated) || !upload(planets[3], glass, gl.LUMINANCE));
       if (!planets[3].uploaded) return;
       // Finer steps than a byte has, where the device can draw them.
       const fine = gl.getExtension('OES_texture_half_float_linear') && gl.getExtension('EXT_color_buffer_half_float') && gl.getExtension('OES_texture_half_float');
-      const pictures = [drawInto(dye, 1024, 512, [gl.UNSIGNED_BYTE]), drawInto(tiles, 1280, 1280, fine ? [fine.HALF_FLOAT_OES, gl.UNSIGNED_BYTE] : [gl.UNSIGNED_BYTE])];
-      gl.deleteTexture(planets[3].texture);
-      await calm();
-      if (state !== mine) return;
-      use(ball, { uBefore: 0, uAfter: 1, uDye: 2, uFlow: 3 });
-      use(space, { uBefore: 0, uAfter: 1, uDye: 2 });
-      pictures.forEach((texture, i) => {
-        gl.activeTexture(gl.TEXTURE2 + i);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-      });
-      stir = { ball, space, since: performance.now() };
+      // Each step has a calm moment of its own.
+      for (const step of [
+        () => drawInto(gl.TEXTURE2, dye, 1024, 512, [gl.UNSIGNED_BYTE]),
+        () => drawInto(gl.TEXTURE3, tiles, 1280, 1280, fine ? [fine.HALF_FLOAT_OES, gl.UNSIGNED_BYTE] : [gl.UNSIGNED_BYTE]),
+        () => gl.deleteTexture(planets[3].texture),
+        () => use(ball, { uBefore: 0, uAfter: 1, uDye: 2, uFlow: 3 }),
+        () => use(space, { uBefore: 0, uAfter: 1, uDye: 2 }),
+      ]) {
+        await calm();
+        if (state !== mine) return;
+        step();
+      }
+      stir = { ball, space, since: performance.now(), tried: false };
       visual.classList.add('has-swirl');   // the checks wait for it
       schedule();
     } catch (error) {
@@ -341,7 +348,8 @@ export function startPlanets({ visual, canvas, images, moving }) {
       });
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    if (show > 0) {
+    if (show > 0 || stir && !stir.tried) {
+      stir.tried = true;
       const [one, two] = view.discs.slice(from);
       if (show < 1) gl.enable(gl.BLEND);
       for (const [part, shape, first, count] of [[stir.space, gl.TRIANGLE_STRIP, STEPS + 5, 2 * STEPS + 2], [stir.ball, gl.TRIANGLE_FAN, 3, STEPS + 2]]) {

@@ -150,7 +150,7 @@ function pool([x, y, wide, high]) {
   const rim = Array.from({ length: 25 }, (_, i) => [x + 1.01 * wide * Math.cos(i * Math.PI / 12), y + 1.01 * high * Math.sin(i * Math.PI / 12)]);
   return rim.slice(1).flatMap((place, i) => [x, y, ...rim[i], ...place]);
 }
-// Low strips over the lakes, found in the picture itself.
+// Low strips over the lakes, found in the picture itself. They reach a little over the shore, where the picture blends.
 function strips(image) {
   const width = image.naturalWidth / 5, height = image.naturalHeight, found = [];
   const pen = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d', { willReadFrequently: true });
@@ -184,7 +184,7 @@ export async function createWater(board, level, calm, near) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'low-power' });
   if (!gl) return null;
 
-  let mark, plain, lakes, parts, textures = [], dry, across, shape = '', shown = -1, lit = [0, 0, 0], goal = [0, 0, 0], scroll = .5;
+  let mark, ground, lakes, parts, textures = [], dry, across, shape = '', shown = -1, lit = [0, 0, 0], goal = [0, 0, 0], scroll = .5;
   let time = 0, since = 0, drew = false, toll = 0, scrolled = 0;
 
   function texture(unit, filter, ...content) {
@@ -194,6 +194,7 @@ export async function createWater(board, level, calm, near) {
     gl.texImage2D(gl.TEXTURE_2D, 0, ...content);
     if (refused(gl)) {
       gl.deleteTexture(made);
+      gl.bindTexture(gl.TEXTURE_2D, textures[unit]);
       return false;
     }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -212,7 +213,10 @@ export async function createWater(board, level, calm, near) {
     const images = await Promise.all(files(name).map(picture));
     if (gl.isContextLost() || name !== layout()) return false;
     for (const [unit, image] of images.slice(0, 3).entries()) {
-      for (let tries = 0; !upload(image, unit) && tries < 50; tries++) await new Promise(done => setTimeout(done, 60));
+      for (let tries = 0; !upload(image, unit); tries++) {
+        if (tries === 50) return false;
+        await new Promise(done => setTimeout(done, 60));
+      }
     }
     const [width, height] = [images[1].naturalWidth / 5, images[1].naturalHeight], frame = gl.createFramebuffer();
     own(3, width, height);
@@ -228,7 +232,7 @@ export async function createWater(board, level, calm, near) {
     const { map, cam, pools } = views[name], light = pools.flatMap(pool), water = strips(images[1]);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...light, ...water]), gl.STATIC_DRAW);
     parts = [light.length / 2, water.length / 2];
-    for (const one of [plain, lakes]) {
+    for (const one of [ground, lakes]) {
       gl.useProgram(one.program);
       gl.uniform4fv(one['uPools[0]'], pools.flatMap(([x, y, wide, high]) => [x, y, 1 / wide, 1 / high]));
       gl.uniformMatrix3fv(one.uMap, false, map);
@@ -257,7 +261,7 @@ export async function createWater(board, level, calm, near) {
         if (unit >= 0) gl.uniform1i(one[name], unit);
       }
     }
-    [mark, plain, lakes] = made;
+    [mark, ground, lakes] = made;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(box(0, 0, 1, 1)), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -295,7 +299,7 @@ export async function createWater(board, level, calm, near) {
     const { top, height } = canvas.getBoundingClientRect();
     const from = Math.max(0, -top), until = Math.min(height, innerHeight - top);
     // The last drawing stays while only an edge of the board is in the window.
-    if (step && until - from < innerHeight * .1) return false;
+    if (step && until - from < innerHeight * .1) return drew = false;
     const aim = level();
     const moving = Math.abs(aim - shown) > .002 || lit.some((value, i) => Math.abs(value - goal[i]) > .01);
     time += step;
@@ -319,12 +323,12 @@ export async function createWater(board, level, calm, near) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (step) {
       // Only the rows in the window, and some more for a scroll that runs ahead of the drawing.
-      const spare = innerHeight * .2, row = place => Math.round(clamp((height - place) / height) * canvas.height);
+      const spare = innerHeight * .3, row = place => Math.round(clamp((height - place) / height) * canvas.height);
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(0, row(until + spare), canvas.width, row(from - spare) - row(until + spare));
     }
-    gl.useProgram(plain.program);
-    gl.uniform3fv(plain.uLamp, lamp);
+    gl.useProgram(ground.program);
+    gl.uniform3fv(ground.uLamp, lamp);
     gl.drawArrays(gl.TRIANGLES, 0, parts[0]);
     if (!shown) return true;
     gl.useProgram(lakes.program);
