@@ -45,22 +45,35 @@ export function createLoop(target, draw) {
 
 // The first use of a scene holds up the page: its program, its pictures, its first frame. So these preparations wait for
 // a calm moment, in which nobody scrolls, taps or types and nothing on the screen is on its way.
-let touched = 0, last = 0;
+// A slow computer reports a movement late, together with its next frame, so some frames have to pass in quiet as well.
+let touched = 0, frames = 0, moved = 0, taken = 0;   // the time and the frame of the last movement, and the frame of the last step
+let waiting = 0, counting = false;
 for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keydown']) {
-  addEventListener(sign, () => { touched = performance.now(); }, { passive: true, capture: true });
+  addEventListener(sign, () => { [touched, moved] = [performance.now(), frames]; }, { passive: true, capture: true });
+}
+function count() {
+  frames++;
+  counting = waiting > 0;
+  if (counting) requestAnimationFrame(count);
 }
 const scenes = new Set();   // the scenes that are at work beside the one that prepares itself
 // Words and colors on their way from one planet or drink to the next, as CSS moves them.
 const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition);
 export const addScene = scene => { scenes.add(scene); };
 
-// Each calm moment belongs to one step of one scene, with a breath in between.
+// Each calm moment belongs to one step of one scene, with a frame in between.
 // hurry: this scene cannot wait any longer. It is told whether another one is at work right now.
 export async function calm(hurry = () => false, still = 350) {
   const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
-  const wait = () => performance.now() - Math.max(touched + still, last + 16) < 0 || busy() || changing();
+  const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || busy() || changing();
+  waiting++;
+  if (!counting) {
+    counting = true;
+    requestAnimationFrame(count);
+  }
   do await breath(); while (!hurry(busy()) && wait());
-  last = performance.now();
+  waiting--;
+  taken = frames;
 }
 
 // A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.

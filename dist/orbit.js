@@ -396,7 +396,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   }).observe(stage);
   // Until the camera has landed, the other parts of the page wait with their preparations. Where it stops on its way, because nobody
   // scrolls on, they need not wait.
-  addScene({ get busy() { return loop.visible && flies && (flight.moves || fresh); } });
+  addScene({ get busy() { return loop.visible && flies && flight.moves; } });
 
   section.addEventListener('pointermove', event => {
     if (!moving || event.pointerType === 'touch' || flight?.at < 1) return;
@@ -419,6 +419,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
     event.preventDefault();
     ready = flies = false;
     flight = null;
+    fine = 1;
     stage.classList.remove('has-scene', 'has-flight');
   });
   canvas.addEventListener('webglcontextrestored', begin);

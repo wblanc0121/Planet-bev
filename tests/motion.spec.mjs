@@ -60,6 +60,7 @@ test('planets at rest stay exactly on their still pictures', async ({ page }) =>
   for (const share of [0, .5, 1]) {
     await playSection(page, '#top', share);
     await play(page, 0);   // the jump settles first, and the bar, which prepares itself after it, lets go of the graphics chip
+    await playUntil(page, '.hero-visual', 'has-liquid');   // until its photograph is decoded, a planet is not drawn
     // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
     const drawn = [];
     for (let moment = 0; moment < 4; moment++) {
@@ -70,24 +71,39 @@ test('planets at rest stay exactly on their still pictures', async ({ page }) =>
   }
 });
 
-// In between, the colours are stirred into each other, so only the edge of the planet can tell whether it stays where it is.
+// In between, the colours are stirred into each other, so only the edge of the planet can tell whether it stays where it is. In
+// the pictures the planets lie up to three pixels apart, so it has to be on the way from the one place to the next.
 test('the planet keeps its place and size while its colours are stirred', async ({ page }) => {
+  test.slow();
   await openPaused(page, 1200, 640);   // the whole planet is in sight
   await playUntil(page, '.hero-visual', 'has-swirl');
-  await page.addStyleTag({ content: '.site-header, .hero-layout { visibility: hidden } .hero-visual::after { display: none !important }' });
-  const off = async () => {
-    const [drawn, plain] = [await outline(page, await picture(page)), await outline(page, await still(page))];
-    return Math.max(Math.hypot(drawn[0] - plain[0], drawn[1] - plain[1]), Math.abs(drawn[2] - plain[2]));
-  };
-  for (const share of [.28, .33, .39, .6, .67, .72]) {
+  // Without the words, and without the slow growth of the whole opening on the way down.
+  await page.addStyleTag({ content: `.site-header, .hero-layout { visibility: hidden } .hero-visual::after { display: none !important }
+    .hero-visual, .hero-art { transform: none !important; scale: none !important; translate: none !important }` });
+  const go = async share => {
     await playSection(page, '#top', share);
     await play(page, 0);
+    await playUntil(page, '.hero-visual', 'has-liquid');
+  };
+  const rest = [];
+  for (const share of [0, .5, 1]) {
+    await go(share);
+    rest.push(await outline(page, await still(page)));
+  }
+  const off = async () => {
+    const drawn = await outline(page, await picture(page));
+    const [beer, wine] = await page.evaluate(() => [...document.querySelectorAll('.hero-art')].slice(1).map(frame => Number(frame.style.opacity)));
+    const place = rest[0].map((from, i) => from + (rest[1][i] - from) * beer + (rest[2][i] - rest[1][i]) * wine);
+    return Math.max(Math.hypot(drawn[0] - place[0], drawn[1] - place[1]), Math.abs(drawn[2] - place[2]));
+  };
+  for (const share of [.28, .33, .39, .6, .67, .72]) {
+    await go(share);
     expect(await off(), `pixels off, ${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
   }
-  // Would it notice? A planet that is 5 pixels off, and one that is 2 % bigger.
-  for (const mistake of ['translate: 5px', 'translate: 0 -5px', 'scale: 1.02; transform-origin: 67.7% 49.5%']) {
+  // Would it notice? A planet that is 4 pixels off, and one that is 1.5 % bigger.
+  for (const mistake of ['translate: 4px', 'translate: 0 -4px', 'scale: 1.015; transform-origin: 67.7% 49.5%']) {
     const tag = await page.addStyleTag({ content: `.hero-liquid { ${mistake} }` });
-    expect(await off(), mistake).toBeGreaterThan(3.5);
+    expect(await off(), mistake).toBeGreaterThan(3);
     await tag.evaluate(style => style.remove());
   }
 });

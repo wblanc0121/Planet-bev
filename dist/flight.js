@@ -188,7 +188,7 @@ async function picture(name) {
 
 export async function loadFlight(small) {
   const images = await Promise.all([small ? 'order-pour-close-small' : 'order-pour-close', 'order-pour-behind', 'order-pour-maps'].map(picture));
-  let at = 1, speed = 0;        // 0 at the bottle, 1 at rest in front of the glass
+  let at = 1, speed = 0, goal = 1;        // 0 at the bottle, 1 at rest in front of the glass
   let closest = 3;
   let gl, programs = [], nets = [];
 
@@ -233,11 +233,13 @@ export async function loadFlight(small) {
 
   return {
     get at() { return at; },
-    get moves() { return speed !== 0; },
+    get moves() { return at !== goal; },
     get pours() { return programs[1]; },
-    jump(to) { [at, speed] = [to, 0]; },
+    // Back at the bottle, only the next picture knows how far it goes from there.
+    jump(to) { [at, speed, goal] = [to, 0, to < 1 ? null : 1]; },
     // Moves on for some seconds towards a place on the way, in small steps, or a slow computer would shoot past it.
-    move(goal, time) {
+    move(to, time) {
+      goal = to;
       for (let rest = time; rest > 0; rest -= .01) {
         const step = Math.min(rest, .01);
         speed = clamp(speed + ((goal - at) * PULL - 2 * speed) * PULL * step, -LONGEST, LONGEST);
