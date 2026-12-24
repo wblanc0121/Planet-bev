@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "python3 .agent-sync/agent_sync.py hook --provider grok-desktop",
+        "timeout": 45,
+        "failClosed": true
+      }
+    ]
+  }
+}

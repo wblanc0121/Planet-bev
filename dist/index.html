@@ -6,15 +6,33 @@
   <meta name="theme-color" content="#100d0b">
   <title>Planet Beverage | West Bloomfield &amp; Waterford Bottle Shops</title>
   <meta name="description" content="Visit three Planet Beverage locations in West Bloomfield and Waterford, Michigan. Explore seasonal finds and request craft beer, wine, spirits, or cases for pickup.">
+  <meta property="og:url" content="https://planet-beverage.pages.dev/">
   <meta property="og:title" content="Planet Beverage | Good taste. In orbit.">
   <meta property="og:description" content="Three family-owned Michigan locations for craft beer, wine, spirits, and special requests.">
-  <meta property="og:image" content="https://planet-beverage.pages.dev/assets/hero-wide.webp">
+  <meta property="og:image" content="https://planet-beverage.pages.dev/assets/share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="An amber planet with a ring of liquid, the Planet Beverage logo and the words Good taste. In orbit.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
-  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="icon" href="./assets/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="preload" href="./assets/hero-mobile.webp" as="image" type="image/webp" media="(max-width: 650px)" fetchpriority="high">
   <link rel="preload" href="./assets/barlow-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/instrument-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./order-motion.css">
+  <link rel="stylesheet" href="./voyage.css">
+  <link rel="stylesheet" href="./cooler.css">
+  <link rel="stylesheet" href="./lakes.css">
+  <link rel="stylesheet" href="./finale.css">
+  <link rel="modulepreload" href="./story.js" fetchpriority="low">
+  <link rel="modulepreload" href="./voyage.js" fetchpriority="low">
+  <link rel="modulepreload" href="./cooler.js" fetchpriority="low">
+  <link rel="modulepreload" href="./lakes.js" fetchpriority="low">
+  <link rel="modulepreload" href="./finale.js" fetchpriority="low">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -112,51 +130,77 @@
     </section>
 
     </div>
-    <section class="shelves" id="shelves" aria-labelledby="shelves-title">
-      <div class="shelf-stage">
-      <div class="wrap">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow section-kicker">From the West Bloomfield shop</p>
+    <section class="cooler" id="shelves" aria-labelledby="shelves-title">
+      <div class="cooler-stage">
+        <div class="wrap cooler-layout">
+          <div class="cooler-head">
+            <p>From the West Bloomfield shop</p>
             <h2 id="shelves-title">COOLER <em>picks.</em></h2>
           </div>
-          <a class="text-link" href="https://www.facebook.com/planetbeveragewb/" target="_blank" rel="noopener noreferrer">More from our Facebook</a>
+          <div class="cooler-picks">
+            <article class="feature-card">
+              <div class="bar" aria-hidden="true">
+                <picture>
+                  <source media="(max-width: 720px) and (max-aspect-ratio: 4/5)" srcset="./assets/cooler-bar-tall.webp">
+                  <img class="bar-wood" src="./assets/cooler-bar-wide.webp" alt="" loading="lazy">
+                </picture>
+                <picture>
+                  <source media="(max-width: 720px) and (max-aspect-ratio: 4/5)" srcset="./assets/cooler-cold-tall.webp">
+                  <img class="bar-cold" src="./assets/cooler-cold-wide.webp" alt="" loading="lazy">
+                </picture>
+                <img class="bar-floor" src="./assets/cooler-glass-floor.webp" alt="" loading="lazy">
+                <img class="bar-drink" src="./assets/cooler-glass.webp" alt="" loading="lazy">
+                <img class="bar-glow" src="./assets/cooler-glass-glow.webp" alt="" loading="lazy">
+              </div>
+              <div class="feature-photo">
+                <img src="./assets/fb-cookie-crumble.webp" alt="Cookie Crumble being poured over ice at the Hiller Road counter" width="506" height="900" loading="lazy">
+              </div>
+              <div class="feature-copy">
+                <time datetime="2026-12-10">December 10, 2026</time>
+                <h3>Cookie Crumble</h3>
+                <p>Our holiday cooler pick, poured over ice right at the counter.</p>
+                <div class="feature-actions">
+                  <a class="feature-request" href="#pickup-request" data-category="cooler" data-product="Cookie Crumble">Request this drink</a>
+                  <a class="feature-reel" href="https://www.facebook.com/reel/4604757259777248/" target="_blank" rel="noopener noreferrer" aria-label="Watch the pour, the shop’s Cookie Crumble reel on Facebook, 31 seconds">Watch the pour</a>
+                </div>
+              </div>
+            </article>
+            <article class="feature-card">
+              <div class="bar" aria-hidden="true">
+                <picture>
+                  <source media="(max-width: 720px) and (max-aspect-ratio: 4/5)" srcset="./assets/cooler-bar-tall.webp">
+                  <img class="bar-wood" src="./assets/cooler-bar-wide.webp" alt="" loading="lazy">
+                </picture>
+                <picture>
+                  <source media="(max-width: 720px) and (max-aspect-ratio: 4/5)" srcset="./assets/cooler-cold-tall.webp">
+                  <img class="bar-cold" src="./assets/cooler-cold-wide.webp" alt="" loading="lazy">
+                </picture>
+                <img class="bar-floor" src="./assets/cooler-can-floor.webp" alt="" loading="lazy">
+                <img class="bar-drink" src="./assets/cooler-can.webp" alt="" loading="lazy">
+                <img class="bar-glow" src="./assets/cooler-can-glow.webp" alt="" loading="lazy">
+              </div>
+              <div class="feature-photo">
+                <img src="./assets/fb-winter-wonderland.webp" alt="Alani Nu Winter Wonderland cans and cases on display at Planet Beverage" width="526" height="701" loading="lazy">
+              </div>
+              <div class="feature-copy">
+                <time datetime="2026-12-02">December 2, 2026</time>
+                <h3>Winter Wonderland</h3>
+                <p>A seasonal Alani Nu energy drink. Ask the shop about a full case.</p>
+                <div class="feature-actions">
+                  <a class="feature-request" href="#pickup-request" data-category="cooler" data-product="Alani Nu Winter Wonderland">Request this drink</a>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="cooler-foot">
+            <nav aria-label="Request by drink category">
+              <a class="category-link" href="#pickup-request" data-category="beer">Craft Beer</a>
+              <a class="category-link" href="#pickup-request" data-category="wine">Wine</a>
+              <a class="category-link" href="#pickup-request" data-category="spirits">Spirits</a>
+            </nav>
+            <a class="cooler-more" href="https://www.facebook.com/planetbeveragewb/" target="_blank" rel="noopener noreferrer">More from our Facebook</a>
+          </div>
         </div>
-        <div class="feature-grid">
-          <div class="edition" aria-hidden="true"><span>01</span><i></i>02</div>
-          <article class="feature-card">
-            <a class="feature-photo cookie-photo" href="https://www.facebook.com/reel/4604757259777248/" target="_blank" rel="noopener noreferrer" aria-label="Watch the shop’s Cookie Crumble reel on Facebook">
-              <img src="./assets/fb-cookie-crumble.webp" alt="Cookie Crumble being poured over ice at the Hiller Road counter" width="506" height="900" loading="lazy">
-              <span class="reel-time"><span aria-hidden="true"></span> 0:31</span>
-            </a>
-            <div class="feature-copy">
-              <time datetime="2026-12-10">December 10, 2026</time>
-              <h3>Cookie Crumble</h3>
-              <p>Our holiday cooler pick, poured over ice right at the counter.</p>
-              <a class="feature-request" href="#pickup-request" data-category="cooler" data-product="Cookie Crumble">Request this drink</a>
-            </div>
-          </article>
-          <article class="feature-card">
-            <div class="feature-photo alani-photo">
-              <img src="./assets/fb-winter-wonderland.webp" alt="Alani Nu Winter Wonderland cans and cases on display at Planet Beverage" width="526" height="701" loading="lazy">
-            </div>
-            <div class="feature-copy">
-              <time datetime="2026-12-02">December 2, 2026</time>
-              <h3>Winter Wonderland</h3>
-              <p>A seasonal Alani Nu energy drink. Ask the shop about a full case.</p>
-              <a class="feature-request" href="#pickup-request" data-category="cooler" data-product="Alani Nu Winter Wonderland">Request this drink</a>
-            </div>
-          </article>
-        </div>
-        <div class="shelf-bar">
-          <p>Request by category</p>
-          <nav aria-label="Request by drink category">
-            <a class="category-link" href="#pickup-request" data-category="beer">Craft Beer</a>
-            <a class="category-link" href="#pickup-request" data-category="wine">Wine</a>
-            <a class="category-link" href="#pickup-request" data-category="spirits">Spirits</a>
-          </nav>
-        </div>
-      </div>
       </div>
     </section>
 
@@ -229,7 +273,7 @@
               <button class="pill order-email-button" type="submit" name="channel" value="email"><span class="email-icon" aria-hidden="true"></span>Email request</button>
               <button class="pill order-message-button" type="submit" name="channel" value="messenger">Use Messenger</button>
             </div>
-            <p class="request-note">Review and send your request. The shop confirms price, stock, and pickup.</p>
+            <p class="request-note">Review and send your request. The shop confirms price, stock, and pickup. <a href="/party/">Planning a party? Work out how much to get.</a></p>
             <div class="order-summary" data-order-summary hidden>
               <p data-order-status role="status"></p>
               <label class="field">
@@ -254,35 +298,53 @@
       </div>
     </section>
 
-    <section class="visit" id="visit" aria-labelledby="visit-title">
-      <div class="visit-stage">
-      <div class="wrap visit-layout">
-        <figure class="store-image">
-          <img src="./assets/storefront.webp" alt="The illuminated globe sign above Planet Beverage’s Hiller Road storefront" width="672" height="523" loading="lazy">
-          <figcaption>Hiller Road · West Bloomfield</figcaption>
-        </figure>
-        <div class="visit-copy">
-          <h2 id="visit-title">THREE <em>locations.</em></h2>
-          <ul class="location-list">
-            <li>
-              <div><h3>2065 Hiller Road</h3><address>West Bloomfield Township, MI 48324</address><a class="branch-phone" href="tel:+12486813100">(248) 681-3100</a></div>
-              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=2065+Hiller+Rd+West+Bloomfield+MI+48324" target="_blank" rel="noopener noreferrer" aria-label="Directions to 2065 Hiller Road">Directions</a><a href="#pickup-request" data-pickup="hiller" aria-label="Request pickup at 2065 Hiller Road">Request pickup</a></div>
-            </li>
-            <li>
-              <div><h3>4289 W Walton Boulevard</h3><address>Waterford, MI 48329</address></div>
-              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4289+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4289 W Walton Boulevard">Directions</a><a href="#pickup-request" data-pickup="walton-4289" aria-label="Request pickup at 4289 W Walton Boulevard">Request pickup</a></div>
-            </li>
-            <li>
-              <div><h3>4290 W Walton Boulevard</h3><address>Waterford, MI 48329</address></div>
-              <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4290+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4290 W Walton Boulevard">Directions</a><a href="#pickup-request" data-pickup="walton-4290" aria-label="Request pickup at 4290 W Walton Boulevard">Request pickup</a></div>
-            </li>
-          </ul>
-          <div class="store-note">
-            <img src="./assets/fb-businessrate.webp" alt="" width="74" height="96" loading="lazy">
-            <p>In October, our West Bloomfield shop shared its 2026 BusinessRate recognition as the township’s #1 liquor store. <a class="inline-source" href="https://www.facebook.com/planetbeveragewb/" target="_blank" rel="noopener noreferrer">Planet Beverage on Facebook</a></p>
-          </div>
+    <section class="lakes" id="visit" aria-labelledby="visit-title">
+      <div class="lakes-map" aria-hidden="true">
+        <div class="lakes-board">
+          <picture>
+            <source media="(max-width: 720px)" srcset="./assets/lakes-tall.webp" width="1170" height="1760">
+            <img src="./assets/lakes-wide.webp" alt="" width="2000" height="1200" loading="lazy">
+          </picture>
+          <i data-pin="hiller"></i><i data-pin="walton-4290"></i><i data-pin="walton-4289"></i>
+          <span class="lakes-road" data-road="hiller">Hiller Road</span>
+          <span class="lakes-road" data-road="walton">Walton Boulevard</span>
         </div>
       </div>
+      <div class="wrap lakes-layout">
+        <h2 id="visit-title">THREE <em>locations.</em></h2>
+        <ul class="location-list">
+          <li data-store="hiller">
+            <div><h3><a href="/stores/hiller-road/">2065 Hiller Road</a></h3><address>West Bloomfield Township, MI 48324</address><a class="branch-phone" href="tel:+12486813100">(248) 681-3100</a></div>
+            <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=2065+Hiller+Rd+West+Bloomfield+MI+48324" target="_blank" rel="noopener noreferrer" aria-label="Directions to 2065 Hiller Road">Directions</a><a href="#pickup-request" data-pickup="hiller" aria-label="Request pickup at 2065 Hiller Road">Request pickup</a></div>
+          </li>
+          <li data-store="walton-4289">
+            <div><h3><a href="/stores/walton-4289/">4289 W Walton Boulevard</a></h3><address>Waterford, MI 48329</address></div>
+            <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4289+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4289 W Walton Boulevard">Directions</a><a href="#pickup-request" data-pickup="walton-4289" aria-label="Request pickup at 4289 W Walton Boulevard">Request pickup</a></div>
+          </li>
+          <li data-store="walton-4290">
+            <div><h3><a href="/stores/walton-4290/">4290 W Walton Boulevard</a></h3><address>Waterford, MI 48329</address></div>
+            <div class="branch-actions"><a href="https://www.google.com/maps/search/?api=1&amp;query=4290+W+Walton+Blvd+Waterford+MI+48329" target="_blank" rel="noopener noreferrer" aria-label="Directions to 4290 W Walton Boulevard">Directions</a><a href="#pickup-request" data-pickup="walton-4290" aria-label="Request pickup at 4290 W Walton Boulevard">Request pickup</a></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="arrival" aria-label="The Hiller Road shop at night">
+      <div class="arrival-scene">
+        <div class="arrival-sky" aria-hidden="true">
+          <p>PLANET <em>Beverage</em></p>
+        </div>
+        <figure class="arrival-shop">
+          <picture>
+            <source media="(max-width: 720px) and (orientation: portrait)" srcset="./assets/finale-tall.webp" width="1000" height="2060">
+            <img src="./assets/finale-wide.webp" alt="The illuminated globe sign above Planet Beverage’s Hiller Road storefront" width="2400" height="1488" loading="lazy">
+          </picture>
+          <figcaption>Hiller Road, West Bloomfield</figcaption>
+        </figure>
+      </div>
+      <div class="wrap arrival-note">
+        <img src="./assets/fb-businessrate.webp" alt="" width="74" height="96" loading="lazy">
+        <p>In October, our West Bloomfield shop shared its 2026 BusinessRate recognition as the township’s #1 liquor store. <a class="inline-source" href="https://www.facebook.com/planetbeveragewb/" target="_blank" rel="noopener noreferrer">Planet Beverage on Facebook</a></p>
       </div>
     </section>
   </main>
@@ -302,15 +364,12 @@
   </dialog>
 
   <footer class="site-footer">
-    <div class="horizon" aria-hidden="true">
-      <img src="./assets/hero-wide.webp" width="1672" height="941" loading="lazy" alt="">
-      <div>PLANET <em>Beverage</em></div>
-    </div>
     <div class="wrap footer-inner">
       <a class="logo-link" href="#top" aria-label="Planet Beverage home">
         <img src="./assets/planet-logo.webp" width="254" height="201" alt="Planet Beverage" loading="lazy">
       </a>
-      <p>Planet Beverage <span>·</span> West Bloomfield &amp; Waterford, MI</p>
+      <p>Planet Beverage, <span>West Bloomfield &amp; Waterford, MI</span></p>
+      <nav aria-label="More"><a class="text-link" href="/party/">Party planner</a><a class="text-link" href="/privacy/">Privacy</a></nav>
       <a class="text-link" href="#top">Back to top</a>
     </div>
   </footer>

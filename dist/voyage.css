@@ -1,0 +1,107 @@
+/* What the parts below the opening share. Each part has its own file: cooler, lakes, finale. */
+.site-header { transition: background-color .3s, border-color .3s; }
+.site-header.is-scrolled:not(.menu-open) {
+  background: linear-gradient(#0d0a08f0, #0d0a08d6 62%, #0d0a08b0);
+  border-bottom-color: #f6ecde1f;
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+/* Custom orders: the glass stands between the words and the ticket. */
+.custom-order { z-index: 0; display: grid; align-items: center; min-height: max(100svh, 45rem); padding-block: calc(var(--nav) + .5rem) 3.5rem; background: #0b0402; }
+.order-poster, #order-canvas { object-position: 7% 50%; }
+.order-world::after {
+  background:
+    linear-gradient(#0b0402 0%, #0b040200 16%, #0b040200 80%, #0b0402 100%),
+    linear-gradient(90deg, #0f0705d9 0%, #140a0799 16%, #180c0800 34%, #180c0800 60%, #0f0705b3 100%);
+}
+.order-layout { grid-template-columns: minmax(0, 1fr) minmax(26rem, 33rem); align-items: center; gap: clamp(1.5rem, 4vw, 4rem); }
+.order-heading { align-self: center; padding-top: 0; }
+.order-heading h2 { font-size: clamp(4.4rem, 7.5vw, 8.4rem); }
+.order-heading p { max-width: 23ch; }
+@media (min-width: 721px) { .order-heading p { text-wrap: balance; } }
+.order-phone { min-height: 2.75rem; color: #ffe0bd; font-size: .95rem; }
+
+.order-form { gap: 1rem; padding: clamp(1.4rem, 2.3vw, 2.1rem) clamp(1.25rem, 2.3vw, 2.1rem) clamp(1.6rem, 2.5vw, 2.2rem); background: none; box-shadow: none; }
+/* The paper lies under the fields: a torn-off ticket with punched sides, lit by the whiskey next to it. */
+.order-form::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; --hole: 4.9rem;
+  background:
+    radial-gradient(75% 60% at -12% 62%, #ffab4f8f, #ffb96733 48%, transparent 72%),
+    linear-gradient(100deg, #fff3de00 30%, #6b381b1f 100%),
+    url(./assets/voyage-paper.webp) 0 0 / 270px #f5eddb;   /* the colour of the paper, until its picture is there */
+  mask:
+    radial-gradient(circle at 0 var(--hole), #0000 .56rem, #000 .59rem) 0 0 / 51% calc(100% - 5px) no-repeat,
+    radial-gradient(circle at 100% var(--hole), #0000 .56rem, #000 .59rem) 100% 0 / 51% calc(100% - 5px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 100% / 10px 5.5px repeat-x;
+}
+.order-body { position: relative; isolation: isolate; }
+/* The shadow of the paper, also behind its holes and teeth. Not as a filter around the form: WebKit, so every iPhone, would
+   draw the whole ticket again for each letter that somebody types. */
+.order-form::after {
+  content: ""; position: absolute; z-index: -2; inset: 0; height: auto; mask: none;
+  background: linear-gradient(#05010099, #05010099) 50% 100% / calc(100% - 2px) calc(100% - 1px) no-repeat;
+  box-shadow: 0 1.4rem 3.2rem #05010099, 0 2px 4px #05010066;
+}
+.ticket-heading { min-height: 3.5rem; padding-bottom: 0; margin-bottom: .25rem; border-bottom: 0; background: linear-gradient(90deg, #a5805c 50%, transparent 0) 0 100% / 9px 1px repeat-x; }
+.ticket-heading > span { font-size: clamp(2.05rem, 2.7vw, 2.6rem); letter-spacing: -.01em; }
+.ticket-heading img { width: 3.4rem; }
+.field { font-weight: 650; }
+.field :is(input, select, textarea) { min-height: 3rem; border: 1px solid #a98a6b; border-radius: 3px; background-color: #fffaf0b8; }
+.order-actions { gap: .6rem; }
+.request-note a { display: inline-block; margin-inline: -.3rem; padding: .3rem; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; outline-offset: -2px; }
+.order-actions .pill { min-height: 3.1rem; }
+
+/* On very wide windows the glass grows with the picture. The words and the ticket keep their places beside it. */
+@media (min-width: 1921px) { .order-layout { width: 73.3vw; } }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .order-poster, #order-canvas { object-position: 17% 50%; }
+  .order-layout { grid-template-columns: minmax(0, 1fr) 26rem; }
+}
+@media (max-width: 1023px) {
+  .order-layout { grid-template-columns: minmax(0, .72fr) minmax(0, 1fr); gap: 1.3rem; }
+  .order-heading { align-self: start; padding-top: 1rem; }
+}
+/* Upright tablets: the words left of the glass, and the ticket across its foot. */
+@media (min-width: 721px) and (max-width: 1023px) and (min-height: 601px) {
+  .custom-order { display: block; min-height: 0; padding-block: calc(var(--nav) + 2.5rem) 4rem; }
+  .custom-order .order-world { inset: 0 0 auto; height: 43rem; }
+  .order-poster, #order-canvas { object-position: 0 50%; }
+  .custom-order .order-world::after { background: linear-gradient(#0b0402, #0b040200 18%, #0b040200 72%, #0b0402 98%); }
+  .order-layout { grid-template-columns: 1fr; gap: 0; }
+  .order-heading { min-height: 27.5rem; padding-top: 1.5rem; }
+  .order-heading h2 { font-size: 5.6rem; }
+}
+@media (max-width: 720px) {
+  .custom-order { display: block; min-height: 0; padding-block: 3rem 2.6rem; }
+  .order-layout { grid-template-columns: 1fr; }
+  .order-poster, #order-canvas { object-position: 36% 50%; }
+  .custom-order .order-heading { padding-top: 0; }
+  .order-heading h2 { font-size: clamp(3.2rem, 16.4vw, 5rem); }
+  .order-heading h2 em { display: inline; }
+  .order-heading p { max-width: 34ch; margin-top: .8rem; }
+  .order-form { padding-inline: 1.1rem; }
+  .custom-order .order-world::after { background: linear-gradient(#0b040266, #0b040200 30%, #0b040200 78%, #0b0402); }
+}
+/* Without script the header cannot change its colors, so it stays at the top of the page. */
+@media (scripting: none) { .site-header { position: absolute; } }
+
+/* The ride down the pour comes between the bar and this section, see site.js. Its last part, where the amber opens, ends in
+   the night of this section, and the picture here begins softly below it. With the ride behind it the bar needs no overlap
+   on phones, see cooler.css. Without a ride none of this applies. */
+.ride::before { background: linear-gradient(#1b0f0b calc(100% - 50lvh), #0b0402 calc(100% - 36lvh)); }
+.ride + .custom-order::after { height: 9rem; background: linear-gradient(#0b0402, #0b0402b3 30%, #0b04024d 62%, #0b040200); opacity: 1; }
+@media (max-width: 720px) { .cooler.is-held:has(+ .ride) { margin-bottom: 0; } }
+/* On wide screens the ticket covers a part of the glass. While the amber opens, the glass is alone at first, then the ticket
+   comes in. --veil goes from 1 to 0 while it opens. */
+@media screen and (min-width: 721px) {
+  .ride + .custom-order .order-body { --in: clamp(0, (.56 - var(--veil, 0)) * 4.5, 1); opacity: var(--in); translate: 0 calc((1 - var(--in)) * 4.5rem); }
+  .custom-order[data-veiled] .order-body { pointer-events: none; will-change: opacity, translate; }
+}
+/* The bar ends softly over the ride in every layout, also where it does not stay put. */
+[data-motion=on] .cooler:has(+ .ride)::after { content: ""; }
+
+/* The picture of the order section moves with the scroll, so its own shade never reaches the edge. This one does. */
+@media (min-width: 721px) {
+  .custom-order::before { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: 11rem; pointer-events: none; background: linear-gradient(#0b040200, #0b040233 25%, #0b040280 52%, #0b0402cc 76%, #0b0402); }
+}

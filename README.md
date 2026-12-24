@@ -1,6 +1,6 @@
 # Planet Beverage
 
-**Working here as an AI agent? Start with [AGENTS.md](AGENTS.md) and [Chatlog.txt](Chatlog.txt).** Register on first connection; check in with a task and expected result before work, report significant progress, and check out with verified results or blockers when done.
+**Working here as an AI agent? Start with [AGENTS.md](AGENTS.md) and [Chatlog.txt](https://github.com/wblanc0121/Planet-bev/blob/coordination/Chatlog.txt).** Register on first connection; check in with a task and expected result before work, report significant progress, and check out with verified results or blockers when done.
 
 
 A static site for the three Planet Beverage shops in West Bloomfield Township and Waterford, Michigan.
@@ -17,6 +17,10 @@ From this directory, run `python3 -m http.server 3000 --directory dist` and open
 - `dist/site.js` handles navigation, custom-order requests and motion preferences.
 - `dist/liquid.js` animates the liquid in the hero backdrop.
 - `dist/orbit.js` implements the interactive Three.js scene and liquid shaders.
+- `dist/cooler.css`, `dist/cooler.js` and `dist/cooler-bar.js` hold the bar of the cooler picks: where everything stands and how it looks at rest, what happens when, and the moving scene.
+- `dist/ride.js` and `dist/ride-*.js` fly the camera down the whiskey pour, from the bar into the glass of the order section.
+- `dist/lakes.js` and `dist/finale.js` move the store map and the night ending. `dist/voyage.css` and `dist/voyage.js` hold what these parts share.
+- `dist/stores`, `dist/party`, `dist/privacy` and `dist/404.html` are the pages beside the home page. They share `dist/pages.css`. `dist/_headers` holds the security rules and `dist/_redirects` the short links, both for Cloudflare.
 
 ## Checks and publishing
 
@@ -34,7 +38,9 @@ python3 -m unittest discover -p 'test_*.py'
 node compare.mjs BEFORE_DIR AFTER_DIR   # two copies of dist
 ```
 
-The steps every AI follows are in [AGENTS.md](AGENTS.md). [PROJECT-MEMORY.md](PROJECT-MEMORY.md) holds the owner's rules and past decisions. [TASKS.md](TASKS.md) shows who has reserved which files.
+The pages beside the home page, the phone fixes and the security rules have their own checks, also in WebKit, the engine of every iPhone browser. See [checks](checks/README.md).
+
+The steps every AI follows are in [AGENTS.md](AGENTS.md). [PROJECT-MEMORY.md](PROJECT-MEMORY.md) holds the owner's rules and past decisions. [TASKS.md](https://github.com/wblanc0121/Planet-bev/blob/coordination/TASKS.md) shows who has reserved which files.
 
 ## Custom orders
 
@@ -42,9 +48,12 @@ Visitors can choose a preferred pickup store, add items and quantities, and open
 
 ## Sources
 
-- The [Planet Beverage Facebook page](https://www.facebook.com/planetbeveragewb/) provides the storefront photo. The globe logo was extracted from the sign in that photo.
+- The [Planet Beverage Facebook page](https://www.facebook.com/planetbeveragewb/) provides the storefront photo. The globe logo was redrawn from the sign in that photo: `art/planet-logo.svg` is the drawing, the pages show it as a picture, because the iPhone's browser needs long to paint a drawing. Its coastlines come from Natural Earth (public domain) and its letters from TeX Gyre Schola Bold (GUST Font License).
 - The [shop’s About page](https://www.facebook.com/planetbeveragewb/about/) lists the email, West Bloomfield address, and phone. The public [Facebook timeline](https://www.facebook.com/planetbeveragewb/) supplies the Cookie Crumble reel still and December 10, 2026 post, the December 2 Winter Wonderland Alani photo, and the October 14 BusinessRate recognition graphic. The shop identifies itself as family-owned in that October post. These are dated editorial features with manual updates.
 - The [Waterford retailer directory](https://www.lotterymap.com/retailers/michigan/waterford) lists Planet Beverage 4289 and Planet Beverage 4290 at their respective Walton Boulevard addresses.
 - The amber planet, beverage category artwork and pouring-glass backdrop were generated for this site.
+- The store map was rendered in Blender for this site. Lake shapes come from the USGS National Hydrography Dataset, lake names from the USGS Geographic Names Information System, roads from USGS and Census TIGER data, and shop positions from Overture Maps addresses (release 2026-12-16.0).
+- The night ending combines the shop's own storefront photo with the generated planet artwork. The ticket paper was made for this site.
+- The bar, the glass and the can of the cooler picks were modelled and rendered in Blender for this site. The scripts are in [art/cooler-bar](art/cooler-bar/README.md), with a short guide for the next drink. The label of the can was redrawn from the shop's own December 2 photo of Winter Wonderland. That design and the Alani Nu name belong to their owner.
 - [Santioni Spirits on Awwwards](https://www.awwwards.com/sites/santioni-spirits) was the reference for scroll-led beverage storytelling and playful liquid interactions.
 - Three.js r184 is distributed under the MIT license. Barlow Condensed, DM Sans and Instrument Serif are distributed under the SIL Open Font License. Copies of the licenses are in `dist/assets/vendor`.

@@ -15,6 +15,8 @@ const SCREENS = [
   { name: 'Menu', needs: '.site-nav', section: '#top', share: 0, press: '.menu-toggle', only: 'phone' },
   { name: 'First cooler pick', needs: '.feature-card:nth-of-type(1)', section: '#shelves', share: .2 },
   { name: 'Second cooler pick', needs: '.feature-card:nth-of-type(2)', section: '#shelves', share: .9 },
+  { name: 'Ride, falling', needs: '.ride canvas', section: '.ride', share: .15 },
+  { name: 'Ride, in the glass', needs: '.ride canvas', section: '.ride', share: .7 },
   { name: 'Order form', needs: '[data-order-form]', section: '#custom-order', whole: true },
   { name: 'Locations', needs: '.location-list', section: '#visit', whole: true },
   { name: 'Ending', needs: '.site-footer', section: '.site-footer', share: 1 },
@@ -81,11 +83,15 @@ async function openSite(browser, dir, [width, height]) {
   await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
   await page.evaluate(() => Promise.allSettled([document.fonts.ready, ...Array.from(document.images, image => {
     image.loading = 'eager';
+    image.decoding = 'sync';
     return image.decode();
   })]));
-  // The pour loads when it is first needed. Stop at its first frame, so its animation always starts the same.
-  await goTo('#custom-order', 0);
-  for (let i = 0; i < 40 && !await page.locator('[data-stage].has-scene').count(); i++) await tick();
+  // Both scenes load when they are first needed. Stop at their first frame, so their animation always starts the same.
+  for (const [section, drawn] of [['.ride', '.has-ride'], ['#custom-order', '[data-stage].has-scene']]) {
+    if (!await page.locator(section).count()) continue;
+    await goTo(section, .5);
+    for (let i = 0; i < 40 && !await page.locator(drawn).count(); i++) await tick();
+  }
 
   return {
     close: () => context.close(),

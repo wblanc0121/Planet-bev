@@ -140,7 +140,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
       for (const parameter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) {
         gl.texParameteri(gl.TEXTURE_2D, parameter, gl.LINEAR);
       }
-      return { texture, uploaded: '' };
+      return { texture, uploaded: '', tries: 0 };
     });
     const names = ['uBefore', 'uAfter', 'uFrom', 'uFade', 'uTimes', 'uCover', 'uAnchor', 'uPointer', 'uScroll', 'uPointerWake', 'uMobile'];
     state = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]));
@@ -158,7 +158,10 @@ export function startPlanets({ visual, canvas, images, moving }) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, planet.texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
-      planet.uploaded = image.currentSrc;
+      // WebKit refuses a picture that it is decoding at this moment. The page keeps its still one until a later try works.
+      const refused = gl.getError() === gl.INVALID_VALUE;
+      planet.uploaded = refused ? '' : image.currentSrc;
+      if (refused && planet.tries++ < 50) setTimeout(syncImages, 60);
     });
     // All three pictures have the same shape.
     const ready = images.find(image => image.naturalWidth);

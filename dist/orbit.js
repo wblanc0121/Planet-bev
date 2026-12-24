@@ -1,4 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
+import { refused } from './voyage.js';
 
 const lighting = {
   beer: [1.06, 1.12, .89],
@@ -99,6 +100,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
   world.add(mesh);
 
   let ready = false;
+  let fresh = false;   // the picture has just been handed over
+  let tries = 0;
   let visible = false;
   let lost = false;
   let failed = false;
@@ -142,6 +145,12 @@ export function startOrbit({ stage, canvas, category, moving }) {
     camera.position.set(horizontal, vertical, 4 - push);
     camera.lookAt(0, 0, .11);
     renderer.render(world, camera);
+    if (fresh && refused(renderer.getContext()) && tries++ < 50) {
+      texture.needsUpdate = true;
+      setTimeout(requestDraw, 60);
+      return;
+    }
+    fresh = false;
     if (!failed) stage.classList.add('has-scene');
     if (moving) requestDraw();
   }
@@ -156,8 +165,9 @@ export function startOrbit({ stage, canvas, category, moving }) {
     camera.updateProjectionMatrix();
     uniforms.uAspect.value = aspect;
     uniforms.uCover.value.set(Math.min(1,aspect / imageAspect), Math.min(1,imageAspect / aspect));
-    uniforms.uAnchor.value.x = matchMedia('(max-width: 720px)').matches ? .36 : .5;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.4, 1700 / width));
+    // The still picture and the moving one share one framing, set by object-position in the styles.
+    uniforms.uAnchor.value.x = parseFloat(getComputedStyle(photo).objectPosition) / 100;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, width > 720 ? 1.4 : 2, 1800 / width));
     renderer.setSize(width, height, false);
     readScroll();
     requestDraw();
@@ -166,7 +176,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   function imageReady() {
     if (!photo.naturalWidth) return;
     texture.needsUpdate = true;
-    ready = true;
+    ready = fresh = true;
     resize();
   }
 

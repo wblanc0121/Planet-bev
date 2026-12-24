@@ -183,6 +183,14 @@ for (const [name, button, breakIt] of [
   });
 }
 
+test('the tickets have the colour of their paper before its picture is there', async ({ page }) => {
+  await page.route('**/voyage-paper.webp', () => {});
+  for (const [address, sheet, part] of [['/party/', '.party .ticket'], ['/', '.order-form', '::before']]) {
+    await page.goto(address, { waitUntil: 'commit' });
+    await expect.poll(() => page.locator(sheet).first().evaluate((ticket, part) => getComputedStyle(ticket, part).backgroundColor, part), address).toBe('rgb(245, 237, 219)');
+  }
+});
+
 test('a very long note is still sent in full', async ({ page }) => {
   await page.goto('/party/');
   await page.getByLabel('Brands, styles or date').fill('Please '.repeat(80));

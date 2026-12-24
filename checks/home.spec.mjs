@@ -69,6 +69,84 @@ test('no field is so small that an iPhone zooms in on it', async ({ page }) => {
   }
 });
 
+// Files come late here, as on a slow phone.
+const comeLate = (page, waits) => page.route('**/*', async route => {
+  const { pathname } = new URL(route.request().url());
+  const [, wait = 0] = waits.find(([files]) => files.test(pathname)) || [];
+  await (wait instanceof Promise ? wait : new Promise(done => setTimeout(done, wait)));
+  await route.continue();
+});
+// Waits until the page has not moved for three looks in a row.
+const standsStill = async page => {
+  for (let same = 0, last = NaN; same < 3;) {
+    await page.waitForTimeout(150);
+    const now = await page.evaluate(() => scrollY);
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+};
+const offBy = page => page.evaluate(() => {
+  const here = scrollY;
+  document.querySelector(':target').scrollIntoView({ behavior: 'instant' });
+  return Math.abs(scrollY - here);
+});
+// A page opened at one of its parts still grows while it loads. In WebKit it glided to where the part was at first and stopped
+// there, up to a screen away.
+test.describe('opened at one of its parts, with motion on', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  const behavior = page => page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+  for (const address of ['/#visit', '/?pickup=hiller#pickup-request', '/#shelves']) {
+    test(`a slow phone stops in the right place for ${address}`, async ({ page }) => {
+      let arrive;
+      const late = new Promise(done => { arrive = done; });
+      await comeLate(page, [[/\.css$/, 500], [/\.js$/, 300], [/\.woff2$/, 1200], [/\.(webp|jpg|png)$/, late]]);
+      await page.goto(address, { waitUntil: 'commit' });
+      await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
+      expect(await behavior(page), 'while it loads it jumps').toBe('auto');
+      await page.waitForTimeout(1500);
+      arrive();
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(700);
+      expect(await behavior(page), 'then links glide again').toBe('smooth');
+      expect(await offBy(page), 'pixels away from the right place').toBeLessThan(13);
+    });
+  }
+  test.describe('and scrolled by hand', () => {
+    test.use({ isMobile: false, hasTouch: false });   // on a phone WebKit's test browser has no wheel
+    test('whoever has moved on is left alone', async ({ page }) => {
+      let arrive;
+      const late = new Promise(done => { arrive = done; });
+      await comeLate(page, [[/\.(webp|jpg|png)$/, late]]);
+      await page.goto('/#visit', { waitUntil: 'commit' });
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+      await standsStill(page);
+      await page.mouse.move(200, 400);
+      await page.mouse.wheel(0, -1500);
+      await standsStill(page);
+      const chosen = await page.evaluate(() => scrollY);
+      expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
+      arrive();
+      await page.waitForLoadState('load');
+      await standsStill(page);
+      expect(Math.abs(await page.evaluate(() => scrollY) - chosen), 'pixels moved when the page had loaded').toBeLessThan(80);
+    });
+  });
+});
+
+// WebKit runs the scripts before the style sheets are here. The script waits for them, but never for one that has failed.
+// The plain test, because a file that fails is reported in the console, and ours takes that for a fault.
+plain('a style sheet that fails does not take the order form with it', async ({ page }) => {
+  // It has failed long before the script asks for it, in a browser that keeps nothing of a sheet that failed.
+  await comeLate(page, [[/\.js$/, 400]]);
+  await page.addInitScript(() => {
+    const { get } = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'sheet');
+    Object.defineProperty(HTMLLinkElement.prototype, 'sheet', { get() { return /finale|lakes/.test(this.href) ? null : get.call(this); } });
+  });
+  await page.route(/\/(finale|lakes)\.css$/, route => route.abort());
+  await page.goto('/');
+  await expect(page.locator('[data-order-form]')).toBeVisible();
+});
+
 // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
 test('the drink guide shows its button on the smallest phones', async ({ page }) => {
   await page.goto('/');
@@ -85,6 +163,93 @@ test('the drink guide shows its button on the smallest phones', async ({ page })
 
 test.describe('with the planets moving', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  // How bright the opening is below its words, as a share of the still picture. Black where a planet is missing.
+  const brightness = async page => {
+    const seen = await page.screenshot();
+    const tag = await page.addStyleTag({ content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }' });
+    const still = await page.screenshot();
+    await tag.evaluate(style => style.remove());
+    return page.evaluate(async shots => {
+      const [drawn, picture] = await Promise.all(shots.map(async shot => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${shot}`;
+        await image.decode();
+        const { width, height } = image, pen = new OffscreenCanvas(width, height).getContext('2d');
+        pen.drawImage(image, 0, 0);
+        return pen.getImageData(0, height * .35, width, height * .55).data.reduce((sum, value, i) => i % 4 < 3 ? sum + value : sum, 0);
+      }));
+      return drawn / picture;
+    }, [seen, still].map(shot => shot.toString('base64')));
+  };
+  // WebKit refuses a picture that it is decoding at that moment. The opening stayed black then, on slow phones nearly always.
+  test('pictures that arrive late still get into the planet', async ({ page }) => {
+    await comeLate(page, [[/\.(webp|jpg|png)$/, 1200]]);
+    await page.goto('/');
+    await expect(page.locator('.hero-visual')).toHaveClass(/has-liquid/, { timeout: 30_000 });
+    await page.waitForTimeout(300);
+    expect(await brightness(page)).toBeGreaterThan(.8);
+  });
+  test('a picture the browser refuses at first gets into the planet with a later try', async ({ page }) => {
+    await page.addInitScript(() => {
+      const { texImage2D, getError } = WebGLRenderingContext.prototype, refused = new Set();
+      let error = 0;
+      WebGLRenderingContext.prototype.texImage2D = function (...rest) {
+        const { currentSrc } = rest.at(-1) || {};
+        if (!currentSrc || refused.has(currentSrc)) return texImage2D.apply(this, rest);
+        refused.add(currentSrc);
+        error = this.INVALID_VALUE;
+      };
+      WebGLRenderingContext.prototype.getError = function () {
+        const first = error || getError.call(this);
+        error = 0;
+        return first;
+      };
+    });
+    await page.goto('/');
+    await expect(page.locator('.hero-visual')).toHaveClass(/has-liquid/, { timeout: 30_000 });
+    await page.waitForTimeout(300);
+    expect(await brightness(page)).toBeGreaterThan(.8);
+  });
+  test.describe('in the engine of every iPhone browser', () => {
+    test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    test('the bar, the order scene, the map and the shop lights get every refused picture with a later try', async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.addInitScript(() => {
+        // Every scene refuses each of its pictures once.
+        const { getError } = WebGL2RenderingContext.prototype, errors = new WeakMap();
+        window.waiting = new Set();
+        window.taken = new Set();
+        for (const name of ['texImage2D', 'texSubImage2D']) {
+          const real = WebGL2RenderingContext.prototype[name];
+          WebGL2RenderingContext.prototype[name] = function (...rest) {
+            const picture = rest.at(-1);
+            if (!(picture instanceof HTMLImageElement)) return real.apply(this, rest);
+            const key = `${this.canvas.className || this.canvas.id || this.canvas.parentElement?.className} ${picture.currentSrc.split('/').pop()}`;
+            if (taken.has(key) || waiting.has(key)) {
+              waiting.delete(key);
+              taken.add(key);
+              return real.apply(this, rest);
+            }
+            waiting.add(key);
+            errors.set(this, this.INVALID_VALUE);
+          };
+        }
+        WebGL2RenderingContext.prototype.getError = function () {
+          const first = errors.get(this) || getError.call(this);
+          errors.delete(this);
+          return first;
+        };
+      });
+      await page.goto('/');
+      // The shop at the end of the page, where all is lit: half lit, its lights never take over while somebody looks.
+      for (const [section, ready] of [['#shelves', '.cooler.has-bar'], ['#custom-order', '.order-world.has-scene'], ['#visit', '.lakes-board.is-live'], ['footer', '.arrival.has-lights']]) {
+        await page.locator(section).evaluate(part => part.scrollIntoView({ behavior: 'instant' }));
+        await expect(page.locator(ready), `${section} has its scene`).toHaveCount(1, { timeout: 30_000 });
+      }
+      await expect.poll(() => page.evaluate(() => [...waiting]), 'pictures that never arrived').toEqual([]);
+      expect(await page.evaluate(() => taken.size), 'pictures handed over with the second try').toBeGreaterThan(12);
+    });
+  });
   // The drawing kept the upright picture until the wide one had arrived, and pulled it into an egg.
   test('a phone turned sideways shows a still planet until the wide picture is there', async ({ page }) => {
     test.setTimeout(90_000);

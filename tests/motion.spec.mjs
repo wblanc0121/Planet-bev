@@ -1,57 +1,10 @@
 // The site as most customers see it: with every animation running.
 import { test, expect, form, items, jump, playSection, sizes, fillOrder, expectOrderEmail } from './shop.mjs';
+import { openPaused, playUntil, picture, play, moves, difference } from './clock.mjs';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
 const motion = page => page.locator('html').getAttribute('data-motion');
-
-// Opens the site with its clock standing still. A running clock owes a slow machine more frames than it can draw.
-async function openPaused(page) {
-  await page.setViewportSize({ width: 800, height: 600 });
-  await page.clock.install({ time: 0 });
-  await page.clock.pauseAt(1000);
-  await page.goto('/');
-}
-
-// Moves the clock on until the element has the class. Every step draws one frame at most.
-const playUntil = (page, selector, name) => expect.poll(async () => {
-  await page.clock.fastForward(200);
-  return page.locator(selector).getAttribute('class');
-}).toContain(name);
-
-// Moves the clock on and pictures every step. The first four only let the last scroll or click settle.
-// Slides made in CSS follow the real clock, so they are finished before each picture.
-// It pictures the whole window: one of a larger element would resize the page and restart its drawing.
-const picture = page => page.screenshot({ animations: 'disabled' });
-async function play(page, steps) {
-  const pictures = [];
-  for (let step = 0; step < 4 + steps; step++) {
-    await page.clock.fastForward(200);
-    pictures.push(await picture(page));
-  }
-  return pictures.slice(4);
-}
-
-// Does the picture keep changing while only the site's clock moves?
-async function moves(page) {
-  const [first, ...later] = await play(page, 3);
-  return later.some(picture => !picture.equals(first));
-}
-
-// How much two pictures differ on average, from 0 to 255. They are made tiny first: that evens out the wobble of the
-// liquid, but not a planet that moved, grew or has the wrong color.
-const difference = (page, ...pictures) => page.evaluate(async sources => {
-  const [one, two] = await Promise.all(sources.map(async source => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${source}`;
-    await image.decode();
-    const context = new OffscreenCanvas(40, 30).getContext('2d');
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, 40, 30);
-    return [...context.getImageData(0, 0, 40, 30).data];
-  }));
-  return one.reduce((sum, value, index) => sum + Math.abs(value - two[index]), 0) / (40 * 30 * 3);
-}, pictures.map(picture => picture.toString('base64')));
 
 const scenes = [
   { share: 0, words: ['GOOD TASTE.', 'Three family-owned shops'] },
@@ -97,14 +50,105 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
   expect(await page.evaluate(() => document.querySelector('.journey').offsetHeight / innerHeight)).toBeCloseTo(2.55, 1);
   for (const share of [0, .28, .39, .5, .6, .72, 1]) {
     await playSection(page, '#top', share);
-    const [drawn] = await play(page, 1);
+    await play(page, 0);   // the jump settles first, and the bar, which prepares itself after it, lets go of the graphics chip
+    // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
+    const drawn = [];
+    for (let moment = 0; moment < 4; moment++) {
+      await page.clock.fastForward(940);
+      drawn.push(await picture(page));
+    }
     const stills = await page.addStyleTag({
       content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
     });
     const still = await picture(page);
     await stills.evaluate(tag => tag.remove());
-    expect(await difference(page, drawn, still), `${Math.round(share * 100)}% down the opening`).toBeLessThan(3.3);
+    expect(await difference(page, still, ...drawn), `${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
   }
+});
+
+// A preparation holds up the page for a moment. In the middle of a change everybody would see it.
+test('no scene prepares itself while words are on their way', async ({ page }) => {
+  await page.goto('/');
+  const waited = await page.evaluate(async () => {
+    const { calm } = await import('./voyage.js');
+    const word = document.body.appendChild(document.createElement('i'));
+    word.style.cssText = 'position: fixed; opacity: 0; transition: opacity 1.5s';
+    word.offsetWidth;   // the browser has to see it at 0 first
+    word.style.opacity = 1;
+    const from = performance.now();
+    await calm(() => false, 0);
+    return performance.now() - from;
+  });
+  expect(waited).toBeGreaterThan(1400);
+});
+
+// The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
+test('after the first swipe on a phone the words change before the bar begins', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/');
+  const changing = await page.evaluate(() => new Promise(done => {
+    const stage = document.querySelector('.cooler-stage');
+    new MutationObserver((changes, watch) => {
+      if (!stage.querySelector('.cooler-canvas')) return;
+      watch.disconnect();
+      done(document.getAnimations().filter(one => one instanceof CSSTransition && one.effect.target.closest('.hero')).length);
+    }).observe(stage, { childList: true });
+    scrollTo({ top: 515, behavior: 'instant' });
+  }));
+  expect(changing, 'words on their way when the bar begins').toBe(0);
+  await expect(page.getByRole('heading', { level: 1, name: scenes[1].words[0] })).toBeInViewport();
+});
+
+// The bar was told where the page stands only while it moved. Whoever stopped before the scene was ready looked at a dark bar.
+test('the bar is lit for somebody who stops where only its top is in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/ride.js', () => {});   // it never arrives. Once ready it sets the whole page going again, and the bar with it
+  await page.goto('/');
+  await page.evaluate(() => scrollTo({ top: document.querySelector('#shelves').getBoundingClientRect().top + scrollY - innerHeight * .4, behavior: 'instant' }));
+  await expect(page.locator('.cooler')).toHaveClass(/has-bar/, { timeout: 30_000 });
+  const light = async () => page.evaluate(async shot => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${shot}`;
+    await image.decode();
+    // The coolers at the far end of the bar shine in this strip.
+    const pen = new OffscreenCanvas(innerWidth, 100).getContext('2d');
+    pen.drawImage(image, 0, -document.querySelector('#shelves').getBoundingClientRect().top - 215);
+    const { data } = pen.getImageData(0, 0, innerWidth, 100);
+    return data.reduce((sum, value, i) => i % 4 < 3 ? sum + value : sum, 0) / data.length * 4 / 3;
+  }, (await page.screenshot()).toString('base64'));
+  await expect.poll(light, { timeout: 15_000 }).toBeGreaterThan(30);
+});
+
+// The browser translates the program of the bar beside the page. Its first drawing after that holds the page up, so by then
+// somebody may be swiping. Here the program is ready in the very moment of a swipe.
+test('a swipe does not wait for the first drawing of the bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    const READY = 0x91B1, own = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (...all) {
+      const gl = own.apply(this, all);
+      if (!gl || this.className !== 'cooler-canvas' || gl.held) return gl;
+      const { getExtension, getProgramParameter, drawArrays } = gl;
+      gl.held = true;
+      gl.getExtension = name => name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: READY } : getExtension.call(gl, name);
+      gl.getProgramParameter = (program, what) => {
+        if (what !== READY) return getProgramParameter.call(gl, program, what);
+        window.asked = true;
+        return !!window.swiped;
+      };
+      gl.drawArrays = (...rest) => {
+        window.drawn ??= { world: document.querySelector('.hero').dataset.world,
+          ways: document.getAnimations().filter(one => one instanceof CSSTransition && one.effect.target.closest('.hero')).length };
+        drawArrays.apply(gl, rest);
+      };
+      return gl;
+    };
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.asked, null, { timeout: 30_000 });
+  await page.evaluate(() => { window.swiped = true; scrollTo({ top: 515, behavior: 'instant' }); });
+  await page.waitForFunction(() => window.drawn, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
 });
 
 test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
@@ -127,6 +171,19 @@ test('the words follow the planets in both directions, after a jump and when pau
   for (const scene of [0, 1, 2, 1, 0, 2, 0]) await visit(scene);
   await page.getByRole('button', { name: 'Pause motion' }).click();
   for (const scene of [1, 2, 0]) await visit(scene);
+});
+
+test('no words slide while the page loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.slides = [];
+    addEventListener('transitionrun', event => {
+      if (event.target.closest('.reel')) slides.push(`${event.propertyName}: ${event.target.textContent}`);
+    }, true);
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero .reel')).toHaveCount(2);
+  await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); });
+  expect(await page.evaluate(() => slides)).toEqual([]);
 });
 
 test('without WebGL the still pictures fade into each other', async ({ page }) => {

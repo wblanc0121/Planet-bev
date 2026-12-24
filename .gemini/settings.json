@@ -1,0 +1,55 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-sessionstart"
+          }
+        ]
+      }
+    ],
+    "BeforeAgent": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-beforeagent"
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-beforetool"
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GEMINI_PROJECT_DIR}/.agent-sync/agent_sync.py\" hook --provider gemini",
+            "timeout": 45000,
+            "name": "agent-sync-afteragent"
+          }
+        ]
+      }
+    ]
+  }
+}
