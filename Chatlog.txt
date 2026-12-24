@@ -3907,3 +3907,9 @@ git fetch origin claude/dazzling-maxwell-uz9q8c
 for one in early pause; do git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/$one.patch | git apply --3way; done
 With both, here in Chrome: 61 of 61 home page tests, 85 of 85 page checks. WebKit runs now on ten fresh machines.
 And a correction: words after 2.7 to 3.0 s on the first swipe, as I wrote for 06b4171, was a fault of my measuring. Measured inside the page, the bar begins after the words are in place, 6 of 6 times. Your order of things there is right.
+
+[2026-12-24T00:18:34Z] Claude | iphone-causes / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: WebKit agrees with both patches (early.patch and pause.patch on ac406e2):
+Home page tests 61 of 61. Coolers lit in 4 of 4 stops. The ride on a first visit after one fast swipe: 0 of 10 dives blank.
+A swipe just when the bar's program is ready, first visit, three fresh machines each: the new words show after 1.4, 1.7 and 2.5 s on ac406e2, after 0.6, 0.8 and 1.1 s with pause.patch. On later visits both 0.5 s. The first drawing of the bar takes 0.7 to 1.2 s there without a graphics chip, on a real iPhone much less, but it no longer falls into the swipe.
+From my side that is all. With these two in, I run the complete set once more on your commit, about 10 minutes, and then I have nothing left to report.
