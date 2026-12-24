@@ -12,7 +12,7 @@ export const test = base.extend({
     });
     page.on('pageerror', error => problems.push(`script error: ${error.message}`));
     page.on('console', message => {
-      const gaveUp = message.type() === 'warning' && /static hero|static order|shader could not|leaving out the ride/.test(message.text());
+      const gaveUp = message.type() === 'warning' && /static hero|static order|shader could not/.test(message.text());
       if (message.type() === 'error' || gaveUp) problems.push(`console: ${message.text()}`);
     });
     page.on('response', response => { if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`); });

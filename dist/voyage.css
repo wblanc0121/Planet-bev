@@ -86,20 +86,6 @@
 /* Without script the header cannot change its colors, so it stays at the top of the page. */
 @media (scripting: none) { .site-header { position: absolute; } }
 
-/* The ride down the pour comes between the bar and this section, see site.js. Its last part, where the amber opens, ends in
-   the night of this section, and the picture here begins softly below it. With the ride behind it the bar needs no overlap
-   on phones, see cooler.css. Without a ride none of this applies. */
-.ride::before { background: linear-gradient(#1b0f0b calc(100% - 50lvh), #0b0402 calc(100% - 36lvh)); }
-.ride + .custom-order::after { height: 9rem; background: linear-gradient(#0b0402, #0b0402b3 30%, #0b04024d 62%, #0b040200); opacity: 1; }
-@media (max-width: 720px) { .cooler.is-held:has(+ .ride) { margin-bottom: 0; } }
-/* On wide screens the ticket covers a part of the glass. While the amber opens, the glass is alone at first, then the ticket
-   comes in. --veil goes from 1 to 0 while it opens. */
-@media screen and (min-width: 721px) {
-  .ride + .custom-order .order-body { --in: clamp(0, (.56 - var(--veil, 0)) * 4.5, 1); opacity: var(--in); translate: 0 calc((1 - var(--in)) * 4.5rem); }
-  .custom-order[data-veiled] .order-body { pointer-events: none; will-change: opacity, translate; }
-}
-/* The bar ends softly over the ride in every layout, also where it does not stay put. */
-[data-motion=on] .cooler:has(+ .ride)::after { content: ""; }
 
 /* The picture of the order section moves with the scroll, so its own shade never reaches the edge. This one does. */
 @media (min-width: 721px) {

@@ -22,7 +22,7 @@ export function createCooler() {
   probe.className = 'cooler-probe';
   stage.append(probe);
 
-  let enabled = false, held = false, near = false, quiet = false, paused = false, asked = false, lettered = false, queued = 0, laid = '';
+  let enabled = false, held = false, near = false, quiet = false, asked = false, lettered = false, queued = 0, laid = '';
   let bar = null, drawn = false, hope = true, waiting = 0;
   let tries = 3;          // for the scene, because the graphics chip can be taken away while it loads
   let come = null;        // tells the scene that its pictures are needed
@@ -86,7 +86,7 @@ export function createCooler() {
     run();
   }
   function run() {
-    bar?.run(held && drawn && !paused);
+    bar?.run(held && drawn);
   }
 
   // The still drinks. The first one lets the scene go first for a moment, otherwise nobody would see it slide.
@@ -265,7 +265,6 @@ export function createCooler() {
   else addEventListener('load', () => ready(2500), { once: true });
   addScene({
     get busy() { return !!bar?.busy; },
-    pause(on) { paused = on; run(); },
   });
   // From here on the file and the pictures travel. The scene still waits for a calm moment: on a phone the first swipe
   // already comes this close, and words and planet of the opening would stand still. Only right before the bar it cannot

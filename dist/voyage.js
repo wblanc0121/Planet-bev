@@ -63,15 +63,6 @@ export async function calm(hurry = () => false, still = 350) {
   last = performance.now();
 }
 
-// One scene has the graphics chip to itself, to find out how fast it is. The others stand still until then, or until
-// somebody scrolls.
-export async function alone(work) {
-  const pause = on => scenes.forEach(scene => scene.pause(on)), free = () => pause(false);
-  pause(true);
-  addEventListener('scroll', free, { once: true, passive: true });
-  try { return await work(); } finally { removeEventListener('scroll', free); free(); }
-}
-
 // WebKit, the engine of every iPhone browser, refuses a picture that it is decoding at that moment, also for the page
 // itself, and the scene would stay black there. So a refused picture is handed over again a little later. Only WebKit is
 // asked, because the question holds up the page.

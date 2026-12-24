@@ -9,7 +9,7 @@ export async function openPaused(page, width = 800, height = 600) {
   await page.goto('/');
 }
 
-// Moves the clock on until the element has the class. Every step draws one frame at most. The ride needs many steps
+// Moves the clock on until the element has the class. Every step draws one frame at most. A scene needs many steps
 // to get ready, because it lets the page move in between.
 export const playUntil = (page, selector, name) => expect.poll(async () => {
   await page.clock.fastForward(200);

@@ -1,5 +1,5 @@
 import {createStory} from './story.js';
-import {alone, calm} from './voyage.js';
+import {calm} from './voyage.js';
 const root = document.documentElement;
 const header = document.querySelector('[data-header]');
 const menu = document.querySelector('.menu-toggle');
@@ -29,15 +29,6 @@ try { savedMotion = localStorage.getItem('planet-motion'); } catch {}
 let moving;
 let selected = 'spirits';
 let scene;
-let sceneStarted = false;
-let sceneWaits = false;    // the ride has not arrived at the order scene yet
-let sceneAsleep = false;   // the ride covers the order scene completely
-let ride;
-let rideAsked = false;
-let rideLoading = false;
-let rideFlying = false;
-let passing = 0;           // the page is on its way past the ride, to a link or to what the Tab key found
-let tabbed = false;        // it was the Tab key
 let liquidBackdrop;
 let loadingBackdrop = false;
 let heroFrame = 0;
@@ -55,7 +46,6 @@ function paintProgress() {
   header.classList.toggle('is-scrolled', scroll > 22);
   story.paint(moving);
   paintJourney(scroll);
-  paintRide();
 }
 
 function animateHero() {
@@ -89,7 +79,7 @@ function setMotion(enabled) {
   root.dataset.motion = enabled ? 'on' : 'off';
   motionToggle.removeAttribute('aria-pressed');   // the words on the button say it
   motionToggle.lastElementChild.textContent = enabled ? 'Pause motion' : 'Resume motion';
-  scene?.setMotion(enabled && !sceneAsleep);
+  scene?.setMotion(enabled);
   liquidBackdrop?.setMotion(enabled);
   if (enabled) {
     queueHero();
@@ -329,194 +319,6 @@ new ResizeObserver(() => {
 }).observe(document.body);
 updateScroll();
 
-// The ride down the pour, between the cooler and the order section. CSS shows it only while motion is on.
-const rideBlock = document.createElement('div');
-rideBlock.className = 'ride';
-rideBlock.setAttribute('aria-hidden', 'true');
-rideBlock.innerHTML = '<div class="ride-stage"><canvas></canvas></div>';
-const rideStage = rideBlock.firstElementChild;
-rideStage.style.visibility = 'hidden';   // until paintRide knows where the page stands. A link may lead right past it.
-const rideCanvas = rideStage.firstElementChild;
-const poster = stage.querySelector('img');
-
-// The ride needs WebGL 2 and the CSS unit lvh. It asks once, as soon as motion is on, on the canvas and with the
-// settings that ride.js uses. Where the answer is no there never is a ride, so nothing on the page shifts later.
-function addRide() {
-  if (rideAsked || !moving) return;
-  rideAsked = true;
-  const settings = { alpha: true, antialias: false, powerPreference: 'high-performance' };
-  if (CSS.supports('height', '1lvh') && rideCanvas.getContext('webgl2', settings)) sceneSection.before(rideBlock);
-}
-addRide();
-
-// The files travel at once. All work that would hold up the page waits for calm moments, or until the ride is almost there.
-async function loadRide() {
-  rideLoading = true;
-  rideBlock.classList.add('is-near');
-  const pause = () => calm(() => rideBlock.getBoundingClientRect().top < innerHeight * 1.4);
-  for (const file of ['ride', 'ride-world', 'ride-liquor', 'ride-glass', 'assets/vendor/three.module.min', 'assets/vendor/three.core.min']) {
-    fetch(`./${file}.js`, { priority: 'low' }).catch(() => {});
-  }
-  try {
-    await pause();
-    const { startRide } = await import('./ride.js');
-    ride = await startRide({ stage: rideStage, canvas: rideCanvas, pause, alone, cut });
-  } catch (error) {
-    console.warn('Planet Beverage is leaving out the ride down the pour.', error);
-  }
-  if (!ride) {
-    removeRide();
-    return;
-  }
-  ride.setMotion(rideFlying);
-  updateScroll();
-}
-
-function removeRide() {
-  const start = rideBlock.getBoundingClientRect().top;
-  const end = sceneSection.getBoundingClientRect().top;
-  root.style.overflowAnchor = 'none';
-  rideBlock.remove();
-  // Whatever stands above the ride stays where it is on the screen. Someone inside the ride arrives at the order section,
-  // at the place where a link to it leads.
-  if (start <= 0) {
-    const place = Math.min(end, header.offsetHeight + parseFloat(getComputedStyle(sceneSection).scrollMarginTop));
-    scrollBy({ top: sceneSection.getBoundingClientRect().top - place, behavior: 'instant' });
-  }
-  root.style.overflowAnchor = '';
-  updateScroll();
-}
-
-// The middle of the glass in the picture of the pour, when the picture has this box.
-function glassIn(box) {
-  // The picture fills its box and is cut off at the sides or at the top and bottom, as object-fit: cover does.
-  const ratio = (poster.naturalWidth || 1900) / (poster.naturalHeight || 828);
-  const width = Math.max(box.width, box.height * ratio);
-  const height = width / ratio;
-  const across = parseFloat(getComputedStyle(poster).objectPosition) / 100;
-  return [box.left + (box.width - width) * across + width * .355, box.top + (box.height - height) / 2 + height * .58];
-}
-
-// The same as a share of the ride's stage. The amber opens there.
-function findGlass() {
-  const [left, top] = glassIn(poster.getBoundingClientRect());
-  const view = rideStage.getBoundingClientRect();
-  return [(left - view.left) / view.width, (top - view.top) / view.height];
-}
-
-// The picture behind the ride starts close to the glass and moves back as the amber opens.
-const zoom = open => 1 + .9 * (1 - open) ** 2;
-
-// It comes from the glass, wherever that stands in the picture. The stage by itself would grow from its .36, the
-// transform-origin in order-motion.css.
-// On wide screens the glass would still be below the window when the amber begins to open. So the picture starts as much
-// higher as it takes to see the glass, which holds its place for a moment and then goes along with the page. On phones
-// it would slide under the words, and there it is in sight anyway. way is how far the page scrolls while the amber opens.
-function followGlass(open, way) {
-  const { offsetWidth: width, offsetHeight: height, offsetTop } = stage;
-  const [across, down] = glassIn({ left: 0, top: 0, width, height });
-  let lift = 0;
-  if (open && innerWidth > 720) {
-    const middle = sceneSection.getBoundingClientRect().top + offsetTop + height / 2, glass = down - height / 2;
-    // Where it stands on the screen at the beginning and at the end of the opening.
-    const last = middle - (1 - open) * way + glass, first = Math.max(.78 * innerHeight, last);
-    lift = Math.max(0, middle + glass * zoom(open) - first - (last - first) * open ** 2);
-  }
-  return `translate(${(1 - zoom(open)) * (across - .36 * width)}px, ${-lift}px) scale(${zoom(open)})`;
-}
-
-function paintRide() {
-  addRide();
-  const shown = moving && rideBlock.isConnected;
-  const start = shown ? rideBlock.getBoundingClientRect().top : 0;
-  const end = shown ? sceneSection.getBoundingClientRect().top - header.offsetHeight : 0;
-  // One tenth is flown when the stage locks in place. It is over when the order section has arrived.
-  const lead = (end - start) / 9;
-  const trip = shown ? Math.min(1, Math.max(0, (lead - start) / (lead + end - start))) : 1;
-  const open = Math.min(1, Math.max(0, (trip - .82) / .16));
-  const flying = shown && open < 1 && !passing;
-  if (flying && start < innerHeight * 3.2 && !rideLoading) loadRide();
-  rideStage.style.visibility = flying ? '' : 'hidden';
-  stage.style.transform = flying ? followGlass(open, (lead + end - start) * .16) : '';
-  sceneSection.style.setProperty('--veil', flying ? 1 - open : 0);
-  sceneSection.toggleAttribute('data-veiled', flying && open < .67);   // on wide screens the ticket is still coming in, see voyage.css
-  const opening = flying && open > 0;
-  const glass = opening ? findGlass() : [.5, .5];
-  if (!ride?.cuts) cut(glass, opening ? open : 0);
-  // A phone never prepares or draws two scenes at once.
-  const waits = shown && start < 0 && open < 1;
-  if (waits !== sceneWaits) {
-    sceneWaits = waits;
-    if (!sceneStarted) sceneObserver[waits ? 'unobserve' : 'observe'](stage);
-  }
-  const asleep = waits && open === 0;
-  if (asleep !== sceneAsleep) {
-    sceneAsleep = asleep;
-    scene?.setMotion(moving && !asleep);
-  }
-  if (flying !== rideFlying) {
-    rideFlying = flying;
-    ride?.setMotion(flying);
-  }
-  if (!passing) ride?.setTrip(trip, open, ...glass);
-}
-
-// The hole in the amber is cut out of the stage: what shows through can be pressed, and nothing else.
-function cut(glass, open) {
-  rideStage.style.clipPath = open ? hole(glass, open) : '';
-}
-
-// Everything but the hole in the amber. Its edge has the same waves as in ride.js, without the last trembling 2%.
-function hole([x, y], open) {
-  const { clientWidth: width, clientHeight: height } = rideStage;
-  const reach = open * 1.55 * Math.hypot(width, height) / 2;
-  const edge = Array.from({ length: 73 }, (_, step) => {
-    const turn = step * Math.PI / 36;
-    const radius = reach * (.98 + .08 * Math.sin(turn * 3 + open * 6) + .05 * Math.sin(turn * 5 - open * 9));
-    return `${x * width + radius * Math.cos(turn)}px ${y * height - radius * Math.sin(turn)}px`;
-  });
-  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${edge.join()}, 0 0)`;
-}
-
-// Links to places on this page and the Tab key go past the ride, so it stays dark until the page has stood still for a
-// dozen frames. A slow phone has slow frames and waits longer by itself. Scrolling by hand ends it at once.
-function watchJump() {
-  let place = scrollY;
-  let still = 0;
-  cancelAnimationFrame(passing);
-  passing = requestAnimationFrame(function watch() {
-    // While the page loads, the browser may still be on its way to a # in the address.
-    still = scrollY === place && document.readyState === 'complete' ? still + 1 : 0;
-    place = scrollY;
-    if (still < 12) {
-      passing = requestAnimationFrame(watch);
-      return;
-    }
-    // The browser moves a link that gets the focus to the middle of the window. Held upright, the ride still covers a part.
-    const covers = moving && rideBlock.isConnected && sceneSection.getBoundingClientRect().top > header.offsetHeight + 1;
-    if (tabbed && covers && sceneSection.contains(document.activeElement)) sceneSection.scrollIntoView({ behavior: 'instant' });
-    stopPassing();
-  });
-}
-function stopPassing() {
-  cancelAnimationFrame(passing);
-  passing = 0;
-  tabbed = false;
-  updateScroll();
-}
-// Dark from the moment of the tap. On a slow phone the next frame may already stand in the middle of the ride.
-function jumpPast(focused = false) {
-  tabbed = focused;
-  watchJump();
-  paintRide();
-}
-document.addEventListener('click', event => {
-  if (event.target.closest?.('a[href^="#"]')) jumpPast();
-});
-addEventListener('popstate', () => jumpPast());
-for (const byHand of ['wheel', 'touchmove']) addEventListener(byHand, () => { if (passing) stopPassing(); }, { passive: true });
-if (location.hash) watchJump();
-
 // Opened at one of its parts, as in /#visit, the page still grows while it loads. A glide aims at where the part was at first,
 // and Safari takes it for a scroll by hand and lets go of the part, up to a screen away. So nothing glides until all is loaded:
 // then the browser holds the part in its place by itself, until the visitor moves on.
@@ -525,28 +327,15 @@ if (location.hash) {
   addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
 }
 
-// The Tab key never ends up on something the ride is covering.
-let tabKey = false;
-document.addEventListener('keydown', event => {
-  tabKey = event.key === 'Tab';
-  if (passing && /^( |Arrow|Page|Home|End)/.test(event.key)) stopPassing();
-});
-// Coming back to the window gives the same link its focus again. That is not the Tab key.
-for (const over of ['keyup', 'pointerdown']) document.addEventListener(over, () => { tabKey = false; });
-document.addEventListener('focusin', event => {
-  if (tabKey && (sceneSection.contains(event.target) || sceneSection.contains(event.relatedTarget))) jumpPast(true);
-});
-
 const sceneObserver = new IntersectionObserver(async entries => {
   if (!entries.some(entry => entry.isIntersecting)) return;
-  sceneStarted = true;
   sceneObserver.disconnect();
   try {
     const { startOrbit } = await import('./orbit.js');
     const canvas = document.getElementById('order-canvas');
     await calm();
     if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
-    scene = startOrbit({ stage, canvas, category: selected, moving: moving && !sceneAsleep });
+    scene = startOrbit({ stage, canvas, category: selected, moving });
     canvas.addEventListener('webglcontextlost', () => stage.classList.remove('has-scene'));
   } catch (error) {
     console.warn('Planet Beverage is using the static order backdrop.', error);

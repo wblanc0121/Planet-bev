@@ -102,7 +102,6 @@ test('after the first swipe on a phone the words change before the bar begins', 
 // The bar was told where the page stands only while it moved. Whoever stopped before the scene was ready looked at a dark bar.
 test('the bar is lit for somebody who stops where only its top is in sight', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route('**/ride.js', () => {});   // it never arrives. Once ready it sets the whole page going again, and the bar with it
   await page.goto('/');
   await page.evaluate(() => scrollTo({ top: document.querySelector('#shelves').getBoundingClientRect().top + scrollY - innerHeight * .4, behavior: 'instant' }));
   await expect(page.locator('.cooler')).toHaveClass(/has-bar/, { timeout: 30_000 });
