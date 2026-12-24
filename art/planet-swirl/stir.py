@@ -146,7 +146,9 @@ def without_ring(planet, hop, grapes):
         away = gaussian_filter(binary_dilation(around, iterations=4).astype(np.float32), 2) * (ABOVE < -.1)
         thin = gaussian_filter(light.astype(np.float32), 1) * (1 - away)
         shares = [share * (1 - away) * (1 - thin) for share in shares] + [away, thin]
-        sources += [photo(1, X - .5, Y - .02), photo(1, X, Y + .1)]
+        # What closes over the hop comes from the left, but without the line of light that runs there as well.
+        line = smooth(.055, .025, near_line(X - .5, Y - .02, LIGHT[0]))[..., None]
+        sources += [photo(1, X - .5, Y - .02) * (1 - line) + photo(1, X - .5, Y + .09) * line, photo(1, X, Y + .1)]
     if planet == 2:
         hole |= binary_dilation(grapes, iterations=5)
     return fill(photo(planet, X, Y), hole, sources, shares)

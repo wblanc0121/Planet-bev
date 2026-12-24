@@ -498,6 +498,11 @@ body:has(#pair[open]){overflow:hidden}
  .hero-intro{margin-block:1rem}
  .hero h1{font-size:min(12vw,15svh)}
 }
+/* An upright tablet shows only a part of the wide picture: the part with the planet, and a shade behind the words on it. liquid.js reads the place here. */
+@media(min-width:650.02px) and (max-aspect-ratio:1/1){
+ .hero-art img{object-position:79% center}
+ .hero-visual:after{background:radial-gradient(64% 23% at 16% 57%,#090604d9,#0906049c 50%,transparent),linear-gradient(90deg,#090604ed,#09060480 33%,transparent 63%),linear-gradient(0deg,#100d0b 0%,transparent 32%,transparent 75%,#100d0baa)}
+}
 /* A phone held sideways, or a page made twice as large: the header gets lower, and the whole opening fits below it. */
 @media (max-height: 550px) {
   .header-inner { height: 3.7rem; }

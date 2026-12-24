@@ -34,7 +34,7 @@ export const outside = /* glsl */ `
     vec2 b = vBall;
     // The planet shines in the colour that it has at its edge, on this side.
     // Light has no edges, so this change is soft, the softer the farther away, and bent like the orbit.
-    float r = length(b) - 1., soft = .025 + .1 * r;
+    float r = length(b) - 1., soft = .025 + .1 * r + .09 * smoothstep(0., .25, r);
     float share = smoothstep(-soft, soft, uFade - texture2D(uDye, vec2(.25 + .5 * uFrom, .5) + normalize(b + .3 * r * vec2(-b.y, b.x)) * vec2(.246, .492)).r);
     // The big drop at the lower right lies elsewhere in each picture. It changes in one go, or it would be there twice.
     vec2 drop = b - vec2(.81, -.953);
@@ -49,10 +49,10 @@ export const outside = /* glsl */ `
       // In front it is the same round nose as on the band over the planet, so that nothing jumps where one goes on as the other.
       vec2 nose = vec2(max(uEnds.x + .1 - b.x, 0.) / .15, (b.y - ring(b.x) + .012) / .125);
       float far = length(nose) + .0001;
-      float front = mix(1., 1. - smoothstep(.94, 1.02, far + .07 * sin(11. * nose.y / far + 9. * uEnds.x)), smoothstep(-.12, .12, (uEnds.x + .1 - b.x) / .15));
-      // Behind the planet it stands upright too. Around the left end it turns like a hand, or it would cut along the stream.
       // Away from the ring there is only its light, so there the front is soft.
-      float torn = .1 * (last.g - .3), wide = 1.2 * max(0., abs(length(at) - 1.) - .15);
+      float torn = .1 * (last.g - .3), wide = 1.2 * max(0., abs(length(at) - 1.) - .15), blurred = .12 + (b.x > 0. ? 6. * wide : 0.);   // at the left foam is high
+      float front = mix(1., 1. - smoothstep(.94, 1.02, far + .07 * sin(11. * nose.y / far + 9. * uEnds.x)), smoothstep(-blurred, blurred, (uEnds.x + .1 - b.x) / .15));
+      // Behind the planet it stands upright too. Around the left end it turns like a hand, or it would cut along the stream.
       float behind = smoothstep(-.02 - wide, .02 + wide, (at.x > 0. ? uEnds.y : uEnds.z) - at.x + torn);
       vec2 turn = vec2(at.x + .75, at.y) * vec2(1.55, .24);
       float swept = uHand.x * turn.y - uHand.y * turn.x + uHand.y * max(0., -turn.y * sign(uHand.y)) + uHand.z;
@@ -78,7 +78,7 @@ const stirring = /* glsl */ `
     float depth = sqrt(max(0., 1. - dot(b, b)));
     vec2 p = b / (1. + .5708 * depth);
     vec4 rest = mix(texture2D(uFlow, uMoments.xy + p * .0985), texture2D(uFlow, uMoments.zw + p * .0985), uBetween.y) - .5;
-    return p.xyxy + rest * vec4(uBetween.xx, 1. - uBetween.xx) * 2. * ${glass.reach} * smoothstep(.04, .2, depth);
+    return p.xyxy + rest * vec4(uBetween.xx, 1. - uBetween.xx) * 2. * ${glass.reach} * smoothstep(.04, .36, depth);
   }
   vec3 dye(vec2 p) { return texture2D(uDye, vec2(.25 + .5 * uFrom, .5) + p * vec2(.25, .5)).rgb; }`;
 
@@ -86,39 +86,55 @@ export const inside = /* glsl */ `
   #extension GL_OES_standard_derivatives : enable
   precision highp float;
   varying vec2 vBall;
-  uniform sampler2D uBareBefore, uBareAfter;   // the planets without what floats on them
-  uniform float uShow, uHere, uThin, uTorn;
+  uniform sampler2D uBareBeer, uBareDark;   // the planets without what floats on them: the beer, and the dark drink before or after it
+  uniform float uShow, uHere, uTorn, uRisen;
+  uniform vec3 uTint;    // what a thin layer of the dark drink swallows of red, green and blue
+  uniform vec3 uThin;    // how fast it gets thick, how much more it swallows then, and how soon it ends on the side of the beer
   uniform vec2 uAlone;   // 1 while there are only the first threads of the new drink, and only the last ones of the old one
   ${stirring}
   // Back to the ball: the sine of a quarter turn.
   vec2 shown(vec2 p) { float q = dot(p, p); return p * (.75519 + q * (-.31056 + q * (.03831 - q * .00225))) + .5; }
+  // How far the liquid has been drawn out here since it lay as in its picture. 1: not at all.
+  float drawn(vec2 at) { return length(vec4(dFdx(at), dFdy(at))) / (.68 * dFdx(vBall.x)); }
 
   void main() {
     vec4 way = stirred(vBall);
+    vec2 inBeer = shown(mix(way.zw, way.xy, uFrom)), inDark = shown(mix(way.xy, way.zw, uFrom)), pull = vec2(drawn(inBeer), drawn(inDark));
+    // At the edge of the ball everything is seen from the side. The light of the pictures stays there as it is.
+    float low = 1. - dot(vBall, vBall), middling = smoothstep(.02, .12, low);
 
-    // It is one liquid or the other. Only the line between them melts.
     vec3 here = dye(way.xy);
-    vec2 right = dFdx(way.xy), up = dFdy(way.xy), slope = (here.gb - .5) * ${glass.steep}, change = vec2(dot(slope, right), dot(slope, up));   // from one pixel to the next
+    vec2 slope = (here.gb - .5) * ${glass.steep}, change = vec2(dot(slope, dFdx(way.xy)), dot(slope, dFdy(way.xy)));   // from one pixel to the next
     // Where far places have been pressed together, what lay between them is thinner than a hair. It has dissolved.
-    float low = 1. - dot(vBall, vBall);   // 0 at the edge of the ball, where everything is seen from the side
-    float torn = max(0., length(vec4(right, up)) / dFdx(vBall.x) - 7.) * smoothstep(.02, .12, low);
-    float ahead = uFade - here.r + uTorn * min(torn, 8.), soft = .004 + .9 * length(change), share = smoothstep(-soft, soft, ahead);
-    vec3 last = texture2D(uBareBefore, shown(way.xy), -.3).rgb, next = texture2D(uBareAfter, shown(way.zw), -.3).rgb;
-    last *= last;   // from here on it is light. Colours mixed as in a picture would turn to mud
-    next *= next;
+    float hair = mix(pull.y, pull.x, uFrom), ahead = uFade - here.r + uTorn * clamp(hair - 7.5, 0., 8.) * middling;
+    float soft = .004 + .9 * length(change), share = smoothstep(-soft, soft, ahead);
 
-    // Where the dark liquid is thin, light comes through: whiskey turns copper and amber there, wine blood orange and ruby.
-    float deep = max(ahead, 0.) * uThin, veil = max(0., 1. - .45 * deep * deep) * smoothstep(.02, .12, low);   // not at the edge: the light of the pictures stays there
-    vec3 thick = mix(vec3(.25, 1.5, 5.) * max(0., 1. - deep), vec3(.24, 3., 4.4) * (.35 + 1.3 * deep), uFrom);
-    vec3 color = mix(last, mix(next, mix(next, last, uFrom) / (1. + thick * (1. + .5 * thick)), veil * veil), share);
+    // Where the two meet, the dark drink is only a thin layer and beer shines through: whiskey is amber and copper there, wine
+    // blood orange and ruby. The farther from the beer, the thicker it is, until only its own picture is left.
+    float into = mix(-ahead, ahead, uFrom), deep = max(into, 0.) * uThin.x, veil = max(0., 1. - .45 * deep * deep);
+    float thick = mix(1. - share, share, uFrom) * (1. - veil * veil * middling);
+    // Bubbles do not stretch with the liquid. So the longer it has been drawn out, the softer is its picture, down to broad bands
+    // of colour, or fine lines would run through it like the grain of wood. Wine has none, and its folds stay sharp.
+    vec2 blur = min(1.5 * log2(max(vec2(1.), pull / 1.15)), 2.6) * vec2(1., 1. - uFrom) - .3;
+    vec3 color = vec3(0.);
+    if (thick > 0.) color = texture2D(uBareDark, inDark, blur.y).rgb;
+    color *= color;   // from here on it is light. Colours mixed as in a picture would turn to mud
+    if (thick < 1.) {
+      vec3 beer = texture2D(uBareBeer, inBeer, blur.x).rgb, layer = uTint * max(0., 1. + uThin.y * deep - uThin.z * max(-into, 0.));
+      // The bubbles lie on top, round and sharp. They go up, and a little along with the swirl.
+      float fizz = smoothstep(1.5, 2.8, pull.x) * middling;
+      if (fizz > 0.) beer = max(beer + vec3(1., .82, .5) * (texture2D(uBareBeer, mix(vBall / 2.08 + .5, inBeer, .05) - vec2(0., uRisen)).a - .5) * 5. * fizz, 0.);
+      color = mix(beer * beer / (1. + layer * (1. + .5 * layer)), color, thick);
+    }
 
     // The light from the right goes through all of it, so what is stirred glows, and each fold has a bright and a dark side.
     float middle = 4. * uFade * (1. - uFade);
     color *= mix(vec3(1.), color * 1.44 / (max(color.r, max(color.g, color.b)) + .001), .45 * middle);
     vec2 fold = change / vec2(dFdx(vBall.x), dFdy(vBall.y));
     float size = length(fold) + .5, far = ahead / size / .011, rim = max(0., 1. - .35 * far * far), side = smoothstep(-.6, .6, far);
-    // The first threads and the last ones catch light only themselves. Beside them it would look like a scratch.
-    rim *= rim * dot(fold, vec2(.83, .56)) / size * middle * (1. - uAlone.x * (1. - side) - uAlone.y * side);
+    // The first threads and the last ones catch light only themselves. Beside them it would look like a scratch, and so it would
+    // where a fold is thinner than a hair.
+    rim *= rim * dot(fold, vec2(.83, .56)) / size * middle * (1. - uAlone.x * (1. - side) - uAlone.y * side) * mix(.3, 1., uFrom) * (1. - smoothstep(4., 8., hair));
     color *= 1. + (rim > 0. ? 2.4 : side) * rim;
     gl_FragColor = vec4(sqrt(min(color, 1.)), 1.) * max(uShow, uHere * (uFade < .5 ? share : 1. - share)) * smoothstep(.004, .028, low);
   }`;
@@ -133,6 +149,7 @@ export const vertexBand = places + line + /* glsl */ `
     gl_Position = onPage(vec2(x, ring(x) + vRing.y - uSag * exp(-off * off) * max(0., 1. - x * x)));
   }`;
 export const band = /* glsl */ `
+  #extension GL_OES_standard_derivatives : enable
   precision highp float;
   varying vec2 vRing;
   uniform sampler2D uRingBefore, uRingAfter, uRingBeer;
@@ -140,29 +157,42 @@ export const band = /* glsl */ `
   vec2 strip(float x, float d) { return vec2(x / 2.08 + .5, (d + .24) / .52); }
   float bump(float x) { x = max(0., 1. - .3 * x * x); return x * x; }
   void main() {
-    float x = vRing.x, d = vRing.y / (1. + .3 * uTip * bump((x - uFront - .03) / .11));   // the front is a wave
-    // It ends in a round nose. Around it lies foam: that of the beer that comes, or of the beer that has to give way.
-    vec2 nose = vec2(max(uFront + .1 - x, 0.) / .15, (d + .012) / .125);
+    float x = vRing.x, d = vRing.y / (1. + .3 * uTip * bump((x - uFront - .03) / .11)), off = uFront - x;   // the front is a wave
+    // It ends in a round nose, at least where it comes from behind the planet and goes back there.
+    vec2 nose = vec2(max(off + .1, 0.) / .15, (d + .012) / .125);
     float far = length(nose) + .0001, up = nose.y / far;   // 1 is its upper side, -1 its lower one
     far += .07 * sin(11. * up + 9. * uFront);
-    float ahead = smoothstep(-.12, .12, (uFront + .1 - x) / .15 - 7. * max(0., d - .06)), crest = smoothstep(-.9, .2, up);
-    // Away from the front only one of the two drinks is there, and no foam.
-    vec4 last = vec4(0.), next = last, foam = last;
-    if (ahead > 0.) last = texture2D(uRingBefore, strip(x, d));
-    if (ahead < 1. || far < 1.4) next = texture2D(uRingAfter, strip(x, d));
-    if (ahead > 0. && far < 1.8) foam = texture2D(uRingBeer, strip(uFront + .1 + .19 * (up - 1.) + .05 * far, mix(.03 + .06 * far, mix(.12 * far, .13 - .06 * far, uFrom), crest)));
-    float solid = 1. - smoothstep(.94, 1.02, far), share;
+    // Away from the front only one of the two drinks is there.
+    float ahead = smoothstep(-.12, .12, (off + .1) / .15 - 7. * max(0., d - .06));
+    vec4 last = vec4(0.), next = last, color;
+    float share;
+    if (off > -.25) last = texture2D(uRingBefore, strip(x, d));
+    if (off < .4) next = texture2D(uRingAfter, strip(x, d));
     if (uFrom < .5) {
-      // The crest of the beer goes on around its nose.
+      // The beer has foam around its nose: its own crest goes on there.
+      float crest = smoothstep(-.9, .2, up), solid = 1. - smoothstep(.94, 1.02, far);
+      vec4 foam = vec4(0.);
+      if (ahead > 0. && far < 1.8) foam = texture2D(uRingBeer, strip(uFront + .1 + .19 * (up - 1.) + .05 * far, mix(.03 + .06 * far, .12 * far, crest)));
       next = mix(next, foam, ahead * uTip * smoothstep(.1, .75, far + .4 * (crest - .5)) * max(solid, crest));
       share = mix(1., max(solid, foam.a * step(far, mix(.9, 1.35, uTip)) * crest), ahead);
+      color = mix(last, next, share);
     } else {
-      // Between two humps of foam the picture has none. There it is plain foam, or a black hole would gape under the front.
-      vec3 white = foam.rgb + (1. - foam.a) * vec3(.93, .85, .7);
-      last = mix(last, vec4(white, 1.) * max(last.a, solid), ahead * uTip * (1. - smoothstep(1.35, 1.75, far)));
-      share = mix(1., solid, ahead);
+      // The wine runs into the beer in tongues, some longer, some shorter, with drops before them. Bubbles stand in its way.
+      float to = off + .05 * (last.g - .5), bent = d + .012 * sin(22. * to + 5. * uFront);
+      vec4 aside = (bent - vec4(.085, .025, -.035, -.1)) / vec4(.035, .042, .03, .036);
+      vec4 tongues = vec4(.05, .17, .08, .13) * (1. + .3 * sin(vec4(0., 2., 4., 1.) + 13. * uFront)) * max(vec4(0.), 1. - aside * aside);
+      float deep = max(max(tongues.x, tongues.y), max(tongues.z, tongues.w)) - to;
+      deep = max(deep, 3. * max(.015 - length(vec2(to - .24, bent - .03)), .011 - length(vec2(to - .17, bent + .068))));
+      deep = mix(.15 * (1. - ahead * (.02 + far)), deep, uTip);
+      share = clamp(.5 + deep / (fwidth(deep) + .003), 0., 1.);
+      // Its colour goes ahead of it into the foam, and where it is thin itself, beer shines through, blood orange and ruby.
+      // At both ends of this band there is none of that, or it would break off there.
+      float thin = uTip * max(0., 1. - 9. * max(deep, 0.));
+      vec3 thick = vec3(.24, 3., 4.4) * uTip * (share * (.5 + 9. * max(deep, 0.)) + .35 * exp(-max(-deep, 0.) / .035));
+      last *= smoothstep(-.06, .06, off + .14 * uTip + .16 * (last.g - .5));   // bubble by bubble the foam is gone
+      last.rgb /= sqrt(1. + thick * (1. + .5 * thick));
+      color = mix(last, mix(next, vec4(last.rgb, max(last.a, next.a)), thin * thin * last.a), share);
     }
-    vec4 color = mix(last, next, share);
     // Where it hangs lowest, its lower side has become the stream that falls into the globe.
     color *= 1. - uPour * bump((x - .25) / .2) * (1. - smoothstep(-.1, .02, d + .25 * (color.g - .35)));
     gl_FragColor = color * max(uShow, uHere * (uFade < .5 ? share : 1. - share));
@@ -188,21 +218,22 @@ export const thing = /* glsl */ `
 export const vertexRound = places + /* glsl */ `
   uniform vec4 uRound[16];   // where each is, how big, and which of the two pieces it shows
   uniform vec4 uPieces[2];   // middle and size in the picture
-  varying vec2 vPiece, vCorner, vBall;
+  varying vec2 vPiece, vCorner, vBall, vMiddle;   // vBall: this place on the planet, vMiddle: that of the whole round one
   void main() {
     vec4 one = uRound[int(aPosition.x / 2. + .1)], piece = one.w < .5 ? uPieces[0] : uPieces[1];
     vCorner = vec2(mod(aPosition.x, 2.), aPosition.y) * 2. - 1.;
     vPiece = piece.xy + vCorner * piece.zw;
+    vMiddle = one.xy;
     gl_Position = onPage(vBall = one.xy + vCorner * one.z);
   }`;
 export const round = /* glsl */ `
   precision highp float;
-  varying vec2 vPiece, vCorner, vBall;
+  varying vec2 vPiece, vCorner, vMiddle;
   uniform sampler2D uThing;
   uniform float uHere, uInside;   // inside: these are in the beer, and a fold of the other drink hides them
   ${stirring}
   void main() {
-    float share = smoothstep(-.006, .006, uFade - dye(stirred(vBall).xy).r);
+    float share = smoothstep(-.02, .04, uFade - dye(stirred(vMiddle).xy).r);   // each as a whole
     gl_FragColor = vec4(texture2D(uThing, vPiece).rgb, 1.) * (1. - smoothstep(.88, 1., length(vCorner))) * uHere * mix(1., uFrom < .5 ? share : 1. - share, uInside);
   }`;
 
@@ -259,13 +290,23 @@ export const bare = pieces + /* glsl */ `
   void main() {
     vec2 b = (vScreen * 2. - 1.) * 1.04;
     float d = b.y - ring(b.x);
-    vec3 color = photo(b);
+    vec3 color = photo(b * min(1., .985 / length(b)));   // around the planet goes on what it shows at its edge
     // The thin line of light that the hop follows. Beside it is the same liquid.
     float off = b.y + .685 - .203 * b.x - .13 * b.x * b.x;
     if (uPlanet > .5 && uPlanet < 1.5) color = mix(color, .5 * (photo(b + vec2(0., .075)) + photo(b - vec2(0., .075))), 1. - smoothstep(.025, .05, abs(off)));
     if (uPlanet > .5 && uPlanet < 1.5) color = patched(color, vec4(640., 2346., 204., 150.), vec4(.3, -.72, .68, .5), b);
     vec3 under = piece(vec4(0., 2336. - 160. * uPlanet, 640., 160.), vec2(b.x / 2.08 + .5, (d + .24) / .52));
     gl_FragColor = vec4(mix(color, under, smoothstep(-.235, -.2, d) * (1. - smoothstep(.24, .275, d))), 1.);
+  }`;
+// The bare beer, with its bubbles alone in the fourth channel: what is left of the picture without its broad colours.
+export const bubbles = /* glsl */ `
+  precision highp float;
+  varying vec2 vScreen;
+  uniform sampler2D uBare;
+  void main() {
+    vec4 color = texture2D(uBare, vScreen);
+    float alone = dot(color.rgb - texture2D(uBare, vScreen, 3.5).rgb, vec3(.4, .4, .2)) * (1. - smoothstep(.44, .47, length(vScreen - .5)));
+    gl_FragColor = vec4(color.rgb, .5 + .5 * max(alone, .4 * alone));   // a bubble is bright, and only a little darker around that
   }`;
 export const rings = pieces + /* glsl */ `
   void main() {
@@ -301,4 +342,9 @@ export const lonely = pieces + /* glsl */ `
   }`;
 export const cutout = pieces + /* glsl */ `
   uniform vec4 uBox, uShape;   // where it is on the planet, and the piece that shows its shape
-  void main() { gl_FragColor = vec4(photo(uBox.xy + vScreen * uBox.zw), 1.) * smoothstep(.15, .85, piece(uShape, vScreen).r); }`;
+  void main() {
+    vec3 color = photo(uBox.xy + vScreen * uBox.zw);
+    // Between the stem and the leaves of a hop beer shines through. Hops are green, beer has more red.
+    float beer = uPlanet < 1.5 ? smoothstep(.15, .3, color.r - color.g) : 0.;
+    gl_FragColor = vec4(color, 1.) * smoothstep(.15, .85, piece(uShape, vScreen).r) * (1. - beer);
+  }`;
