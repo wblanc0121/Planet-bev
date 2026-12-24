@@ -1,4 +1,4 @@
-# Temporary, for claude/dazzling-maxwell-uz9q8c only: how much work each scene costs a computer, live, 543e9a3 and 023d983 with all fixes.
+# Temporary, for claude/dazzling-maxwell-uz9q8c only: the real check's own steps on 023d983 with .github/iphone-trial/next.patch, and two questions.
 # It reads the other branches, publishes nothing and cannot stop anything.
 name: iPhone trial
 on:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: iphone-trial-cost
+  group: iphone-trial-final
   cancel-in-progress: true
 defaults:
   run:
@@ -21,17 +21,60 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1920x1080@1, 1440x900@2, 1366x768@1]
+        part: [check 1, check 2, check 3, check 4, iphone home 1, iphone home 2, planet edge, glide 1, glide 2]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The live site, the version that was laggy, and the new one
+      - name: 023d983 with all fixes, and once without the last one
         run: |
-          for v in live:4375bea laggy:543e9a3 new:023d983; do mkdir -p "$RUNNER_TEMP/${v%%:*}" && git archive "${v##*:}" | tar -x -C "$RUNNER_TEMP/${v%%:*}"; done
+          mkdir "$RUNNER_TEMP/new" && git archive 023d983 | tar -x -C "$RUNNER_TEMP/new" && cp -r "$RUNNER_TEMP/new" "$RUNNER_TEMP/before"
+          git show 0ad57fe:.github/iphone-trial/next.patch > "$RUNNER_TEMP/before.patch"
+          cd "$RUNNER_TEMP/before" && patch -p1 --batch < "$RUNNER_TEMP/before.patch"
           cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/next.patch"
-      - name: Measure
+      - name: The same steps as the real check. A test that fails, or passes only the second time, makes this red.
         run: |
-          cd "$RUNNER_TEMP/new/tests" && npm ci && cd "$GITHUB_WORKSPACE"
-          TESTS="$RUNNER_TEMP/new/tests" ROUNDS=2 timeout 1500 node .github/iphone-trial/cost.mjs "${{ matrix.part }}" live="$RUNNER_TEMP/live/dist" laggy="$RUNNER_TEMP/laggy/dist" new="$RUNNER_TEMP/new/dist" > "$RUNNER_TEMP/out" 2>&1 || true
-          cat "$RUNNER_TEMP/out"; echo "::notice title=work per picture ${{ matrix.part }}::$(cut -c1-230 "$RUNNER_TEMP/out" | sed ':a;N;$!ba;s/\n/%0A/g')"
+          new="$RUNNER_TEMP/new"; red=0
+          tell() {   # title, what the command said
+            sed 's/\x1b\[[0-9;]*m//g' "$2" > "$RUNNER_TEMP/plain"
+            echo "::notice title=$1::$(nproc) processors, $(grep -E "^ +[0-9]+ (passed|failed|flaky|skipped|did not run)|^(OK|FAILED|Ran )" "$RUNNER_TEMP/plain" | tr '\n' ' ')%0A$(grep -E "^ +[0-9]+\) |Error:|^ +[-+] |Expected|Received" "$RUNNER_TEMP/plain" | cut -c1-190 | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"
+          }
+          part() {   # title, folder, command
+            local title=$1 folder=$2; shift 2
+            (cd "$new/$folder" && "$@") > "$RUNNER_TEMP/log" 2>&1 || red=1
+            tell "$title" "$RUNNER_TEMP/log"
+            if grep -qE "^ +[0-9]+ flaky" "$RUNNER_TEMP/plain"; then red=1; fi
+          }
+          case "${{ matrix.part }}" in
+            check*)
+              part "unit tests" . python3 -m unittest discover -s tests -p 'test_*.py'
+              (cd "$new/tests" && npm ci); (cd "$new/checks" && npm ci)
+              part "home page" tests npx playwright test --forbid-only --reporter=list
+              part "pages" checks npx playwright test --forbid-only --reporter=list
+              (cd "$new/checks" && bash ../.github/get-webkit.sh)
+              part "pages as an iPhone shows them" checks env BROWSER=webkit npx playwright test --forbid-only --reporter=list --output=results/iphone;;
+            iphone*)
+              (cd "$new/tests" && npm ci && bash ../.github/get-webkit.sh)
+              sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" "$new"/tests/*.spec.mjs
+              part "home page as an iPhone shows it" tests npx playwright test --forbid-only --reporter=list --config ../checks/iphone-home.config.mjs;;
+            planet*)
+              cp "$GITHUB_WORKSPACE/.github/iphone-trial/outline.spec.mjs" "$new/tests/"
+              (cd "$new/tests" && npm ci && bash ../.github/get-webkit.sh)
+              (cd "$new/tests" && OUT="$RUNNER_TEMP/out" npx playwright test outline.spec.mjs --retries=0 --workers=2 --repeat-each=5 --reporter=list --config ../checks/iphone-home.config.mjs) > "$RUNNER_TEMP/log" 2>&1 || true
+              tell "planet edge" "$RUNNER_TEMP/log"; echo "::notice title=where the edge is found::$(sort "$RUNNER_TEMP/out" | cut -c1-330 | sed ':a;N;$!ba;s/\n/%0A/g')";;
+            glide*)
+              (cd "$new/tests" && npm ci); cp "$new"/tests/*.mjs "$RUNNER_TEMP/before/tests/"; cp -r "$new/tests/node_modules" "$RUNNER_TEMP/before/tests/"
+              for version in before new; do
+                (cd "$RUNNER_TEMP/$version/tests" && timeout 900 npx playwright test flight.spec.mjs motion.spec.mjs -g "button in the opening leads|unpacked out of sight|a glide ends where" --retries=0 --workers=6 --repeat-each=5 --reporter=list) > "$RUNNER_TEMP/log" 2>&1 || true
+                tell "glide on an overloaded machine, $version" "$RUNNER_TEMP/log"
+              done;;
+          esac
+          exit $red
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: evidence ${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/new/tests/results
+            ${{ runner.temp }}/new/checks/results
+          if-no-files-found: ignore

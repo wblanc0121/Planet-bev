@@ -252,26 +252,41 @@ index 2baa850..18ce29a 100644
  }
  
 diff --git a/dist/voyage.js b/dist/voyage.js
-index ba03df9..9f589bc 100644
+index ba03df9..90452d7 100644
 --- a/dist/voyage.js
 +++ b/dist/voyage.js
-@@ -78,9 +78,12 @@ export async function calm(hurry = () => false, still = 350) {
+@@ -76,29 +76,34 @@ export async function calm(hurry = () => false, still = 350) {
+   taken = frames;
+ }
  
- // A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.
+-// A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.
++// A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way. It has landed
++// once nothing moves any more, for a while and for some frames: a slow computer needs longer than that while for a single one.
  let goal = null, until = 0, left = Infinity;   // where to, how long at most, and how far it still is
-+let lands = 0;                                 // how far below the upper edge of the window the goal comes to rest
++let lands = 0, step = 0;                       // how far below the upper edge of the window it comes to rest, and the frame of its last step
++const glides = () => performance.now() < until || counting && frames < step + 3;
  addEventListener('click', event => {
    const link = event.target.closest?.('a[href^="#"]');
 -  if (link) [goal, until, left] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity];
 +  if (!link) return;
-+  [goal, until, left] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity];
++  [goal, until, left, step] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity, frames];
 +  if (goal) lands = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + parseFloat(getComputedStyle(goal).scrollMarginTop);
  }, { passive: true, capture: true });
  addEventListener('scroll', () => {
-   const now = performance.now();
-@@ -93,12 +96,13 @@ for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, ()
+-  const now = performance.now();
+-  if (now >= until || !goal) return;
++  if (!goal || !glides()) return;
+   const far = Math.abs(goal.getBoundingClientRect().top);
+-  until = far > left ? 0 : Math.max(until, now + 300);   // away from the goal goes only the visitor, by the scroll bar for example
+-  left = far;
++  if (far > left) goal = null;                 // away from it goes only the visitor, by the scroll bar for example
++  [until, left, step] = [Math.max(until, performance.now() + 300), far, frames];
+ }, { passive: true });
+-for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
++for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { goal = null; }, { passive: true, capture: true });
  
- export const glidesTo = () => performance.now() < until ? goal : null;
+-export const glidesTo = () => performance.now() < until ? goal : null;
++export const glidesTo = () => glides() ? goal : null;
  
 -// Whoever is about to see something cannot wait for a calm moment. During a glide that is what stands at its end or right below, not
 -// what the page only passes on the way. And beside a scene at work it has to be well inside the window.
@@ -309,10 +324,10 @@ index 54124c9..a982c5e 100644
    };
    await expect.poll(await loads(page, '/?drone')).toEqual(['flight.js', 'order-pour-behind.webp', 'order-pour-close.webp', 'order-pour-maps.webp']);
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..6e1e912 100644
+index 6f4d63f..196a2e1 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
-@@ -192,6 +192,37 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -192,6 +192,55 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
@@ -347,10 +362,28 @@ index 6f4d63f..6e1e912 100644
 +  expect(onTheWay).toEqual([]);
 +});
 +
++// A very slow computer needs longer for one picture than the pause after which the page counts as landed. It took the middle of the
++// glide for its end, and the bar, which was in sight just then, unpacked its pictures on the way.
++test('a glide ends where the link leads, also on a very slow computer', async ({ page }) => {
++  await page.goto('/');
++  await page.evaluate(async () => {
++    const { calm, glidesTo } = await import('./voyage.js'), seen = [];
++    const hold = () => { for (const end = performance.now() + 380; performance.now() < end;); requestAnimationFrame(hold); };
++    hold();
++    // Like the scenes on the way it waits for a calm moment, and is asked again and again whether it is in a hurry.
++    window.early = new Promise(done => addEventListener('click', done, { once: true }))
++      .then(() => calm(() => { seen.push([glidesTo(), Math.round(scrollY)]); return false; }))
++      .then(() => seen.filter(([goal, at]) => !goal && at !== Math.round(scrollY)).map(([, at]) => at));
++  });
++  await page.getByRole('link', { name: 'Start a custom order' }).click();
++  expect(await page.evaluate(() => window.early), 'counts as landed at').toEqual([]);
++  await expect(page.locator('#pickup-request')).toBeInViewport();
++});
++
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +332,7 @@ const limits = {
+@@ -301,7 +350,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
