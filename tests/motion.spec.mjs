@@ -119,6 +119,38 @@ test('the bar is lit for somebody who stops where only its top is in sight', asy
   await expect.poll(light, { timeout: 15_000 }).toBeGreaterThan(30);
 });
 
+// The browser translates the program of the bar beside the page. Its first drawing after that holds the page up, so by then
+// somebody may be swiping. Here the program is ready in the very moment of a swipe.
+test('a swipe does not wait for the first drawing of the bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    const READY = 0x91B1, own = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (...all) {
+      const gl = own.apply(this, all);
+      if (!gl || this.className !== 'cooler-canvas' || gl.held) return gl;
+      const { getExtension, getProgramParameter, drawArrays } = gl;
+      gl.held = true;
+      gl.getExtension = name => name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: READY } : getExtension.call(gl, name);
+      gl.getProgramParameter = (program, what) => {
+        if (what !== READY) return getProgramParameter.call(gl, program, what);
+        window.asked = true;
+        return !!window.swiped;
+      };
+      gl.drawArrays = (...rest) => {
+        window.drawn ??= { world: document.querySelector('.hero').dataset.world,
+          ways: document.getAnimations().filter(one => one instanceof CSSTransition && one.effect.target.closest('.hero')).length };
+        drawArrays.apply(gl, rest);
+      };
+      return gl;
+    };
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.asked, null, { timeout: 30_000 });
+  await page.evaluate(() => { window.swiped = true; scrollTo({ top: 515, behavior: 'instant' }); });
+  await page.waitForFunction(() => window.drawn, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
+});
+
 test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
   // The narrowest phones break the lines differently, and the buttons below must still not move.
   await page.setViewportSize({ width: 320, height: 640 });

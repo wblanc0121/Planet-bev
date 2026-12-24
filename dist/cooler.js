@@ -156,7 +156,7 @@ export function createCooler() {
     try {
       const { startBar } = await import('./cooler-bar.js');
       bar = await startBar({
-        canvas, tall: isTall, wanted,
+        canvas, tall: isTall, wanted, pause: () => calm(() => near),
         lost: () => { drawn = false; cover(); },
         ready: () => { drawn = true; cover(); },
       });

@@ -294,7 +294,7 @@ const OUT = 4.1, BACK = .75;          // where it is past the visitor, and how l
 const PUSH = 140, CRUISE = 14;        // the hand that sends it on: its strength, well above DRAG, and how fast it gets
 const HALT = 240;                     // and the hand that stops a drink nobody waits for any more
 
-export async function startBar({ canvas, tall, wanted, lost, ready }) {
+export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
   if (!gl) return null;
   const wet = new Float32Array(48), light = { coolers: 0, second: 0, mist: 0, life: 0 };
@@ -348,7 +348,10 @@ export async function startBar({ canvas, tall, wanted, lost, ready }) {
     return true;
   }
   async function prepare() {
-    const clouds = await link(cloudShader), program = await link(fragment), buffer = gl.createBuffer(), frame = gl.createFramebuffer();
+    const clouds = await link(cloudShader), program = await link(fragment);
+    // From here on the page is held up, and by now somebody may be swiping.
+    await pause();
+    const buffer = gl.createBuffer(), frame = gl.createFramebuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);

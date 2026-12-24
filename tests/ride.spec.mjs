@@ -83,6 +83,29 @@ test('the ride flies into the glass, back up again, and arrives at the order for
   await hasArrived(page);
 });
 
+// On a first visit one fast swipe is here before the picture of the pour. The ride itself needs that picture as well.
+test('the ride is never an empty screen, even before its picture has arrived', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.route('**/order-pour.webp', () => {});
+  await page.goto('/');
+  await rideTo(page, .2);
+  await expect(stage(page)).toBeVisible();
+  // The lightest and the darkest of 24 fields below the header. An empty screen has one color.
+  const range = async () => page.evaluate(async shot => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${shot}`;
+    await image.decode();
+    const { width, height } = image, pen = new OffscreenCanvas(width, height).getContext('2d'), fields = [];
+    pen.drawImage(image, 0, 0);
+    for (let i = 0; i < 24; i++) {
+      const { data } = pen.getImageData(i % 4 * width / 4, 100 + Math.floor(i / 4) * (height - 100) / 6, width / 4, (height - 100) / 6);
+      fields.push(data.reduce((sum, value, at) => at % 4 < 3 ? sum + value : sum, 0) / data.length * 4 / 3);
+    }
+    return Math.max(...fields) - Math.min(...fields);
+  }, (await page.screenshot()).toString('base64'));
+  await expect.poll(range).toBeGreaterThan(30);
+});
+
 test('what shows through the ride can be pressed, and nothing else', async ({ page }) => {
   test.setTimeout(90_000);
   await openPaused(page, 390, 844);
@@ -191,6 +214,11 @@ test('on a computer the order ticket takes no click before it can be seen', asyn
   }
   expect(seen[0], 'the glass is alone at first').toBe(0);
   expect(seen.at(-1), 'then the ticket is there').toBe(1);
+  // On paper there is no ride, wherever somebody stands when printing.
+  await jump(page, 0);
+  await play(page, 0);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.order-body')).toHaveCSS('opacity', '1');
 });
 
 test('links to the order form skip the ride and do not even load it', async ({ page }) => {

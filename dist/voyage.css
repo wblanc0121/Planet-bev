@@ -29,7 +29,7 @@
   background:
     radial-gradient(75% 60% at -12% 62%, #ffab4f8f, #ffb96733 48%, transparent 72%),
     linear-gradient(100deg, #fff3de00 30%, #6b381b1f 100%),
-    url(./assets/voyage-paper.webp) 0 0 / 270px;
+    url(./assets/voyage-paper.webp) 0 0 / 270px #f5eddb;   /* the colour of the paper, until its picture is there */
   mask:
     radial-gradient(circle at 0 var(--hole), #0000 .56rem, #000 .59rem) 0 0 / 51% calc(100% - 5px) no-repeat,
     radial-gradient(circle at 100% var(--hole), #0000 .56rem, #000 .59rem) 100% 0 / 51% calc(100% - 5px) no-repeat,
@@ -94,7 +94,7 @@
 @media (max-width: 720px) { .cooler.is-held:has(+ .ride) { margin-bottom: 0; } }
 /* On wide screens the ticket covers a part of the glass. While the amber opens, the glass is alone at first, then the ticket
    comes in. --veil goes from 1 to 0 while it opens. */
-@media (min-width: 721px) {
+@media screen and (min-width: 721px) {
   .ride + .custom-order .order-body { --in: clamp(0, (.56 - var(--veil, 0)) * 4.5, 1); opacity: var(--in); translate: 0 calc((1 - var(--in)) * 4.5rem); }
   .custom-order[data-veiled] .order-body { pointer-events: none; will-change: opacity, translate; }
 }

@@ -28,7 +28,6 @@
   --amber: #f3a96e;
   --peach: #ffc28c;
   --muted: #d9c7b6;
-  --paper: linear-gradient(105deg, #fff6e6, #f3debf);
   --gutter: clamp(1.25rem, 5vw, 5.5rem);
   --display: "Barlow Condensed", "Barlow stand-in", "Barlow stand-in A", "Arial Narrow", Impact, sans-serif;
   --script: "Instrument Serif", "Instrument stand-in", "Instrument stand-in A", Georgia, serif;
@@ -130,7 +129,7 @@ main:has(> .store) { overflow-x: hidden; overflow-x: clip; }
 .others a:hover strong { color: var(--peach); }
 
 /* The paper ticket, as on the home page's order form. */
-.ticket { --sheet: linear-gradient(100deg, #fff3de00 30%, #6b381b1f 100%), url(./assets/voyage-paper.webp) 0 0 / 270px; position: relative; padding: clamp(1.2rem, 3vw, 2rem); background: var(--sheet); color: #2a1b15; color-scheme: light; color-scheme: only light; box-shadow: 0 .85rem 2.5rem #00000066; }
+.ticket { --sheet: linear-gradient(100deg, #fff3de00 30%, #6b381b1f 100%), url(./assets/voyage-paper.webp) 0 0 / 270px #f5eddb; position: relative; padding: clamp(1.2rem, 3vw, 2rem); background: var(--sheet); color: #2a1b15; color-scheme: light; color-scheme: only light; box-shadow: 0 .85rem 2.5rem #00000066; }
 .ticket::after {
   content: ""; position: absolute; top: calc(100% - 1px); right: 0; left: 0; height: 5.5px; background: var(--sheet);
   mask: conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 0 / 10px 5.5px repeat-x;
