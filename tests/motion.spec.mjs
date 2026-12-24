@@ -258,6 +258,41 @@ test('the pour is animated', async ({ page }) => {
   expect(await moves(page)).toBe(true);
 });
 
+// Fresh eyes saw it on December 24: the cut glass and the ice bent like jelly, and the stream was a zigzag. Glass does not wobble.
+test('in the pour only the whiskey moves, not the glass or the ice', async ({ page }) => {
+  await openPaused(page, 1040, 600);
+  await playSection(page, '#custom-order', 0);
+  await playUntil(page, '[data-stage]', 'has-scene');
+  await page.addStyleTag({ content: '.order-layout, .site-header { visibility: hidden }' });
+  await play(page, 6);   // the picture that says where the whiskey is comes after the photograph
+  const moments = [];
+  for (let moment = 0; moment < 4; moment++) moments.push(...await play(page, 1));
+  // How many pixels of a part change between the moments, in percent. The parts are measured in the photograph.
+  const changes = part => page.evaluate(async ([sources, [left, top, right, bottom]]) => {
+    const photo = document.querySelector('[data-stage] img'), box = photo.getBoundingClientRect();
+    const scale = Math.max(box.width / photo.naturalWidth, box.height / photo.naturalHeight), anchor = parseFloat(getComputedStyle(photo).objectPosition) / 100;
+    const from = [box.x + (box.width - photo.naturalWidth * scale) * anchor, box.y + (box.height - photo.naturalHeight * scale) / 2];
+    const area = [from[0] + left * scale, from[1] + top * scale, (right - left) * scale, (bottom - top) * scale].map(Math.round);
+    const seen = await Promise.all(sources.map(async source => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${source}`;
+      await image.decode();
+      const pen = new OffscreenCanvas(image.width, image.height).getContext('2d');
+      pen.drawImage(image, 0, 0);
+      return pen.getImageData(...area).data;
+    }));
+    let moved = 0;
+    for (let i = 0; i < seen[0].length; i += 4) {
+      const values = seen.map(data => data[i] + data[i + 1] + data[i + 2]);
+      if (Math.max(...values) - Math.min(...values) > 36) moved++;
+    }
+    return moved / (seen[0].length / 4) * 100;
+  }, [moments.map(picture => picture.toString('base64')), part]);
+  expect(await changes([655, 110, 720, 210]), 'the stream').toBeGreaterThan(15);
+  expect(await changes([720, 330, 820, 420]), 'the ice').toBeLessThan(2);
+  expect(await changes([448, 430, 474, 600]), 'the cut glass').toBeLessThan(2);
+});
+
 // The owner found an earlier version laggy on his computer. Scenes were drawn again and again where nothing moved or where
 // nobody could see them. So each has a limit for a second in which nobody scrolls, and out of sight none draws at all.
 const limits = {
@@ -282,7 +317,8 @@ for (const [version, address, pour] of [
   await playUntil(page, '.hero-visual', 'has-swirl');
   const seen = {};
   for (const [place, section, share, scene, ready] of [
-    ['whiskey', '#top', 0], ['the change to beer', '#top', .335], ['wine', '#top', .95, '[data-stage]', pour],
+    // The flight gets ready during a long look at the opening.
+    ['whiskey', '#top', 0, version && '[data-stage]', pour], ['the change to beer', '#top', .335], ['wine', '#top', .95, '[data-stage]', pour],
     ['the bar', '#shelves', .1, '.cooler', 'has-bar'],
     ['the way to the order form', '#custom-order', -.45, '[data-stage]', pour], ['the order form', '#custom-order', .5, '[data-stage]', pour],
     ['the map', '#visit', 0, '.lakes-board', 'is-live'], ['the shop at night', '.arrival', 1, '.arrival', 'has-lights'],
@@ -291,7 +327,8 @@ for (const [version, address, pour] of [
     await noticed(page);
     if (scene) await playUntil(page, scene, ready);
     // Lights, lamps and drinks come to rest, and the camera lands. Each step counts as a tenth of a second at most.
-    for (let step = 0; step < (section === '#custom-order' ? 45 : 20); step++) await page.clock.fastForward(200);
+    // Only the bar gets every frame: long ones look like a slow computer to it, and there it rests altogether in the end.
+    for (let step = 0; step < (section === '#custom-order' ? 45 : 20); step++) await page.clock[section === '#shelves' ? 'runFor' : 'fastForward'](200);
     await page.evaluate(() => drawings.clear());
     await page.clock.runFor(1000);
     const counted = await page.evaluate(names => names.map(name => {

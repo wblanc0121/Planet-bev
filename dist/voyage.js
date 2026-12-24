@@ -88,10 +88,13 @@ addEventListener('scroll', () => {
 }, { passive: true });
 for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
 
+export const glidesTo = () => performance.now() < until ? goal : null;
+
 // Whoever is about to see something cannot wait for a calm moment. But a part that is only passed is not meant, and beside a scene at
 // work it has to be well inside the window.
 export const urgent = element => atWork => {
-  if (performance.now() < until && goal && !goal.contains(element) && !element.contains(goal)) return false;
+  const target = glidesTo();
+  if (target && !target.contains(element) && !element.contains(target)) return false;
   const { top, bottom } = element.getBoundingClientRect(), more = atWork ? -innerHeight / 4 : 250;
   return top < innerHeight + more && bottom > -more;
 };

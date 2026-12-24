@@ -184,23 +184,30 @@ test('the close-up is only for those who can use it', async ({ page, browser, ba
     return () => names.filter(name => /flight|order-pour-/.test(name)).sort();
   };
   await expect.poll(await loads(page, '/?drone')).toEqual(['flight.js', 'order-pour-behind.webp', 'order-pour-close.webp', 'order-pour-maps.webp']);
-  for (const [who, address, reducedMotion, change] of [
-    ['less motion', '/?drone', 'reduce'], ['not approved yet', '/', 'no-preference'],
-    ['less data', '/?drone', 'no-preference', page => page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))],
+  // Where the whiskey ripples belongs to the pour itself, not to the flight.
+  for (const [who, address, reducedMotion, files, change] of [
+    ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
+    ['less data', '/?drone', 'no-preference', ['order-pour-maps.webp'],
+      page => page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))],
   ]) {
-    const context = await browser.newContext({ baseURL, viewport: { width: 1040, height: 600 }, reducedMotion });
-    expect((await loads(await context.newPage(), address, change))(), who).toEqual([]);
+    const context = await browser.newContext({ baseURL, viewport: { width: 1040, height: 600 }, reducedMotion }), visitor = await context.newPage();
+    const asked = await loads(visitor, address, change);
+    await expect.poll(asked, who).toEqual(files);
+    await visitor.waitForTimeout(500);   // and nothing comes later
+    expect(asked(), who).toEqual(files);
     await context.close();
   }
 });
 
-test('if the close-up is broken the photograph stays and an order can be written', async ({ page }) => {
-  await page.route('**/order-pour-close*', route => route.fulfill({ contentType: 'image/webp', body: 'no picture' }));
-  await page.goto('/?drone');
-  await playSection(page, '#custom-order', 0);
-  await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 30_000 });
-  await page.waitForTimeout(1000);
-  await expect(page.locator('[data-stage]')).not.toHaveClass(/has-flight/);
-  await fillOrder(page);
-  await expect(items(page)).toHaveCount(2);
-});
+for (const [what, files] of [['the close-up', 'order-pour-close*'], ['the picture of the places', 'order-pour-maps*']]) {
+  test(`if ${what} is broken the photograph stays and an order can be written`, async ({ page }) => {
+    await page.route(`**/${files}`, route => route.fulfill({ contentType: 'image/webp', body: 'no picture' }));
+    await page.goto('/?drone');
+    await playSection(page, '#custom-order', 0);
+    await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 30_000 });
+    await page.waitForTimeout(1000);
+    await expect(page.locator('[data-stage]')).not.toHaveClass(/has-flight/);
+    await fillOrder(page);
+    await expect(items(page)).toHaveCount(2);
+  });
+}

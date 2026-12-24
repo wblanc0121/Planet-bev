@@ -1,6 +1,6 @@
 // The pour behind the order form. The photograph lies on a net that comes forward where the glass, the bottle and the counter
 // stand, so they shift a little against the shelves as the pointer and the page move. The stream and the drink ripple.
-import { addScene, between, calm, clamp, createLoop, refused } from './voyage.js';
+import { addScene, between, calm, clamp, createLoop, glidesTo, refused } from './voyage.js';
 
 const lighting = {
   beer: [1.06, 1.12, .89],
@@ -12,6 +12,7 @@ const COLUMNS = 96, ROWS = 54;
 const FOCUS = .11;         // the camera looks at a point this far in front of the shelves
 const PIXELS = 1.3e6;      // about as many as the photograph has. On computers a fifth of them lies outside the window.
 const STEPS = 256;         // of the shade, down and across
+const ALL = new Float32Array([-1, -1, 0, 0, 1, 3, -1, 0, 2, 1, -1, 3, 0, 0, -1]);    // three corners around a whole picture, its top first
 
 const vertex = `#version 300 es
 in vec3 aPlace;
@@ -46,38 +47,104 @@ void main() {
   color = vec4(seen * vShade.a + vShade.rgb, 1.);
 }`;
 
-// The stream and the drink ripple, and light glints in them. Only these parts are drawn again while the page stands still.
+// What belongs to the places of the photograph comes as one gray picture with four parts: how much the front layer covers, where
+// the whiskey falls, where it stands, and where one sees through the front layer, as in the empty glass. They are packed into the
+// colors of one picture, so that one look is enough.
+const pack = `#version 300 es
+precision highp float;
+uniform sampler2D uMaps;
+in vec2 vPhoto;
+out vec4 color;
+float part(vec2 corner, vec2 size) {
+  return texture(uMaps, (corner + clamp(vec2(vPhoto.x, 1. - vPhoto.y), .003, .997) * size) / vec2(950., 1035.)).r;
+}
+void main() {
+  color = vec4(part(vec2(0., 414.), vec2(475., 207.)), part(vec2(475., 414.), vec2(475., 207.)), part(vec2(0., 621.), vec2(950., 414.)),
+    part(vec2(0.), vec2(950., 414.)));
+}`;
+
+// Small waves that fit together at all edges: how steep they are across and down, how high, and plain grain. 128 x 128.
+export const SIDE = 128;
+function waves() {
+  let seed = 11;
+  const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const around = Array.from({ length: SIDE }, (_, i) => Math.sin(2 * Math.PI * i / SIDE));
+  const sums = [0, 1, 2].map(() => new Float32Array(SIDE * SIDE));
+  for (let wave = 0; wave < 56; wave++) {
+    const across = Math.round(24 * chance() - 12), down = Math.round(24 * chance() - 12), start = Math.floor(SIDE * chance());
+    const steep = Math.hypot(across, down);
+    if (steep < 2) continue;
+    for (let y = 0, i = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++, i++) {
+      const at = across * x + down * y + start + 40 * SIDE * SIDE, slope = around[at % SIDE] / steep;
+      sums[0][i] += slope * across;
+      sums[1][i] += slope * down;
+      sums[2][i] += around[(at + SIDE / 4) % SIDE] * 4 / steep;
+    }
+  }
+  const even = sums.map(sum => 42 / Math.sqrt(sum.reduce((all, value) => all + value * value, 0) / sum.length));
+  return Uint8Array.from({ length: SIDE * SIDE * 4 }, (_, i) => i % 4 < 3 ? clamp(128 + sums[i % 4][i >> 2] * even[i % 4], 0, 255) : 256 * chance());
+}
+
+// Ripples run down the stream and through the drink, and light glints in them. What is solid stays where it is: the ice, the cut
+// glass, and the rim in front of the stream.
+export const whiskey = `
+uniform sampler2D uPlaces, uWaves;
+uniform vec3 uTint, uDeep;
+uniform float uTime, uMotion, uPointer;
+const vec2 PHOTO = vec2(1900., 828.);
+vec3 toLight(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+vec3 toScreen(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+// The middle of the stream at this height.
+float falling(float y) {
+  float height = clamp((.62 - y) / .54, 0., 1.);
+  return .319 + .073 * mix(height, height * height, .37);
+}
+vec4 waves(vec2 place) { return textureLod(uWaves, place, 0.) - .5; }
+// They bend what one sees through them, as real ones do: how far across and down, and how much brighter it gets.
+// here: how much of the whiskey falls and how much stands at this place.
+vec3 ripples(vec2 at, vec2 here) {
+  vec2 point = at * PHOTO;
+  vec3 bent = vec3(0.);
+  if (here.x * uMotion > .004) {
+    vec2 down = vec2(point.x - falling(at.y) * PHOTO.x, point.y);
+    vec4 both = waves(vec2(down.x / 170., (down.y - uTime * 340.) / 640.)) + waves(vec2(down.x / 104. + .4, (down.y - uTime * 265.) / 370.));
+    bent += here.x * smoothstep(2., 15., abs(point.y - 232.5)) * both.rgb * vec3(4., 9., .8);
+  }
+  if (here.y * uMotion > .004) {
+    vec4 both = waves((point + vec2(16., -10.) * uTime) / 430.) + waves((point + vec2(-13., 18.) * uTime) / 270.);
+    vec2 away = (point - vec2(616., 500.)) * vec2(1., 1.5);
+    float far = length(away);
+    bent += here.y * vec3(both.rg * 5. + away / (far + 1.) * sin(far * .15 - uTime * 8.) * exp(-far / 75.) * 2.5, both.b * .45);
+  }
+  return bent * uMotion / vec3(PHOTO, 1.);
+}
+// The light of the category, and glints. Whiskey turns to amber where it darkens, not to green.
+vec3 shine(vec3 seen, float gleam) {
+  gleam *= smoothstep(.1, .7, seen.r);
+  seen *= 1. + max(gleam, 0.) + min(gleam, 0.) * vec3(.5, .85, 1.2);
+  vec2 p = vPhoto;
+  float stream = (1. - smoothstep(.006, .019, abs(p.x - falling(1. - p.y)))) * smoothstep(.37, .40, p.y) * (1. - smoothstep(.894, .925, p.y));
+  float glass = smoothstep(.236, .252, p.x) * (1. - smoothstep(.461, .475, p.x)) * smoothstep(.14, .185, p.y) * (1. - smoothstep(.454, .497, p.y));
+  float wet = max(glass, stream);
+  seen = (seen + .055) * mix(uTint, uDeep, wet) - .055;
+  if (wet * uMotion == 0.) return seen;
+  float glint = uMotion * wet * pow(.5 + .5 * sin(p.x * 66. - p.y * 34. + uTime * 1.4 + uPointer * .75), 7.);
+  vec3 light = toLight(max(seen, 0.));
+  return toScreen(light + vec3(.068, .031, .009) * glint * smoothstep(.05, .65, light.r));
+}`;
+
+// Only these parts are drawn again while the page stands still.
 const liquid = `#version 300 es
 precision highp float;
 uniform sampler2D uImage;
-uniform vec3 uTint, uDeep;
-uniform float uTime, uMotion, uPointer;
 in vec2 vPhoto;
 in vec4 vShade;
 out vec4 color;
-
-vec3 toLight(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
-vec3 toScreen(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
-
+${whiskey}
 void main() {
-  vec2 p = vPhoto;
-  float height = clamp((p.y - .38) / .54, 0., 1.);
-  float middle = .319 + .073 * mix(height, height * height, .37);
-  float stream = (1. - smoothstep(.006, .019, abs(p.x - middle)))
-    * smoothstep(.37, .40, p.y) * (1. - smoothstep(.894, .925, p.y));
-  float glass = smoothstep(.236, .252, p.x) * (1. - smoothstep(.461, .475, p.x))
-    * smoothstep(.14, .185, p.y) * (1. - smoothstep(.454, .497, p.y));
-  float wet = max(glass, stream);
-  float flow = sin(p.y * 121. + uTime * 5. + 1.6 * sin(p.y * 38. + uTime));
-  float impact = sin(length((p - vec2(.322, .389)) * vec2(2.6, 1.)) * 91. - uTime * 4.1);
-  vec2 wave = vec2(sin(p.y * 88. - uTime * 1.1), sin(p.x * 90. + uTime * .9));
-  vec2 bent = p + uMotion * (stream * vec2(flow * .0018, cos(p.y * 69. + uTime * 3.4) * .0032)
-    + glass * (wave * vec2(.0016, .0021) + impact * vec2(.0008, .0017)));
-  vec3 seen = (texture(uImage, vec2(bent.x, 1. - bent.y)).rgb + .055) * mix(uTint, uDeep, wet) - .055;
-  float glint = uMotion * wet * pow(.5 + .5 * sin(p.x * 66. - p.y * 34. + uTime * 1.4 + uPointer * .75), 7.);
-  vec3 light = toLight(max(seen, 0.));
-  seen = toScreen(light + vec3(.068, .031, .009) * glint * smoothstep(.05, .65, light.r));
-  color = vec4(seen * vShade.a + vShade.rgb, 1.);
+  vec2 at = vec2(vPhoto.x, 1. - vPhoto.y);
+  vec3 bent = ripples(at, texture(uPlaces, at).rg);
+  color = vec4(shine(texture(uImage, at + bent.xy).rgb, bent.z) * vShade.a + vShade.rgb, 1.);
 }`;
 
 // How far each place of the photograph comes forward. All places are measured from the lower left of order-pour.webp.
@@ -116,6 +183,13 @@ function readShade(element) {
   return shade;
 }
 
+export async function picture(name) {
+  const image = new Image();
+  image.src = new URL(`./assets/${name}.webp`, import.meta.url);
+  await image.decode();
+  return image;
+}
+
 // Without WebGL 2 there is no scene, and the still picture stays.
 export function startOrbit({ stage, canvas, category, moving }) {
   const photo = stage.querySelector('img');
@@ -123,14 +197,16 @@ export function startOrbit({ stage, canvas, category, moving }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
   if (!gl) return null;
 
-  let programs = [];       // for what rests and for what ripples
+  let programs = [];       // for what rests, for what ripples, and the one that packs the places
   let net = {}, buffer;
-  let ready = false;       // everything is on the graphics chip
+  let ready = false;       // the photograph is on the graphics chip
+  let marked = false;      // and so is where the whiskey is
   let stale = true;        // everything has to be drawn, not only what ripples
   let aspect = 1, time = 0, waited = 0, passed = 0;   // passed: the frames since the last drawing
   let aim = [0, 0], light = lighting[category] || lighting.spirits;
   let shown = [0, 0, 0, ...light];   // the pointer across and up, the scroll and the light, as they are drawn now
   let trip = null, flight = null;    // the camera's way down to the glass, see flight.js, and the same once the chip has it
+  let maps = null, enlivening = null;        // the picture that says where the whiskey is, and the programs that wait for it
   let away = true, fresh = false;    // out of sight, and not drawn since then
   let flies = false;                 // only once the part was out of sight with the flight ready, or it would change before one's eyes
   let before = scrollY, now = before;        // where the page stood one step ago, and where it stands
@@ -150,29 +226,38 @@ export function startOrbit({ stage, canvas, category, moving }) {
     gl.linkProgram(program);
     return { program };
   }
+  // Every corner has a place in the room and a point of the photograph.
+  function pin(corners) {
+    const made = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, made);
+    gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+    for (const [name, size, start] of [[0, 3, 0], [1, 2, 12]]) {
+      gl.enableVertexAttribArray(name);
+      gl.vertexAttribPointer(name, size, gl.FLOAT, false, 20, start);
+    }
+    return made;
+  }
   function setup() {
-    for (const unit of [gl.TEXTURE1, gl.TEXTURE0]) {
+    for (const unit of [gl.TEXTURE6, gl.TEXTURE5, gl.TEXTURE1, gl.TEXTURE0]) {
       gl.activeTexture(unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
+      if (unit === gl.TEXTURE6) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIDE, SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, waves());
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, unit === gl.TEXTURE6 ? gl.REPEAT : gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer = gl.createBuffer());
+    buffer = pin(ALL);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, 60, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.enable(gl.SCISSOR_TEST);
     for (const one of programs) {
       if (!gl.getProgramParameter(one.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(one.program));
       gl.useProgram(one.program);
-      one.at = Object.fromEntries(['uCamera', 'uShade', 'uTint', 'uDeep', 'uTime', 'uMotion', 'uPointer']
+      one.at = Object.fromEntries(['uCamera', 'uShade', 'uMaps', 'uPlaces', 'uWaves', 'uTint', 'uDeep', 'uTime', 'uMotion', 'uPointer']
         .map(name => [name, gl.getUniformLocation(one.program, name)]));
-      gl.uniform1i(one.at.uShade, 1);
-      // The first use of a program takes many times longer than every other one, even for three corners in one place.
+      for (const [name, unit] of [['uShade', 1], ['uMaps', 4], ['uPlaces', 5], ['uWaves', 6]]) gl.uniform1i(one.at[name], unit);
+      gl.uniformMatrix4fv(one.at.uCamera, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+      // The first use of a program takes many times longer than every other one, even for a single dot.
+      gl.scissor(0, 0, 1, 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   }
@@ -302,11 +387,10 @@ export function startOrbit({ stage, canvas, category, moving }) {
       gl.bindVertexArray(null);
       return stale = true;
     }
-    const rests = programs[0], ripples = flies ? flight.pours : programs[1];
     const inner = around(rest).map((side, k) => k < 2 ? Math.max(part[k], Math.floor(side)) : Math.min(part[k], Math.ceil(side)));
     const wet = inner[2] > inner[0] && inner[3] > inner[1];
-    if (stale) paint(rests, net.wet, net.still, part);
-    if (wet) paint(ripples, 0, net.wet, inner);
+    if (stale) paint(programs[0], net.wet, net.still, part);
+    if (wet) paint(programs[1], 0, net.wet, inner);
     stale = false;
     return wet;
   }
@@ -315,19 +399,27 @@ export function startOrbit({ stage, canvas, category, moving }) {
   // everybody else, also while motion is off.
   function takeOff(fromAbove) {
     flies = !!flight;
-    flight?.jump(moving && fromAbove ? 0 : 1);
+    flight?.jump(moving && fromAbove && !passes() ? 0 : 1);
     aim = [0, 0];
     dense = stale = fresh = true;
+    if (flight) calm().then(prepaint);
+  }
+  // On phones and upright tablets the ticket lies below the picture, so a link to the ticket leaves only a strip of the picture.
+  const passes = () => innerWidth <= 1023 && glidesTo() === ticket;
+  // The first picture of a visit is made before anybody sees it. The page can glide faster than a slow computer draws.
+  function prepaint() {
+    if (!away || !fresh || !ready || gl.isContextLost()) return;
+    aimAt(stage.getBoundingClientRect());
+    render([0, 0, canvas.width, canvas.height]);
+    fresh = false;
   }
   // The camera waits at the bottle until the picture fills about half the window, and lands a little before it is in its place, so
   // that small steps of the page beside the form no longer move it. Neither does a form that grows with every item, because only
   // the upper part of the picture counts.
-  function fly({ left, top, bottom, width, height }, start, time) {
+  function fly(box, start, time) {
     if (!flies) return;
-    const middle = (top + Math.min(height, innerHeight) / 2) / innerHeight, upper = Math.max(top, 70);
-    // On phones and upright tablets the ticket lies over the lower part. A link that leads to it leaves only a stripe of the picture.
-    const lower = Math.min(bottom, innerHeight, innerWidth > 1023 ? bottom : ticket.getBoundingClientRect().top);
-    if (top < 0 && lower - upper < innerHeight * .2) flight.jump(1);
+    const { top, height } = box, middle = (top + Math.min(height, innerHeight) / 2) / innerHeight, free = aimAt(box);
+    if (top < 0 && free < innerHeight * .2) flight.jump(1);
     else flight.move(clamp(Math.max((.88 - middle) / .22, (.26 - start / innerHeight) / .15)), time);
     if (flight.at < 1) aim = [0, 0];
     // A computer that cannot keep up draws fewer pictures, and then a coarser flight, not a jerky one. Once the camera stands still,
@@ -335,9 +427,14 @@ export function startOrbit({ stage, canvas, category, moving }) {
     pace = flight.at < 1 && flight.moves ? pace + (time - pace) * .2 : 0;
     if (pace > .024) dense = false;
     refine(pace > .05 ? .6 : flight.at < 1 ? fine : 1);
-    // Close up, the whiskey stands where the words and the ticket leave room, in the middle of what the window shows of the picture.
+  }
+  // Close up, the whiskey stands where the words and the ticket leave room, in the middle of what the window shows of the picture.
+  // Says how high that is.
+  function aimAt({ left, top, bottom, width, height }) {
+    const upper = Math.max(top, 70), lower = Math.min(bottom, innerHeight, innerWidth > 1023 ? bottom : ticket.getBoundingClientRect().top);
     const across = innerWidth > 1023 ? .41 : innerWidth > 720 ? .66 : .5;
     spot = [(innerWidth * across - left) / width, clamp(((upper + lower) / 2 - top) / height, .1, .9)];
+    return lower - upper;
   }
   function refine(enough) {
     if (enough === fine) return;
@@ -394,6 +491,12 @@ export function startOrbit({ stage, canvas, category, moving }) {
     away = !isIntersecting;
     if (away) takeOff(box.top > 0);
   }).observe(stage);
+  new IntersectionObserver(entries => { if (entries.at(-1).isIntersecting) prepaint(); }, { rootMargin: '400px 0px' }).observe(stage);
+  addEventListener('click', () => {
+    if (!away || !flies || !passes()) return;
+    takeOff(false);
+    prepaint();
+  });
   // Until the camera has landed, the other parts of the page wait with their preparations. Where it stops on its way, because nobody
   // scrolls on, they need not wait.
   addScene({ get busy() { return loop.visible && flies && flight.moves; } });
@@ -417,7 +520,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    ready = flies = false;
+    ready = marked = flies = false;
     flight = null;
     fine = 1;
     stage.classList.remove('has-scene', 'has-flight');
@@ -428,7 +531,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   // when it comes back.
   async function begin() {
     try {
-      const mine = programs = [plain, liquid].map(translate);
+      const mine = programs = [plain, liquid, pack].map(translate);
       const isGone = async () => { await calm(); return mine !== programs || gl.isContextLost(); };
       if (await isGone()) return;
       setup();
@@ -444,27 +547,69 @@ export function startOrbit({ stage, canvas, category, moving }) {
       ready = true;
       resize();
       loop.queue();
-      await board();
+      await enliven();
     } catch (error) {
       console.warn('Planet Beverage is using the static order backdrop.', error);
     }
   }
-  // The flight comes last. Until then, and if anything goes wrong with it, the camera simply stays in front of the glass.
-  async function board() {
-    if (!trip || !ready || flight) return;
-    const mine = programs;
+  // What moves comes after the photograph, and only while motion is on: first where the whiskey is, then the flight. Until then, and
+  // if anything goes wrong, the glass simply stands there.
+  async function enliven() {
+    if (!ready || enlivening === programs) return;
+    const mine = enlivening = programs;
     const isGone = async () => { await calm(); return mine !== programs || gl.isContextLost(); };
     try {
-      if (!await trip.prepare(gl, translate, isGone)) return;
-      flight = trip;
-      stage.classList.add('has-flight');
-      flight.jump(1);
-      if (away) takeOff(above());
-      stale = true;
-      loop.queue();
+      while (moving && (!marked || trip && !flight)) {
+        if (!marked) marked = await mark(isGone);
+        else if (await trip.prepare(gl, translate, isGone)) board();
+        else break;
+        if (mine !== programs || !marked) break;
+      }
     } catch (error) {
-      console.warn('The camera stays in front of the glass.', error);
+      console.warn('The glass stands still.', error);
+      trip = null;
     }
+    if (mine === enlivening) enlivening = null;
+  }
+  async function mark(isGone) {
+    maps ||= picture('order-pour-maps');
+    const image = await maps, { naturalWidth: wide, naturalHeight: high } = image, target = gl.createFramebuffer(), raw = gl.createTexture();
+    for (let tries = 0; ; tries++) {
+      if (await isGone() || tries > 50) return false;
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, raw);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      if (!refused(gl)) break;
+      await new Promise(done => setTimeout(done, 60));
+    }
+    // The net of the scene lies in the same buffer, so the picture for the places is drawn from one of its own.
+    const places = [wide, Math.round(high * .4)], sheet = gl.createVertexArray();
+    gl.activeTexture(gl.TEXTURE5);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...places, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, gl.getParameter(gl.TEXTURE_BINDING_2D), 0);
+    gl.viewport(0, 0, ...places);
+    gl.scissor(0, 0, ...places);
+    gl.useProgram(programs[2].program);
+    gl.bindVertexArray(sheet);
+    pin(ALL);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.deleteFramebuffer(target);
+    gl.deleteTexture(raw);
+    loop.queue();
+    return true;
+  }
+  function board() {
+    flight = trip;
+    stage.classList.add('has-flight');
+    flight.jump(1);
+    if (away) takeOff(above());
+    stale = true;
+    loop.queue();
   }
   loop.run(moving);
   begin();
@@ -476,10 +621,11 @@ export function startOrbit({ stage, canvas, category, moving }) {
       flies &&= away;
       refine(1);
       loop.run(enabled);
+      enliven();
     },
     setFlight(way) {
       trip = way;
-      board();
+      enliven();
     },
     setCategory(key) {
       light = lighting[key] || lighting.spirits;
