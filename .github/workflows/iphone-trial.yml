@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [links 1, links 2, links 3, before 1, before 2]
+        part: [links 1, links 2, links 3, links 4]
     steps:
       - uses: actions/checkout@v7
         with:
