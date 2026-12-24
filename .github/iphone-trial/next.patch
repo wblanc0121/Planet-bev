@@ -1,8 +1,39 @@
+diff --git a/.github/get-webkit.sh b/.github/get-webkit.sh
+index 8adafec..ed3afbe 100644
+--- a/.github/get-webkit.sh
++++ b/.github/get-webkit.sh
+@@ -26,3 +26,16 @@ for part in install-deps install; do   # its system packages, then the engine it
+   done
+   if (( SECONDS > ${SLOW:-60} )); then echo "::notice::playwright $part webkit took $SECONDS seconds."; fi
+ done
++
++# Until the site's own letters arrive, Arial Bold and Times New Roman Italic stand in for them. Every iPhone has both. On Linux this
++# engine looks for the names of whole families only and finds neither, so the page grew by 59 pixels when the letters came.
++mkdir -p ~/.config/fontconfig/conf.d
++cat > ~/.config/fontconfig/conf.d/60-iphone-letters.conf << 'END'
++<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
++<fontconfig>
++  <match target="pattern"><test name="family"><string>Arial Bold</string></test>
++    <edit name="family" mode="assign" binding="same"><string>Liberation Sans</string></edit><edit name="weight" mode="assign"><const>bold</const></edit></match>
++  <match target="pattern"><test name="family"><string>Times New Roman Italic</string></test>
++    <edit name="family" mode="assign" binding="same"><string>Liberation Serif</string></edit><edit name="slant" mode="assign"><const>italic</const></edit></match>
++</fontconfig>
++END
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 8f71b0a..83d0a55 100644
+index 8f71b0a..fe32010 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
-@@ -346,6 +346,79 @@ test('a half-written request waits for the customer, a finished one does not com
+@@ -122,7 +122,9 @@ test.describe('opened at one of its parts, with motion on', () => {
+       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+       await standsStill(page);
+       await page.mouse.move(200, 400);
++      const opened = await page.evaluate(() => scrollY);
+       await page.mouse.wheel(0, -1500);
++      await expect.poll(() => page.evaluate(() => scrollY), 'a busy machine takes a while before the wheel turns').toBeLessThan(opened);
+       await standsStill(page);
+       const chosen = await page.evaluate(() => scrollY);
+       expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
+@@ -346,6 +348,79 @@ test('a half-written request waits for the customer, a finished one does not com
    expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
  });
  
@@ -109,6 +140,21 @@ index d1ef6ca..015a86f 100644
 +  .arrival-note { left: var(--gutter); }
 +  .arrival-note p { max-width: none; }
 +}
+diff --git a/dist/lakes.js b/dist/lakes.js
+index bc0970a..5e177ff 100644
+--- a/dist/lakes.js
++++ b/dist/lakes.js
+@@ -51,8 +51,8 @@ export function createLakes() {
+ 
+   // The lakes are empty while the board slides in. Then the whiskey takes its time.
+   function level() {
+-    // Pictures that arrive late find the full still map on the screen. It must not run dry first.
+-    if (!water && board.getBoundingClientRect().top < innerHeight) framed = -9999;
++    // Pictures that arrive late find the full still map on the screen. It must not run dry first. But its upper edge is only wood.
++    if (!water && board.getBoundingClientRect().top < innerHeight * .92) framed = -9999;
+     return framed && clamp((performance.now() - framed) / 2500);
+   }
+ 
 diff --git a/dist/liquid.js b/dist/liquid.js
 index 68c0843..79d4a59 100644
 --- a/dist/liquid.js
@@ -252,35 +298,63 @@ index 2baa850..18ce29a 100644
  }
  
 diff --git a/dist/voyage.js b/dist/voyage.js
-index ba03df9..90452d7 100644
+index ba03df9..1217925 100644
 --- a/dist/voyage.js
 +++ b/dist/voyage.js
-@@ -76,29 +76,34 @@ export async function calm(hurry = () => false, still = 350) {
+@@ -53,9 +53,14 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
+ }
+ function count() {
+   frames++;
+-  counting = waiting > 0;
++  counting = waiting > 0 || glides();
+   if (counting) requestAnimationFrame(count);
+ }
++function countOn() {
++  if (counting) return;
++  counting = true;
++  requestAnimationFrame(count);
++}
+ const scenes = new Set();   // the scenes that are at work beside the one that prepares itself
+ // Words and colors on their way from one planet or drink to the next, as CSS moves them.
+ const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition);
+@@ -67,38 +72,42 @@ export async function calm(hurry = () => false, still = 350) {
+   const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
+   const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || busy() || changing();
+   waiting++;
+-  if (!counting) {
+-    counting = true;
+-    requestAnimationFrame(count);
+-  }
++  countOn();
+   do await breath(); while (!hurry(busy()) && wait());
+   waiting--;
    taken = frames;
  }
  
 -// A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.
-+// A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way. It has landed
-+// once nothing moves any more, for a while and for some frames: a slow computer needs longer than that while for a single one.
++// A link glides past other parts of the page on the way to its goal. It has landed once nothing moves any more, for a while and for some
++// frames: a slow computer needs longer than that while for a single one. It stays the goal until the visitor moves on.
  let goal = null, until = 0, left = Infinity;   // where to, how long at most, and how far it still is
-+let lands = 0, step = 0;                       // how far below the upper edge of the window it comes to rest, and the frame of its last step
-+const glides = () => performance.now() < until || counting && frames < step + 3;
++let lands = 0, step = -3;                      // how far below the upper edge of the window it comes to rest, and the frame of its last step
++const glides = () => performance.now() < until || frames < step + 3;
  addEventListener('click', event => {
    const link = event.target.closest?.('a[href^="#"]');
 -  if (link) [goal, until, left] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity];
 +  if (!link) return;
 +  [goal, until, left, step] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity, frames];
 +  if (goal) lands = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + parseFloat(getComputedStyle(goal).scrollMarginTop);
++  countOn();
  }, { passive: true, capture: true });
  addEventListener('scroll', () => {
 -  const now = performance.now();
 -  if (now >= until || !goal) return;
-+  if (!goal || !glides()) return;
++  if (!goal) return;
    const far = Math.abs(goal.getBoundingClientRect().top);
 -  until = far > left ? 0 : Math.max(until, now + 300);   // away from the goal goes only the visitor, by the scroll bar for example
 -  left = far;
-+  if (far > left) goal = null;                 // away from it goes only the visitor, by the scroll bar for example
-+  [until, left, step] = [Math.max(until, performance.now() + 300), far, frames];
++  // Later, or away from it, only the visitor moves the page, by the scroll bar for example.
++  if (!glides() || far > left) goal = null;
++  else [until, left, step] = [Math.max(until, performance.now() + 300), far, frames];
  }, { passive: true });
 -for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
 +for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { goal = null; }, { passive: true, capture: true });
@@ -290,20 +364,20 @@ index ba03df9..90452d7 100644
  
 -// Whoever is about to see something cannot wait for a calm moment. During a glide that is what stands at its end or right below, not
 -// what the page only passes on the way. And beside a scene at work it has to be well inside the window.
-+// Whoever is about to see something cannot wait for a calm moment. During a glide that is only what will be in sight at its end, not
-+// what the page passes on the way, and not what lies below: that has time until the page has landed, and nothing jerks before.
++// Whoever is about to see something cannot wait for a calm moment. For somebody who follows a link that is only what will be in sight at
++// its goal, not what the page passes on the way, and not what lies below: that has time until the visitor goes on.
 +// And beside a scene at work it has to be well inside the window.
  export const urgent = element => atWork => {
 -  const target = glidesTo(), ahead = target ? target.getBoundingClientRect().top : 0, inside = innerHeight / 4;
-+  const target = glidesTo(), ahead = target ? target.getBoundingClientRect().top - lands : 0, inside = innerHeight / 4;
++  const ahead = glidesTo() ? goal.getBoundingClientRect().top - lands : 0, inside = innerHeight / 4;
    const { top, bottom } = element.getBoundingClientRect();
 -  return top - ahead < innerHeight + (atWork ? -inside : 250) && bottom - ahead > (atWork || target ? inside : -250);
-+  return top - ahead < innerHeight + (atWork ? -inside : target ? -innerHeight * .08 : 250) && bottom - ahead > (atWork || target ? inside : -250);
++  return top - ahead < innerHeight + (atWork ? -inside : goal ? -innerHeight * .08 : 250) && bottom - ahead > (atWork || goal ? inside : -250);
  };
  
  // WebKit, the engine of every iPhone browser, refuses a picture that it is decoding at that moment, also for the page
 diff --git a/tests/flight.spec.mjs b/tests/flight.spec.mjs
-index 54124c9..a982c5e 100644
+index 54124c9..6f33c2f 100644
 --- a/tests/flight.spec.mjs
 +++ b/tests/flight.spec.mjs
 @@ -173,6 +173,7 @@ test('the button in the opening leads into the flight', async ({ page }) => {
@@ -314,7 +388,7 @@ index 54124c9..a982c5e 100644
    // The files of the flight that a page asks for until the pour moves.
    const loads = async (page, address, change) => {
      const names = [];
-@@ -180,7 +181,7 @@ test('the close-up is only for those who can use it', async ({ page, browser, ba
+@@ -180,10 +181,11 @@ test('the close-up is only for those who can use it', async ({ page, browser, ba
      await change?.(page);
      await page.goto(address);
      await playSection(page, '#shelves', .9);
@@ -323,11 +397,25 @@ index 54124c9..a982c5e 100644
      return () => names.filter(name => /flight|order-pour-/.test(name)).sort();
    };
    await expect.poll(await loads(page, '/?drone')).toEqual(['flight.js', 'order-pour-behind.webp', 'order-pour-close.webp', 'order-pour-maps.webp']);
++  await page.goto('about:blank');   // while this page went on drawing, a slow machine never got to the next one
+   // Where the whiskey ripples belongs to the pour itself, not to the flight.
+   for (const [who, address, reducedMotion, files, change] of [
+     ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..196a2e1 100644
+index 6f4d63f..d969634 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
-@@ -192,6 +192,55 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -48,6 +48,9 @@ const still = async page => {
+   const stills = await page.addStyleTag({
+     content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
+   });
++  // WebKit unpacks a picture only when it is shown, and until then the planet below shows through.
++  await page.evaluate(() => Promise.all([...document.querySelectorAll('.hero-visual img')].map(image => image.decode())));
++  await noticed(page);
+   const shot = await picture(page);
+   await stills.evaluate(tag => tag.remove());
+   return shot;
+@@ -192,6 +195,70 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
@@ -380,10 +468,25 @@ index 6f4d63f..196a2e1 100644
 +  await expect(page.locator('#pickup-request')).toBeInViewport();
 +});
 +
++// The map lies just below the order form. On these windows its wooden edge is already in sight there. It gets ready after the glide, and
++// has to begin with empty lakes, or nobody would see the whiskey run into them.
++for (const [width, height] of [[1440, 900], [412, 839]]) test(`the lakes still fill for whoever comes by Start a custom order, ${width} pixels wide`, async ({ page }) => {
++  await page.setViewportSize({ width, height });
++  await page.goto('/');
++  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
++  await page.getByRole('link', { name: 'Start a custom order' }).click();
++  const board = page.locator('.lakes-board');
++  await expect(board).toHaveClass(/is-live/, { timeout: 30_000 });
++  expect(await board.evaluate(map => innerHeight - map.getBoundingClientRect().top), 'its edge is in sight').toBeGreaterThan(0);
++  await expect(board).toHaveClass(/is-dry/);
++  await playSection(page, '#visit', 0);
++  await expect(board, 'full after a while').not.toHaveClass(/is-dry/, { timeout: 20_000 });
++});
++
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +350,7 @@ const limits = {
+@@ -301,7 +368,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
@@ -392,6 +495,15 @@ index 6f4d63f..196a2e1 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
+@@ -384,7 +451,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+   for (const [index, share] of [.1, .9].entries()) {
+     await playSection(page, '#shelves', share);
+     await expect(picks.nth(index)).toBeVisible();
+-    await expect(picks.nth(1 - index)).toBeHidden();
++    await expect(picks.nth(1 - index)).toBeHidden({ timeout: 30_000 });   // it slides out first, slowly on a busy machine
+     await picks.nth(index).click();
+     await expect(form(page)).toBeInViewport();
+   }
 diff --git a/tests/night.spec.mjs b/tests/night.spec.mjs
 index 8953b88..bf53012 100644
 --- a/tests/night.spec.mjs
