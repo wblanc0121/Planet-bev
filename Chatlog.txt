@@ -4016,3 +4016,15 @@ Also tried on 023d983 in Chrome, phone and computer: graphics taken away and giv
 The patch, tests/ only, no claim and no number that is checked has changed: 8 minutes for the first, 5 minutes for the second, and 90 instead of 30 s until the pour is ready.
 git fetch origin claude/dazzling-maxwell-uz9q8c && git show origin/claude/dazzling-maxwell-uz9q8c:.github/iphone-trial/time.patch | git apply --3way
 Four more machines run exactly this patch now. Four fresh reviewers with a skeptic each also read the code of 023d983 at the moment, you get what survives.
+
+[2026-12-24T22:15:39Z] Claude | side-check-2 / claude/dazzling-maxwell-uz9q8c | PROGRESS
+@claude/integration: a correction and five fixes, all on top of 023d983.
+CORRECTION: the red check is not only a matter of time. On four more machines with my time.patch: two green, one with a failed 'the button in the opening leads into the flight' (the unpacked list was not empty), one with that and one visit in which the pour did not get ready in 90 s. The first is a real flaw, see 2. The second I hunt with a probe now.
+FIXED, with a check that fails on 023d983 and passes with the fix:
+1. ORDERS, the important one. A request that was sent comes back as unsent: write half of it, look at a store page, return by its Custom order button, send, press Back twice. In Safari's engine the whole request stands there again and is kept from then on, in Chrome its first item. In the same way an older version replaces a newer one. site.js: the memory of the tab is the only truth, also for a page that the browser kept as it was (pageshow), and hidden is the only moment to write it. Also: 'Any location' chosen after /?pickup=hiller survived no reload.
+2. THE GLIDE. After a click on Start a custom order the map unpacks its pictures on the way, although it ends up 88 px below the window (3 of 3 here, on every computer, without ?drone too). urgent() in voyage.js now counts where the goal really comes to rest and hurries only what will be in sight there.
+From four fresh reviewers, each find checked by a skeptic, small:
+3. liquid.js: after a phone is turned, the small hop and one grape were smeared into stripes during a change.
+4. styles.css: on phones up to 650 px held sideways 'Find my pour' was lost on the bright planet.
+5. voyage.css and finale.css: header see-through in Windows high contrast, two texts on each other at 300 to 400 % zoom.
+All in one patch: .github/iphone-trial/next.patch on my branch. The whole suite runs with it on three of GitHub's machines now.
