@@ -31,16 +31,23 @@ export function createLakes() {
     row.addEventListener('focusin', () => choose(store));
     row.addEventListener('focusout', () => choose(''));
   });
-  // A tap on the board picks the nearest shop.
-  board.addEventListener('pointerdown', event => {
+  // A tap or click on the board picks the nearest shop, by its lamp or its number, and brings its line into the window. It
+  // counts when the finger has left, so nothing moves below it, and a swipe over the map picks nothing.
+  function nearest({ clientX, clientY }) {
     let best = 90, store = '';
     for (const pin of pins) {
-      const box = pin.getBoundingClientRect();
-      const away = Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+      const { left, top, width, height } = pin.getBoundingClientRect();
+      const away = Math.hypot(clientX - left - width / 2, clientY - top - height / 2);
       if (away < best) [best, store] = [away, pin.dataset.pin];
     }
-    if (store) choose(store);
-  }, { passive: true });
+    return store;
+  }
+  board.addEventListener('click', event => {
+    const store = nearest(event);
+    if (!store) return;
+    choose(store);
+    rows.find(row => row.dataset.store === store).scrollIntoView({ block: 'nearest' });
+  });
 
   // The lakes are empty while the board slides in. Then the whiskey takes its time.
   function level() {

@@ -14,11 +14,34 @@
 .lakes-board.is-live canvas { opacity: 1; }
 /* The empty lakes lie over the full ones until the whiskey has filled them. */
 .lakes-board.is-live.is-dry .lakes-dry { opacity: 1; transition: none; }
-.lakes-board i { position: absolute; width: 2.75rem; height: 2.75rem; margin: -1.375rem; border-radius: 50%; }
-.lakes-road { position: absolute; translate: -50% -50%; white-space: nowrap; font: 800 clamp(1.15rem, 1.7vw, 1.6rem)/1 var(--display); letter-spacing: .005em; color: #fff3df; text-shadow: 0 0 .5rem #160702, 0 0 .2rem #160702, 0 1px 1px #160702; }
-[data-pin=hiller] { left: 66.8%; top: 74%; }
-[data-pin=walton-4290] { left: 65.5%; top: 22.9%; }
-[data-pin=walton-4289] { left: 69.9%; top: 25.5%; }
+/* A press reaches the lamps and their numbers, also where the box of the headline lies over them. */
+.lakes-layout { pointer-events: none; }
+.lakes .location-list { pointer-events: auto; }
+.lakes-board [data-pin] { cursor: pointer; }
+.lakes-board { -webkit-tap-highlight-color: transparent; }
+.lakes-board i { position: absolute; z-index: 1; width: 2.75rem; height: 2.75rem; margin: -1.375rem; border-radius: 50%; }
+/* The lamp of the shop that the list shows burns brighter, also while nothing moves. */
+.lakes-board i::before { content: ""; position: absolute; inset: 50%; width: 11rem; height: 11rem; margin: -5.5rem; border-radius: 50%; background: radial-gradient(closest-side, #fff4dc80 11%, #ffb45c57 19%, #ff9a3333 44%, #ff8a1f12 72%, #ff8a1f00); opacity: 0; transition: opacity .45s; pointer-events: none; }
+.lakes-board i[data-lit]::before { opacity: 1; }
+.lakes-road { position: absolute; z-index: 2; translate: -50% -50%; white-space: nowrap; font: 800 clamp(1.15rem, 1.7vw, 1.6rem)/1 var(--display); letter-spacing: .005em; color: #fff3df; text-shadow: 0 0 .5rem #160702, 0 0 .2rem #160702, 0 1px 1px #160702; }
+/* The house number stands beside its lamp. The lit one is a plate of brass, at once: a slow change would be painted anew for
+   every frame while the page scrolls. */
+.lakes-board b { translate: 0 -50%; padding: .16em .34em .2em; border-radius: .22em; }
+.lakes-board b[data-lit] { background: #ffd79c; color: #1d0a03; text-shadow: none; box-shadow: 0 0 1.4rem #ffae4a99, 0 .15rem .5rem #160702; }
+/* Names of the large lakes, lying in the whiskey. */
+.lakes-name { position: absolute; translate: -50% -50%; white-space: nowrap; font: italic 400 clamp(1.05rem, 1.45vw, 1.6rem)/1 var(--script); letter-spacing: .02em; color: #e9c08ae0; text-shadow: 0 1px 2px #1a0600, 0 0 .5rem #1a0600b3; }
+i[data-pin=hiller] { left: 66.8%; top: 74%; }
+i[data-pin=walton-4290] { left: 65.5%; top: 22.9%; }
+i[data-pin=walton-4289] { left: 69.9%; top: 25.5%; }
+b[data-pin=hiller] { left: 70.2%; top: 72.8%; }
+b[data-pin=walton-4290] { right: 37.7%; top: 23.6%; }
+b[data-pin=walton-4289] { left: 73.1%; top: 25%; }
+[data-lake=cass] { left: 78.6%; top: 78%; rotate: -24deg; }
+[data-lake=orchard] { left: 81.4%; top: 87.2%; rotate: 2deg; }
+[data-lake=union] { left: 52.6%; top: 80.6%; rotate: 17deg; }
+[data-lake=pine] { left: 93.4%; top: 86.6%; rotate: -4deg; }
+[data-lake=elizabeth] { left: 70.9%; top: 61.9%; rotate: 13deg; }
+[data-lake=angelus] { left: 83.6%; top: 25.9%; rotate: 6deg; }
 [data-road=hiller] { left: 66.6%; top: 67.6%; }
 [data-road=walton] { left: 67.4%; top: 16.4%; }
 
@@ -26,7 +49,7 @@
 .lakes h2 em { display: block; margin-top: .04em; }
 .lakes .location-list { width: min(100%, 26rem); margin: 0; }
 /* Name, address, then everything you can press in one row. */
-.lakes .location-list li { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 1.35rem; padding: 1rem 0 .55rem; border: 0; background: none; }
+.lakes .location-list li { scroll-margin-block: 1.5rem; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 1.35rem; padding: 1rem 0 .55rem; border: 0; background: none; }
 .lakes .location-list li > div:first-child { display: contents; }
 .lakes .location-list h3 { width: 100%; font: 800 clamp(1.75rem, 2.15vw, 2.2rem)/1 var(--display); letter-spacing: -.005em; transition: color .35s; }
 /* The rings of the keyboard stay clear of the lines above and below. */
@@ -48,7 +71,7 @@
 @media (max-width: 1023px) {
   .lakes-map { position: relative; height: max(24rem, min(76vw, 80svh)); margin-top: 4.5rem; }
   .lakes-board { top: 0; }
-  .lakes-map::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(#0b040200, #0b0402); }
+  .lakes-map::after { content: ""; position: absolute; inset: auto 0 0; height: 26%; background: linear-gradient(#0b040200, #0b040233 38%, #0b0402); pointer-events: none; }
   .lakes-layout { min-height: 0; padding-block: 0 2.5rem; }
   .lakes h2 { position: absolute; top: calc(var(--nav) + 1rem); }
   .lakes h2 em { display: inline; }
@@ -70,17 +93,27 @@
   .lakes .location-list address { font-size: .92rem; }
   .lakes .branch-phone, .lakes .branch-actions a { font-size: clamp(.8rem, 3.6vw, .95rem); }
   .lakes .branch-actions { column-gap: 1.2rem; }
-  [data-pin=hiller] { left: 38.75%; top: 76.6%; }
-  [data-pin=walton-4290] { left: 46.2%; top: 30.9%; }
-  [data-pin=walton-4289] { left: 54.3%; top: 33.2%; }
+  i[data-pin=hiller] { left: 38.75%; top: 76.6%; }
+  i[data-pin=walton-4290] { left: 46.2%; top: 30.9%; }
+  i[data-pin=walton-4289] { left: 54.3%; top: 33.2%; }
+  b[data-pin=hiller] { left: 45.4%; top: 76.3%; }
+  b[data-pin=walton-4290] { right: 59%; top: 31.5%; }
+  b[data-pin=walton-4289] { left: 59.6%; top: 32.6%; }
+  [data-lake=cass] { left: 69.4%; top: 77.4%; rotate: -27deg; }
+  [data-lake=orchard] { left: 66.6%; top: 92.8%; rotate: -8deg; }
+  [data-lake=union] { left: 12%; top: 81.6%; rotate: 18deg; }
+  [data-lake=pine] { left: 90%; top: 88%; rotate: -4deg; }
+  :is([data-lake=elizabeth], [data-lake=angelus]) { display: none; }
   [data-road=hiller] { left: 38.6%; top: 71.2%; }
   [data-road=walton] { left: 50%; top: 24.6%; }
 }
 /* Nothing moves on the dark left side of the wide board. */
 @media (min-width: 721px) {
-  .lakes-board canvas { left: 30%; width: 70%; }
+  .lakes-board canvas { left: 27%; width: 73%; }
 }
-/* On wide screens the board slides up under the section's edge, so its picture begins in the middle of a lake. */
+/* On wide screens the board slides up under the section's edge, so its picture begins in the middle of a lake. In low windows it
+   also ends before its own dark edge. */
 @media (min-width: 1024px) {
-  .lakes-map::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 8rem; pointer-events: none; background: linear-gradient(#0b0402, #0b0402b3 30%, #0b04024d 62%, #0b040200); }
+  .lakes-map::before, .lakes-map::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 8rem; pointer-events: none; background: linear-gradient(#0b0402, #0b0402b3 30%, #0b04024d 62%, #0b040200); }
+  .lakes-map::after { inset: auto 0 0; height: 4.5rem; background: linear-gradient(#0b040200, #0b0402); }
 }

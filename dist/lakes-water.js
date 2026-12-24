@@ -1,9 +1,10 @@
 import { clamp, createLoop, refused } from './voyage.js';
 
-// Living whiskey on the still picture of the store map. The still, a dry copy and one strip of data come from
-// the same 3D scene, so every wave lies flat on the board and mirrors the lights above the bar.
+// Living whiskey on the still picture of the store map. The empty lakes are a picture of carved oak, and a second one holds
+// how deep the whiskey is. Whiskey is clear: the wood below shows through, golden at the shore and red-brown where it is deep,
+// and on top lie the lights above the bar. art/lakes/fill.py makes the still picture in exactly the same way.
 // Only the lakes and the light around the lamps are drawn. Everywhere else the canvas is clear and the still shows, or the
-// dry copy while the lakes are empty.
+// empty lakes until they are full.
 const views = {
   tall: {
     map: [-8.7202, .9165, 0, 1.5345, 16.7011, -.4245, 3.1142, -9.5717, -.5538],
@@ -17,8 +18,10 @@ const views = {
     pools: [[.678, .29, .183, .193], [.652, .791, .162, .243]],
   },
 };
+// The long lights of the bar: where on the board the whiskey mirrors each of them while the page rests, and half their size.
+const lights = [[2.6, -3.7, 2, .31], [3, -6.9, 1.8, .28], [-4, -5.6, 1.6, .26], [5.1, 5, 2.4, .34]];
 const lamps = ['hiller', 'walton-4290', 'walton-4289'];
-const units = ['uStill', 'uData', 'uLights', 'uMarks', 'uDice'];
+const units = ['uWood', 'uData', 'uMarks', 'uDice'];
 
 const vertex = `#version 300 es
 layout(location = 0) in vec2 at;
@@ -34,40 +37,46 @@ void main() {
   gl_Position = vec4(at.x * 2. - 1., 1. - at.y * 2., 0., 1.);
 }`;
 
-// Drawn once: the lakes and the share of each lamp, from the long strip into the four colors of one small picture, so that
-// one look finds them all. The outermost dots of a part have taken on some of its neighbor, so the next ones stand in for them.
+// The data picture holds, from top to bottom: how deep the whiskey is, its shine at the shore, and at half their size when it
+// arrives, and the share of each lamp in the light.
+const parts = `
+uniform sampler2D uData;
+vec4 large(float row, vec2 at) { return texture(uData, vec2(at.x, (row + clamp(at.y, .001, .999)) / 3.)); }
+vec4 small(vec2 part, vec2 at) { return texture(uData, (part + vec2(0., 4.) + clamp(at, .003, .997)) / vec2(2., 6.)); }`;
+
+// Drawn once: the depth and the lamps in the four colors of one small picture, so that one look finds them all.
 const marking = `#version 300 es
 precision highp float;
-uniform sampler2D uData;
 out vec4 color;
+${parts}
 void main() {
-  int wide = textureSize(uData, 0).x / 5;
-  ivec2 at = ivec2(clamp(int(gl_FragCoord.x), 2, wide - 3), int(gl_FragCoord.y)), next = ivec2(wide, 0);
-  color = vec4(texelFetch(uData, at, 0).r, texelFetch(uData, at + next * 2, 0).r,
-    texelFetch(uData, at + next * 3, 0).r, texelFetch(uData, at + next * 4, 0).r);
+  ivec2 size = textureSize(uData, 0);
+  vec2 at = gl_FragCoord.xy / vec2(size.x, size.y / 3);
+  color = vec4(texelFetch(uData, ivec2(gl_FragCoord.xy), 0).r, small(vec2(1., 0.), at).r, small(vec2(0., 1.), at).r, small(vec2(1., 1.), at).r);
 }`;
 
 const shared = `#version 300 es
 precision highp float;
-uniform sampler2D uStill, uData, uLights, uMarks, uDice;
+uniform sampler2D uWood, uMarks, uDice;
 uniform vec4 uPools[2];
 uniform vec3 uLamp;
 uniform float uTime, uLevel, uScroll;
 in vec2 uv, km;
 in vec3 eye;
 out vec4 color;
+${parts}
 
 // Each shop's lamp has its own share of the light. Here it falls on the wood around it: the still below in a little more or
 // less light. The canvas covers it no more than it must, so that the grain stays as sharp as it is there.
 vec4 wood(vec3 still, vec4 marks) {
   vec2 a = (uv - uPools[0].xy) * uPools[0].zw, b = (uv - uPools[1].xy) * uPools[1].zw;
-  float near = (1. - smoothstep(.6, 1., min(dot(a, a), dot(b, b)))) * (1. - smoothstep(.1, .2, marks.r));
+  float near = (1. - smoothstep(.6, 1., min(dot(a, a), dot(b, b)))) * (1. - smoothstep(0., .12, marks.r));
   float more = sqrt(1. + dot(marks.gba, uLamp) * near) - 1., cover = min(4. * abs(more), 1.);
   return vec4(min(still * (more + cover), cover), cover);
 }`;
 
 const oak = `${shared}
-void main() { color = wood(texture(uStill, uv).rgb, texture(uMarks, uv)); }`;
+void main() { color = wood(texture(uWood, uv).rgb, texture(uMarks, uv)); }`;
 
 const whiskey = `${shared}
 // Smooth noise with its slope: x is the height, yz the slope.
@@ -78,39 +87,45 @@ vec3 swell(vec2 p) {
   vec3 k = vec3(high.yz - high.x, high.x - high.y - high.z + high.w);
   return vec3(high.x + dot(k, vec3(u, u.x * u.y)), du * (k.xy + k.z * u.yx));
 }
-// The surface: long lazy swells with small ripples drifting across them.
-vec3 waves(vec2 p, float t) {
-  vec3 a = swell(p * 1.5 + vec2(t * .16, -t * .11));
-  vec3 b = swell(mat2(.8, .6, -.6, .8) * p * 2.9 + vec2(-t * .21, t * .17) + a.yz * .35);
-  vec3 c = swell(mat2(.28, .96, -.96, .28) * p * 6.1 + vec2(t * .34, t * .23) + b.yz * .3);
-  return vec3(a.yz * .052 + b.yz * .036 + c.yz * .020, (a.x - .5) * .9 + (b.x - .5) * .75 + (c.x - .5) * .5);
+uniform vec4 uLights[4];
+// One of the long lights above the bar, as it lies on the whiskey.
+float lamp(vec2 at, vec4 one) {
+  vec2 away = (at - one.xy) / one.zw;
+  float fade = 1. / (1. + dot(away, away));
+  return fade * fade;
 }
 void main() {
   vec4 marks = texture(uMarks, uv);
-  float inside = smoothstep(.35, .95, marks.r), cover = smoothstep(.1, .2, marks.r);
-  vec3 wave = waves(km, uTime), still = texture(uStill, uv + wave.xy * vec2(.040, .026) * inside).rgb, light = still * still;
+  // The surface: long lazy swells with smaller ones drifting across them.
+  vec3 a = swell(km * 1.1 + vec2(uTime * .11, -uTime * .07));
+  vec3 b = swell(mat2(.8, .6, -.6, .8) * km * 2.3 + vec2(-uTime * .16, uTime * .12) + a.yz * .35);
+  vec2 slope = a.yz * .034 + b.yz * .018;
 
+  // How much light is left on its way down to the wood and up again.
+  float clear = 1. - clamp((marks.r - .12) / .88, 0., 1.) * .92, wet = smoothstep(0., .12, marks.r), shine = large(1., uv).r;
   // The whiskey rises from the deep middle of each lake to its shore, Cass Lake first.
   if (uLevel < 1.) {
-    float front = uLevel * 1.12 - texture(uData, vec2((1. + clamp(uv.x, .003, .997)) / 5., uv.y)).r;
-    light += inside * smoothstep(.0, .010, front) * (1. - smoothstep(.012, .060, front)) * vec3(1., .52, .14) * .8;
-    cover *= smoothstep(-.012, .022, front);
+    float front = uLevel * 1.12 - small(vec2(0.), uv).r;
+    clear = max(clear, exp(min(-front, 0.) * 22.));
+    wet *= smoothstep(0., .008, front);
+    shine = mix(.42 * (1. - smoothstep(.004, .030, front)), shine, smoothstep(.06, .12, front));
   }
-  // Light gathers and thins out on the bottom as the surface bends it.
-  light *= 1. + inside * wave.z * .30;
+  vec3 below = texture(uWood, uv + slope * vec2(.030, .020) * (1. - clear)).rgb;
+  // Red goes through whiskey, blue is gone first. The waves gather the light on the wood and thin it out.
+  vec3 light = below * below * (1. + (a.x + b.x - 1.) * 2.4 * (1. - clear) * clear) * pow(vec3(clear), vec3(.70, 1.38, 3.6));
 
-  // The lights above the bar, mirrored in the surface.
-  vec3 up = normalize(vec3(-wave.xy, 1.));
-  float facing = dot(eye, up), clear = 1. - max(facing, 0.);
+  vec3 up = normalize(vec3(-slope, 1.));
+  float facing = dot(eye, up), rest = 1. - max(facing, 0.);
   vec3 away = 2. * facing * up - eye;
-  vec2 roof = km + away.xy / max(away.z, .12) * 14.;
-  float mirror = .035 + .9 * clear * clear * clear * clear * clear;
-  vec3 seen = texture(uLights, vec2(roof.x / 48. + .5, .5 - (roof.y - 11.) / 30. + uScroll * .55)).rgb;
-  light += seen * seen * vec3(1., .80, .52) * mirror * 15. * inside;
+  vec2 roof = km + away.xy / away.z * 14. + vec2(0., uScroll);
+  float seen = lamp(roof, uLights[0]) + .8 * lamp(roof, uLights[1]) + .7 * (lamp(roof, uLights[2]) + lamp(roof, uLights[3]));
+  seen *= 1. - smoothstep(.90, .975, uv.y);   // the picture ends in the dark
+  light += seen * (.035 + .9 * rest * rest * rest * rest * rest) * 16. * vec3(1., .61, .25);
+  shine *= shine;
+  light += shine * (vec3(1., .50, .11) + shine * vec3(0., .35, .45));
 
   light *= 1. + dot(marks.gba, uLamp);
-  light = light / (1. + max(light - .82, 0.) * .55);
-  color = mix(wood(still, marks), vec4(sqrt(min(light, 1.)), 1.), cover);
+  color = mix(wood(below, marks), vec4(sqrt(min(light, 1.)), 1.), wet);
 }`;
 
 function translate(gl, source) {
@@ -152,17 +167,17 @@ function pool([x, y, wide, high]) {
 }
 // Low strips over the lakes, found in the picture itself. They reach a little over the shore, where the picture blends.
 function strips(image) {
-  const width = image.naturalWidth / 5, height = image.naturalHeight, found = [];
+  const width = image.naturalWidth >> 1, height = Math.round(image.naturalHeight / 6), found = [];
   const pen = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d', { willReadFrequently: true });
-  pen.drawImage(image, 0, 0);
+  pen.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight / 3, 0, 0, width, height);
   const { data } = pen.getImageData(0, 0, width, height);
-  for (let top = 0; top < height; top += 3) {
-    const bottom = Math.min(top + 3, height);
+  for (let top = 0; top < height; top += 2) {
+    const bottom = Math.min(top + 2, height);
     let from = 0, until = -1;
     const end = () => { if (until > 0) found.push(...box(from / width, top / height, until / width, bottom / height)); };
     for (let x = 0; x < width; x++) {
       let y = top;
-      while (y < bottom && data[(y * width + x) * 4] < 25) y++;
+      while (y < bottom && data[(y * width + x) * 4] < 9) y++;
       if (y === bottom) continue;
       if (x - .4 > until) {
         end();
@@ -184,10 +199,10 @@ export async function createWater(board, level, calm, near) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'low-power' });
   if (!gl) return null;
 
-  let mark, ground, lakes, parts, textures = [], dry, across, shape = '', shown = -1, lit = [0, 0, 0], goal = [0, 0, 0], scroll = .5;
+  let mark, ground, lakes, counts, textures = [], dry, across, shape = '', shown = -1, lit = [0, 0, 0], goal = [0, 0, 0], scroll = .5;
   let time = 0, since = 0, drew = false, toll = 0, scrolled = 0;
 
-  function texture(unit, filter, ...content) {
+  function texture(unit, ...content) {
     const made = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, made);
@@ -198,30 +213,29 @@ export async function createWater(board, level, calm, near) {
       return false;
     }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, unit === 2 ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-    if (filter === gl.LINEAR_MIPMAP_LINEAR) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.deleteTexture(textures[unit]);
     textures[unit] = made;
     return true;
   }
-  const upload = (image, unit) => texture(unit, unit === 2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR, ...unit === 1 ? [gl.R8, gl.RED] : [gl.RGBA, gl.RGBA], gl.UNSIGNED_BYTE, image);
-  const own = (unit, width, height, dots = null) => texture(unit, gl.LINEAR, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, dots);
-  const files = (name = layout()) => [`lakes-${name}.webp`, `lakes-${name}-data.webp`, 'lakes-lights.webp', `lakes-${name}-dry.webp`];
+  const upload = (image, unit) => texture(unit, ...unit ? [gl.R8, gl.RED] : [gl.RGBA, gl.RGBA], gl.UNSIGNED_BYTE, image);
+  const own = (unit, width, height, dots = null) => texture(unit, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, dots);
+  const files = (name = layout()) => [`lakes-${name}-dry.webp`, `lakes-${name}-data.webp`];
   async function fill() {
     const name = layout();
     const images = await Promise.all(files(name).map(picture));
     if (gl.isContextLost() || name !== layout()) return false;
-    for (const [unit, image] of images.slice(0, 3).entries()) {
+    for (const [unit, image] of images.entries()) {
       for (let tries = 0; !upload(image, unit); tries++) {
         if (tries === 50) return false;
         await new Promise(done => setTimeout(done, 60));
       }
     }
-    const [width, height] = [images[1].naturalWidth / 5, images[1].naturalHeight], frame = gl.createFramebuffer();
-    own(3, width, height);
+    const [width, height] = [images[1].naturalWidth, images[1].naturalHeight / 3], frame = gl.createFramebuffer();
+    own(2, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[3], 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[2], 0);
     gl.disable(gl.SCISSOR_TEST);
     gl.viewport(0, 0, width, height);
     gl.useProgram(mark.program);
@@ -231,15 +245,17 @@ export async function createWater(board, level, calm, near) {
 
     const { map, cam, pools } = views[name], light = pools.flatMap(pool), water = strips(images[1]);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...light, ...water]), gl.STATIC_DRAW);
-    parts = [light.length / 2, water.length / 2];
+    counts = [light.length / 2, water.length / 2];
     for (const one of [ground, lakes]) {
       gl.useProgram(one.program);
       gl.uniform4fv(one['uPools[0]'], pools.flatMap(([x, y, wide, high]) => [x, y, 1 / wide, 1 / high]));
       gl.uniformMatrix3fv(one.uMap, false, map);
       gl.uniform3fv(one.uCam, cam);
     }
+    // They hang 14 kilometers above the board, in its own measure.
+    gl.uniform4fv(lakes['uLights[0]'], lights.flatMap(([x, y, ...half]) => [x + (x - cam[0]) / cam[2] * 14, y + (y - cam[1]) / cam[2] * 14, ...half]));
     dry?.remove();
-    dry = Object.assign(images[3], { className: 'lakes-dry', alt: '' });
+    dry = Object.assign(images[0], { className: 'lakes-dry', alt: '' });
     still.closest('picture').after(dry);
     across = images[0].naturalWidth;
     shape = name;
@@ -269,9 +285,9 @@ export async function createWater(board, level, calm, near) {
     // The first use of a program takes many times longer than every other one, even for a single dot.
     // Empty pictures of the same kind take the places of the real ones, otherwise WebKit translates it once more.
     textures = [];
-    [0, 1, 2].forEach(unit => upload(new ImageData(5, 5), unit));
-    own(3, 1, 1);
-    own(4, 128, 128, dice());
+    [0, 1].forEach(unit => upload(new ImageData(6, 6), unit));
+    own(2, 1, 1);
+    own(3, 128, 128, dice());
     gl.viewport(0, 0, 1, 1);
     for (const { program } of made) {
       gl.useProgram(program);
@@ -329,14 +345,14 @@ export async function createWater(board, level, calm, near) {
     }
     gl.useProgram(ground.program);
     gl.uniform3fv(ground.uLamp, lamp);
-    gl.drawArrays(gl.TRIANGLES, 0, parts[0]);
+    gl.drawArrays(gl.TRIANGLES, 0, counts[0]);
     if (!shown) return true;
     gl.useProgram(lakes.program);
     gl.uniform3fv(lakes.uLamp, lamp);
     gl.uniform1f(lakes.uTime, time);
     gl.uniform1f(lakes.uLevel, shown);
-    gl.uniform1f(lakes.uScroll, scroll);
-    gl.drawArrays(gl.TRIANGLES, ...parts);
+    gl.uniform1f(lakes.uScroll, (scroll - .5) * 9);
+    gl.drawArrays(gl.TRIANGLES, ...counts);
     return true;
   }
 
