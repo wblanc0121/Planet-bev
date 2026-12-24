@@ -62,7 +62,7 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: checks
         run: npm ci
-      - name: Store pages, party planner, short links and security headers
+      - name: Store pages, short links and security headers
         id: pages
         if: ${{ !cancelled() && steps.install_pages.outcome == 'success' }}
         working-directory: checks
@@ -107,8 +107,8 @@ jobs:
             line "No clash with files another AI has reserved" "$RESERVATIONS"
             line "The safety tools work" "$UNIT"
             line "The site works on computers, tablets and phones" "$BROWSER"
-            line "Store pages, party planner and security rules work" "$PAGES"
-            line "Store pages and party planner work in the iPhone browser engine" "$IPHONE"
+            line "Store pages, short links and security rules work" "$PAGES"
+            line "The pages work in the iPhone browser engine" "$IPHONE"
             line "Before and after pictures were taken" "$PICTURES"
             if [ "$GITHUB_REF" = refs/heads/main ]; then
               echo

@@ -1,4 +1,4 @@
-/* The pages beside the home page: stores, party planner, privacy and "not found". */
+/* The pages beside the home page: stores, privacy and "not found". */
 @font-face{font-family:Barlow Condensed;src:url("/assets/barlow-800.woff2") format("woff2");font-weight:800;font-display:swap}
 @font-face{font-family:Instrument Serif;src:url("/assets/instrument-italic.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
 @font-face{font-family:DM Sans;src:url("/assets/dm-sans.woff2") format("woff2");font-weight:400 700;font-display:swap}
@@ -47,7 +47,6 @@ a { color: inherit; text-underline-offset: .22em; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 /* A ring in a filled button's own text color vanishes, so these pick one that shows around them. */
 .pill-amber:focus-visible, .skip:focus-visible { outline-color: var(--cream); }
-.ticket :focus-visible { outline-color: #843c1e; }
 ::selection { color: var(--night); background: #ffb981; }
 [hidden] { display: none !important; }
 .wrap { width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; }
@@ -75,16 +74,12 @@ h1 em, h2 em { font: italic 400 1.08em/.9 var(--script); letter-spacing: -.03em;
   font: 700 .92rem/1.15 var(--text); text-decoration: none; text-align: center;
 }
 .pill-amber { background: var(--amber); border-color: var(--amber); color: var(--ink); }
-.pill-ink { background: #30201a; border-color: #30201a; color: #fff1de; }
 @media (hover: hover) {
   .pill:hover { background: var(--cream); border-color: var(--cream); color: var(--ink); }
-  .ticket .pill:hover { background: #e4c19c; border-color: #8b6b52; color: #37231b; }
-  .ticket .pill-ink:hover { background: #673821; border-color: #673821; color: #fff1de; }
 }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .fine { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 .fine a[href^="tel:"] { display: inline-block; }   /* a phone number stays in one piece */
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .foot { margin-top: clamp(3rem, 8vw, 6rem); border-top: 1px solid #ffffff2e; padding-block: 1.25rem 2rem; font-size: .88rem; color: var(--muted); }
 .foot ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
@@ -128,73 +123,8 @@ main:has(> .store) { overflow-x: hidden; overflow-x: clip; }
 .others a span { color: var(--muted); }
 .others a:hover strong { color: var(--peach); }
 
-/* The paper ticket, as on the home page's order form. */
-.ticket { --sheet: linear-gradient(100deg, #fff3de00 30%, #6b381b1f 100%), url(./assets/voyage-paper.webp) 0 0 / 270px #f5eddb; position: relative; padding: clamp(1.2rem, 3vw, 2rem); background: var(--sheet); color: #2a1b15; color-scheme: light; color-scheme: only light; box-shadow: 0 .85rem 2.5rem #00000066; }
-.ticket::after {
-  content: ""; position: absolute; top: calc(100% - 1px); right: 0; left: 0; height: 5.5px; background: var(--sheet);
-  mask: conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 0 / 10px 5.5px repeat-x;
-}
-.ticket .fine { color: #624a3b; }
-/* Plain contact links for when the planner cannot run. Give the planner a moment to remove this, unless scripts are off. */
-/* Safari before 17 does not know "scripting", so the wait is the rule and "scripts are off" is the exception. */
-.fallback { animation: late 1ms 3s backwards; }
-@media (scripting: none) { .fallback { animation: none; } }
-@keyframes late { from { visibility: hidden; } }
-.fallback .actions, .fallback .fine { margin-top: 1rem; }
-
 .intro { padding-block: clamp(1rem, 4vw, 2.5rem) clamp(1.5rem, 4vw, 2.5rem); }
 .intro p { margin-top: .9rem; max-width: 36rem; font-size: clamp(1.02rem, 2.2vw, 1.18rem); }
-.party { display: grid; gap: 2rem; }
-.party > * { min-width: 0; }
-.party form { display: grid; gap: 1.1rem; align-content: start; }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); align-items: end; gap: .75rem; }
-.field { display: grid; gap: .35rem; font-weight: 700; font-size: .88rem; }
-.field :is(input, select, textarea) {
-  width: 100%; min-width: 0; min-height: 2.9rem; padding: .6rem .65rem; border: 1px solid #ae9175; border-radius: 2px;
-  background: #fff9ee; color: #291c16; font: 400 1rem/1.3 var(--text);
-}
-.field input[type=number] { font: 800 min(2rem, 10vw)/1 var(--display); }
-.field select {
-  appearance: none; padding-right: 1.8rem; background-repeat: no-repeat; background-size: 7px 7px;
-  background-image: linear-gradient(45deg, transparent 44%, #65442f 45% 61%, transparent 62%), linear-gradient(-45deg, transparent 44%, #65442f 45% 61%, transparent 62%);
-  background-position: calc(100% - 1.09rem) 54%, calc(100% - .82rem) 54%;
-}
-.field textarea { resize: vertical; }
-.field :is(input, textarea)::placeholder { color: #6f5c50; opacity: 1; }
-.field :focus-visible, .chips input:focus-visible + span { outline: 2px solid #843c1e; outline-offset: 2px; }
-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-legend { padding: 0; margin-bottom: .4rem; font-weight: 700; font-size: .88rem; }
-.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.chips label { position: relative; }
-.chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.chips span {
-  display: inline-flex; align-items: center; min-height: 2.75rem; padding: .45rem .8rem; border: 1px solid #8b6b52;
-  border-radius: 4px; font-weight: 700; font-size: .88rem; pointer-events: none;
-}
-.chips input:checked + span { background: #30201a; border-color: #30201a; color: #fff1de; }
-@media (forced-colors: active) {
-  .chips input:checked + span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
-  .chips input:focus-visible + span { outline-color: CanvasText; }
-}
-.result h2 { font-size: clamp(1.7rem, 5vw, 2.2rem); padding-bottom: .55rem; border-bottom: 1px dashed #b69979; }
-.list { list-style: none; padding: 0; margin: 0; }
-.list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; padding-block: .55rem; border-bottom: 1px dashed #b69979; }
-.list b { flex: none; min-width: 2.6rem; font: 800 2.5rem/1 var(--display); }
-.list span { flex: 1 1 5.5em; }
-.also { margin-block: .9rem 1.1rem; font-size: .93rem; }
-.ticket [role=status] { margin-top: .9rem; font-weight: 700; font-size: .93rem; }
-.copy-box { width: 100%; margin-top: .6rem; padding: .6rem .65rem; border: 1px solid #ae9175; border-radius: 2px; background: #fff9ee; color: #291c16; font: 400 1rem/1.4 var(--text); }
-.result .fine { margin-top: .9rem; }
-.how { margin-top: 2.5rem; max-width: 40rem; color: var(--muted); }
-.how summary { padding-block: .65rem; cursor: pointer; color: var(--cream); font-weight: 700; }
-.how ul { margin-top: .4rem; padding-left: 1.2rem; }
-.how li { margin-bottom: .35rem; }
-.how p { margin-top: .9rem; }
-@media (min-width: 860px) {
-  .party { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
-  .result { position: sticky; top: 1.25rem; }
-}
-
 .prose { max-width: 40rem; }
 .prose h2 { margin: 2.2rem 0 .6rem; font-size: clamp(1.7rem, 5vw, 2.1rem); }
 .prose p { margin-top: .7rem; }

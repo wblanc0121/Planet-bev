@@ -19,7 +19,7 @@ From this directory, run `python3 -m http.server 3000 --directory dist` and open
 - `dist/orbit.js` implements the interactive Three.js scene and liquid shaders.
 - `dist/cooler.css`, `dist/cooler.js` and `dist/cooler-bar.js` hold the bar of the cooler picks: where everything stands and how it looks at rest, what happens when, and the moving scene.
 - `dist/lakes.js` and `dist/finale.js` move the store map and the night ending. `dist/voyage.css` and `dist/voyage.js` hold what these parts share.
-- `dist/stores`, `dist/party`, `dist/privacy` and `dist/404.html` are the pages beside the home page. They share `dist/pages.css`. `dist/_headers` holds the security rules and `dist/_redirects` the short links, both for Cloudflare.
+- `dist/stores`, `dist/privacy` and `dist/404.html` are the pages beside the home page. They share `dist/pages.css`. `dist/_headers` holds the security rules and `dist/_redirects` the short links, both for Cloudflare.
 
 ## Checks and publishing
 

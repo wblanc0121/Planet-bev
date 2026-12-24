@@ -65,7 +65,6 @@ export const cards = () => ({
   'stores/hiller-road': store('stores/hiller-road'),
   'stores/walton-4289': store('stores/walton-4289'),
   'stores/walton-4290': store('stores/walton-4290'),
-  party: titled('party', 'Work out how much to get.'),
   privacy: titled('privacy', 'What this website does with your information.'),
 });
 

@@ -20,6 +20,7 @@ What every AI should know before changing this site. The routine to follow is in
 | Walton 4290 | 4290 W Walton Boulevard, Waterford, MI 48329 | none listed | `walton-4290` |
 
 - Requests from every store go to one address, planetbeverage@yahoo.com, or to the Messenger chat m.me/planetbeveragewb. The site only prepares the message. The customer sends it.
+- What the store pages say each shop sells: Hiller Road craft beer, wine and spirits. Walton 4290 beer, wine and spirits. Walton 4289 beer and wine. This follows the public [licence register of the Michigan Liquor Control Commission](https://customers.mlcc.michigan.gov/SoM_ActiveEscrowLicenseList), read on December 24, 2026, and `checks/pages.spec.mjs` holds the pages to it. Look there and ask the owner before changing it.
 - The site never promises price or stock. The shop confirms both.
 - The Cookie Crumble pick (December 10, 2026), the Winter Wonderland pick (December 2) and the BusinessRate note (October) are dated posts from the shop's Facebook page, updated by hand. Sources are in README.md.
 
@@ -31,7 +32,7 @@ What every AI should know before changing this site. The routine to follow is in
 - `liquid.js` draws all three planets, and the fade between them, on one canvas that lies exactly on the still pictures. `bloom.glsl.js` adds foam or a wine swirl inside the planet, only while one fades into the next. `orbit.js` draws the pour with Three.js, and loads only when a visitor gets near it.
 - `cooler.js` decides when the drinks of the cooler picks slide down the bar, `cooler-bar.js` draws them. `lakes.js` with `lakes-water.js` is the store map, `finale.js` with `finale-lights.js` the shop at night. `voyage.js` holds what the scenes share.
 - Every scene waits for a calm moment to prepare itself (`calm` in `voyage.js`): the page stands still, and no drink and no words are on their way. Only a scene that is about to be seen does not wait.
-- `stores/`, `party/`, `privacy/` and `404.html` are pages of their own with `pages.css`. The home page leads to them from the store names, the order ticket and the footer.
+- `stores/`, `privacy/` and `404.html` are pages of their own with `pages.css`. The home page leads to them from the store names and the footer.
 - With motion paused, or for people who ask their device for less motion, the pictures stand still and everything still works. Without JavaScript, the email and Messenger links still work.
 
 ## Things that must change together
@@ -70,6 +71,7 @@ What every AI should know before changing this site. The routine to follow is in
 - A large slide and tilt on the order ticket (b03b74e, made small in c2ac8e3).
 - A camera dive into the planets, with liquid filling the whole screen and a longer scroll (220svh, 8ebcb24). The owner tried it on the preview link and prefers the planets staying in the same spot, a simple fade and the short scroll (155svh).
 - Hops and grapes drawn by the shader. They looked made by a computer next to the photographs.
+- A party planner that works out how much to get (`dist/party`, last in 6ae3069, taken out on December 24). The owner wants it only if the shop really offers something for parties. No public source shows that. Single Facebook posts could not be read, so the shop itself can still say yes.
 - A camera flight down the whiskey pour, drawn live with three.js (`ride.js`, last in 543e9a3, taken out on December 24). The owner does not like it: "it needs real life graphics if im gonna approve the implementation". It also cost 212 KB of script and two screens of scrolling before the order form. A new one needs filmed or path traced pictures, and one single still has to pass for a photo first.
 
 ## Open questions

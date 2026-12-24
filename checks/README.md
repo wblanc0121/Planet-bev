@@ -1,6 +1,6 @@
 # Page checks
 
-Checks for what sits beside the home page: the store pages, party planner, privacy page, "not found" page,
+Checks for what sits beside the home page: the store pages, privacy page, "not found" page,
 short links, search files and security headers. `tests/` covers the home page itself.
 
 `server.mjs` copies the parts of Cloudflare Pages that the plain Python server ignores
@@ -24,15 +24,13 @@ A new store page must also be on the home page and in the list in `pages.spec.mj
 Some things are written out more than once. The checks compare the copies, so change all of them together:
 - store facts: on the home page and on the store pages
 - the header and footer: in every page here and in `404.html`
-- the planner's rules: in `party/plan.js`, under "How the amounts are worked out", and in the worked examples in `party.spec.mjs`.
-  Its limits (1000 guests, 8 hours) are also in the form and in the message in `party/party.js`
-- "The shop confirms price, stock, and pickup.": on the planner, on the store pages and in the checks
+- "The shop confirms price, stock, and pickup.": on the store pages and in the checks
 - the shop's email address and the security policy: in the checks themselves
 
 Each page has a share picture, `share.jpg`, for Facebook, Messenger and text messages. `node share.mjs` draws them from the pages.
 Run it after changing a page's heading or address, the logo or a photo, then look at the pictures.
 `privacy.spec.mjs` holds the site to the privacy page: one saved setting, a half-written request that stays in its browser tab,
-and nothing a customer types in the planner or in the home page's order form is sent anywhere.
+and nothing a customer types in the order form is sent anywhere.
 If the site has to do more, change the privacy page first (the owner approves its words), then that check.
 `health.spec.mjs` tests the live check described below.
 `home.spec.mjs` holds the home page to what once went wrong there on phones: jumping while it loads, an answer below the screen,

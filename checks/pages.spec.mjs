@@ -13,6 +13,8 @@ const LIVE = 'https://planet-beverage.pages.dev';
 const widths = [[360, 640], [390, 844], [820, 1180], [1440, 900]];
 const POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
+const meta = (html, name) => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))[1];
+
 const channel = v => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
 const light = rgb => rgb.reduce((sum, v, i) => sum + channel(v) * [.2126, .7152, .0722][i], 0);
 const contrast = (color, behind) => {
@@ -21,7 +23,7 @@ const contrast = (color, behind) => {
 };
 
 test('the expected pages are there', () => {
-  expect(added).toEqual(expect.arrayContaining(['/party/', '/privacy/', '/stores/hiller-road/', '/stores/walton-4289/', '/stores/walton-4290/']));
+  expect(added).toEqual(expect.arrayContaining(['/privacy/', '/stores/hiller-road/', '/stores/walton-4289/', '/stores/walton-4290/']));
 });
 
 for (const address of added) {
@@ -172,7 +174,6 @@ test('no two pages share a name or description', () => {
 test('the pages share one header and footer, and a shared link says what its page says', () => {
   const files = [...added.map(address => `${address}index.html`), '404.html'];
   const frame = html => [/<body[^>]*>([\s\S]*?<\/header>)/, /(<footer[\s\S]*?<\/footer>)/].map(part => html.match(part)?.[1].replace(' aria-current="page"', '').replace(/\/\?pickup=[\w-]+#/, '/#') ?? 'missing');   // a store page sends its store along, see below
-  const meta = (html, name) => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))[1];
   for (const file of files) {
     const html = read(file);
     expect(frame(html), `${file} has another header or footer than 404.html. They are one text in all ${files.length} files.`).toEqual(frame(read('404.html')));
@@ -184,8 +185,18 @@ test('the pages share one header and footer, and a shared link says what its pag
 
 // The owner's rule: the site never promises price or stock. Every page that starts a request says who decides.
 test('every page that starts a request says the shop confirms price and stock', () => {
-  for (const address of added.filter(address => /^\/(party|stores)\//.test(address))) {
+  for (const address of added.filter(address => address.startsWith('/stores/'))) {
     expect(read(`${address}index.html`), address).toContain('The shop confirms price, stock, and pickup.');
+  }
+});
+
+// What each store sells follows the licence register of the Michigan Liquor Control Commission, read on December 24, 2026:
+// https://customers.mlcc.michigan.gov/SoM_ActiveEscrowLicenseList
+test('each store page says what that store sells', () => {
+  for (const [slug, sells] of [['hiller-road', 'Craft beer, wine and spirits.'], ['walton-4289', 'Beer and wine.'], ['walton-4290', 'Beer, wine and spirits.']]) {
+    const html = read(`stores/${slug}/index.html`);
+    expect(meta(html, 'description'), slug).toContain(` ${sells} `);
+    if (!/spirits/.test(sells)) expect(html, slug).not.toMatch(/spirits|liquor(?!Store)|whisk|bourbon|vodka/i);
   }
 });
 
@@ -229,11 +240,10 @@ test('phone numbers, shop names and pickup choices match the home page', () => {
   const pickups = html => [...html.match(/<select[^>]*name="pickup"[^>]*>([\s\S]*?)<\/select>/)[1].matchAll(/<option[^>]*value="([^"]*)"[^>]*>([^<]*)</g)].map(([, value, words]) => [value, words]);
   const phones = structuredData(home)[0].location.map(store => store.telephone?.replaceAll('-', ''));   // +12486813100
   const slugs = ['hiller-road', 'walton-4289', 'walton-4290'];
-  expect(pickups(read('party/index.html'))).toEqual(pickups(home));
+  expect(pickups(home).map(([value]) => value)).toEqual(['any', 'hiller', 'walton-4289', 'walton-4290']);
   for (const [slug, value, number] of [['hiller-road', 'hiller', '2065'], ['walton-4289', 'walton-4289', '4289'], ['walton-4290', 'walton-4290', '4290']]) {
     const html = read(`stores/${slug}/index.html`);
     expect(html, slug).toContain(`<h1><span class="number">${number}</span>`);
-    expect(html, slug).toContain(`href="/party/?pickup=${value}"`);
     expect(html, `${slug}: "Custom order" sends this store along`).toContain(`href="/?pickup=${value}#pickup-request"`);
     expect(html.match(/also say which shop: ([^.]+)\./)[1], slug).toBe(value === 'hiller' ? 'Hiller Road' : `${number} W Walton`);
   }

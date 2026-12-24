@@ -48,7 +48,6 @@
 .field { font-weight: 650; }
 .field :is(input, select, textarea) { min-height: 3rem; border: 1px solid #a98a6b; border-radius: 3px; background-color: #fffaf0b8; }
 .order-actions { gap: .6rem; }
-.request-note a { display: inline-block; margin-inline: -.3rem; padding: .3rem; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; outline-offset: -2px; }
 .order-actions .pill { min-height: 3.1rem; }
 
 /* On very wide windows the glass grows with the picture. The words and the ticket keep their places beside it. */
