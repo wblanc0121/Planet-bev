@@ -1,8 +1,8 @@
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 8f71b0a..d381c1e 100644
+index 8f71b0a..83d0a55 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
-@@ -346,6 +346,55 @@ test('a half-written request waits for the customer, a finished one does not com
+@@ -346,6 +346,79 @@ test('a half-written request waits for the customer, a finished one does not com
    expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
  });
  
@@ -15,20 +15,8 @@ index 8f71b0a..d381c1e 100644
 +    await field('item').nth(1).fill('Riesling');
 +    await field('notes').fill('For Friday');
 +  };
-+  // As left, with the note that it was sent, or empty. Never as if nobody had sent it.
-+  const unsent = async () => await form(page).locator('[data-order-summary]').isVisible() ? [] : (await items()).concat(await field('notes').inputValue()).filter(Boolean);
-+  await page.goto('/#pickup-request');
-+  await write();
-+  await button(page, 'Email request').click();
-+  await page.goto('/stores/hiller-road/');
-+  await page.goBack();
-+  await page.waitForTimeout(500);   // Chrome fills in its own old answers last
-+  expect(await unsent(), 'sent, then Back').toEqual([]);
-+
-+  await page.goto('/privacy/');
-+  await page.goto('/');
-+  await write();
-+  // The browser puts the page aside as it is. Meanwhile the same request is sent from another page of this tab, or changed there.
++  // The browser puts the page aside as it is, here the first page of its tab. Meanwhile the same request is changed on another page of
++  // this tab, or sent from there.
 +  const aside = then => page.evaluate(then => {
 +    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
 +    if (then) sessionStorage.setItem('planet-order', then);
@@ -37,6 +25,8 @@ index 8f71b0a..d381c1e 100644
 +    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
 +    return sessionStorage.getItem('planet-order');
 +  }, then);
++  await page.goto('/#pickup-request');
++  await write();
 +  expect(await aside(), 'nothing happened meanwhile').toContain('Riesling');
 +  expect(await items()).toEqual(['Bourbon', 'Riesling']);
 +  await aside(JSON.stringify([['pickup', 'walton-4290'], ['category', 'wine'], ['item', 'Rye'], ['quantity', '3'], ['notes', '']]));
@@ -44,6 +34,40 @@ index 8f71b0a..d381c1e 100644
 +  await expect(field('pickup')).toHaveValue('walton-4290');
 +  expect(await aside(null), 'sent meanwhile').toBeNull();
 +  expect(await items()).toEqual(['']);
++
++  await write();
++  await button(page, 'Email request').click();
++  await aside();
++  await expect(form(page).locator('[data-order-summary]'), 'the page it was sent from says so').toBeVisible();
++  expect(await items()).toEqual(['Bourbon', 'Riesling']);
++  await page.goto('/stores/hiller-road/');
++  await page.goBack();
++  await page.waitForTimeout(500);   // Chrome fills in its own old answers last
++  // As it was left, with the note that it was sent, or empty. Never as if nobody had sent it.
++  if (!await form(page).locator('[data-order-summary]').isVisible()) {
++    expect((await items()).concat(await field('notes').inputValue()).filter(Boolean), 'sent, then Back').toEqual([]);
++  }
++});
++
++// Android closes the whole browser in the background when the phone needs room, and what waits in the tab is lost. The browser then
++// brings the page back as after Back, with the answers it remembers by itself. They are all that is left of the request.
++test('a phone that closes the browser in the background does not lose what the browser itself brings back', async ({ page, browserName }) => {
++  test.skip(browserName !== 'chromium', 'Safari keeps the memory of a tab');
++  await page.addInitScript(() => {
++    if (!sessionStorage.length && performance.getEntriesByType('navigation')[0].type === 'back_forward') {
++      Object.defineProperty(Navigation.prototype, 'activation', { get: () => ({ from: null }) });   // no page came before, says Chrome
++    }
++  });
++  await page.goto('/#pickup-request');
++  await form(page).locator('[name=item]').fill('Bourbon');
++  await form(page).locator('[name=notes]').fill('For Friday');
++  await page.goto('/privacy/');
++  await page.evaluate(() => sessionStorage.clear());
++  await page.goBack();
++  await expect(form(page).locator('[name=item]')).toHaveValue('Bourbon');
++  await page.waitForTimeout(500);
++  await expect(form(page).locator('[name=item]')).toHaveValue('Bourbon');
++  await expect(form(page).locator('[name=notes]')).toHaveValue('For Friday');
 +});
 +
 +test('a store that somebody took back stays taken back when the page is loaded again', async ({ page }) => {
@@ -58,6 +82,19 @@ index 8f71b0a..d381c1e 100644
  test('a phone that drops the page in the background keeps the request', async ({ page }) => {
    await page.goto('/#pickup-request');
    await form(page).locator('[name=item]').fill('Bourbon');
+diff --git a/dist/finale-lights.js b/dist/finale-lights.js
+index ac0d11d..01240d8 100644
+--- a/dist/finale-lights.js
++++ b/dist/finale-lights.js
+@@ -271,7 +271,7 @@ export async function startLights(section, photo, calm, near) {
+   function fit() {
+     if (gl.isContextLost()) return;
+     // Turned from upright to wide the page picks its other picture. Until that is here, the page shows it by itself.
+-    if (!photo.complete || !photo.naturalWidth) { hide(); return; }
++    if (!photo.complete || !photo.naturalWidth) { drawn = ''; hide(); return; }
+     if (drawn !== photo.currentSrc) {
+       drawn = photo.currentSrc;
+       dress(photo);
 diff --git a/dist/finale.css b/dist/finale.css
 index d1ef6ca..015a86f 100644
 --- a/dist/finale.css
@@ -106,14 +143,14 @@ index 68c0843..79d4a59 100644
        if (path) {
          const [a, b, c, d] = when, there = from ? 1 - between(fade, c, d) : between(fade, a, b);
 diff --git a/dist/site.js b/dist/site.js
-index b0fb16a..90f8c86 100644
+index b0fb16a..5d3b925 100644
 --- a/dist/site.js
 +++ b/dist/site.js
-@@ -271,34 +271,56 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
+@@ -271,34 +271,63 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
  });
  // The store pages lead away from here and back, and a phone may drop the page while somebody looks something up. A request
  // that is written but not handed over yet waits in this tab and nowhere else, as the privacy page says.
-+let kept = null;          // what this page has left there or found there
++let kept = null;   // what this page has left there or found there
  function keepRequest() {
    try {
      const fields = [...new FormData(orderForm)];
@@ -125,27 +162,22 @@ index b0fb16a..90f8c86 100644
  }
  addEventListener('pagehide', keepRequest);
 -document.addEventListener('visibilitychange', keepRequest);   // the last thing a phone tells a page that it drops
--const untouched = !pickup.selectedIndex;
--try {
--  const count = {};
--  for (const [name, value] of JSON.parse(sessionStorage.getItem('planet-order')) || []) {
--    count[name] = (count[name] || 0) + 1;
--    if (name === 'item' && count.item > 1) addItem(false);
--    const field = orderForm.querySelectorAll(`[name="${name}"]`)[count[name] - 1];
--    if (field) field.value = value;
--    if (field?.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
-+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepRequest(); });   // the last thing a phone tells a page that it drops
-+// Puts into the form what waits there. If nothing does, the request was handed over or given up. Then the items and notes that a
-+// browser brings back by itself are old, and somebody would send them twice.
++// The last thing a phone tells a page that it drops. In sight again, the page may be older than what waits.
++document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepRequest(); });
++// Puts into the form what waits there. If nothing does, the request was handed over or given up, and the items and notes that a
++// browser brings back by itself are old: somebody would send them twice. But a phone that closes the whole browser in the background
++// forgets what waits in its tabs, and then those answers are all that is left. So they only go if the browser was open all the time.
++let sameVisit = Boolean(globalThis.navigation?.activation?.from);   // another page of ours came before this one
 +function bringRequest() {
-+  try { kept = sessionStorage.getItem('planet-order'); } catch { return; }   // without that memory the browser's own way has to do
-+  for (const row of [...orderItems.children].slice(1)) row.remove();
-+  for (const name of ['item', 'quantity', 'notes']) {
-+    const field = orderForm.querySelector(`[name="${name}"]`);
-+    field.value = field.defaultValue;
-   }
-+  invalidateOrder();
 +  try {
++    kept = sessionStorage.getItem('planet-order');
++    if (!kept && !sameVisit) return;
++    for (const row of [...orderItems.children].slice(1)) row.remove();
++    for (const name of ['item', 'quantity', 'notes']) {
++      const field = orderForm.querySelector(`[name="${name}"]`);
++      field.value = field.defaultValue;
++    }
++    invalidateOrder();
 +    const count = {};
 +    for (const [name, value] of JSON.parse(kept) || []) {
 +      count[name] = (count[name] || 0) + 1;
@@ -154,11 +186,21 @@ index b0fb16a..90f8c86 100644
 +      if (field) field.value = value;
 +      if (field?.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
 +    }
++    selectCategory(orderCategory.value);
 +  } catch {}
-   selectCategory(orderCategory.value);
--} catch {}
 +}
-+const untouched = !pickup.selectedIndex;
+ const untouched = !pickup.selectedIndex;
+-try {
+-  const count = {};
+-  for (const [name, value] of JSON.parse(sessionStorage.getItem('planet-order')) || []) {
+-    count[name] = (count[name] || 0) + 1;
+-    if (name === 'item' && count.item > 1) addItem(false);
+-    const field = orderForm.querySelectorAll(`[name="${name}"]`)[count[name] - 1];
+-    if (field) field.value = value;
+-    if (field?.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
+-  }
+-  selectCategory(orderCategory.value);
+-} catch {}
 +bringRequest();
  // A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
  // That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
@@ -171,8 +213,11 @@ index b0fb16a..90f8c86 100644
 +// without it. Or it loads the page anew, and Chrome puts old answers in only now. What somebody has typed in the meantime stays.
 +const filled = orderRevision;
 +addEventListener('pageshow', event => {
++  sameVisit ||= event.persisted;   // only an open browser can keep a page
 +  try {
-+    if (event.persisted ? sessionStorage.getItem('planet-order') !== kept : arrival === 'back_forward' && orderRevision === filled) bringRequest();
++    const old = event.persisted ? sessionStorage.getItem('planet-order') !== kept
++      : arrival === 'back_forward' && orderRevision === filled && JSON.stringify([...new FormData(orderForm)]) !== kept;
++    if (old) bringRequest();
 +  } catch {}
 +});
  // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
@@ -314,3 +359,37 @@ index 6f4d63f..6e1e912 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
+diff --git a/tests/night.spec.mjs b/tests/night.spec.mjs
+index 8953b88..bf53012 100644
+--- a/tests/night.spec.mjs
++++ b/tests/night.spec.mjs
+@@ -1,6 +1,6 @@
+ // The shop at the end of the page kept slow computers busy for as long as somebody looked at it. Once its lights are on,
+ // next to nothing is left to draw.
+-import { test, expect, jump } from './shop.mjs';
++import { test, expect, jump, playSection } from './shop.mjs';
+ import { picture, difference } from './clock.mjs';
+ 
+ test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+@@ -67,3 +67,21 @@ for (const [width, height] of [[1280, 720], [820, 1180]]) {
+     expect(await difference(page, await picture(page), dark), 'dark against lit').toBeGreaterThan(1.5);
+   });
+ }
++
++// The canvas still held the upright picture, and a cut-off piece of it lay across the sign until the wide one had arrived.
++test('a phone turned at the shop shows nothing of the upright picture any more', async ({ page }) => {
++  let arrive;
++  const late = new Promise(done => { arrive = done; });
++  await page.route('**/finale-wide.webp', async route => { await late; await route.continue(); });
++  await page.setViewportSize({ width: 390, height: 780 });
++  await page.goto('/');
++  const shop = page.locator('.arrival');
++  await playSection(page, '.arrival', 1);
++  await expect(shop).toHaveClass(/has-lights/, { timeout: 30_000 });
++  await page.setViewportSize({ width: 780, height: 390 });
++  await playSection(page, '.arrival', .4);
++  await page.waitForTimeout(1500);
++  await expect(shop, 'while the wide picture is on its way').not.toHaveClass(/has-lights/);
++  arrive();
++  await expect(shop, 'once it is there').toHaveClass(/has-lights/, { timeout: 30_000 });
++});

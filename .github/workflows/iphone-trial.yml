@@ -1,4 +1,4 @@
-# Temporary, for claude/dazzling-maxwell-uz9q8c only: measures two things in the iPhone browser engine that no cloud session can install.
+# Temporary, for claude/dazzling-maxwell-uz9q8c only: runs the steps of the real check on 023d983 with .github/iphone-trial/next.patch.
 # It reads the other branches, publishes nothing and cannot stop anything.
 name: iPhone trial
 on:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: iphone-trial
+  group: iphone-trial-final
   cancel-in-progress: true
 defaults:
   run:
@@ -21,26 +21,44 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [suite 1, suite 2, suite 3, probe 1, probe 2, probe 3, probe 4]
+        part: [check 1, check 2, check 3, check 4, iphone home 1, iphone home 2]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: 023d983, for the suite with all fixes
+      - name: 023d983 with all fixes
         run: |
-          mkdir "$RUNNER_TEMP/new" && git archive 023d983 | tar -x -C "$RUNNER_TEMP/new"; cd "$RUNNER_TEMP/new"
-          case "${{ matrix.part }}" in suite*) patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/next.patch";; *) cp "$GITHUB_WORKSPACE/.github/iphone-trial/probe.spec.mjs" tests/;; esac
-      - name: All tests of the home page as the main check runs them, or the same visit again and again
-        env:
-          OUT: ${{ runner.temp }}/visits
+          mkdir "$RUNNER_TEMP/new" && git archive 023d983 | tar -x -C "$RUNNER_TEMP/new"
+          cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/next.patch"
+      - name: The same steps as the real check. A test that fails, or passes only the second time, makes this red.
         run: |
-          cd "$RUNNER_TEMP/new/tests" && npm ci
+          cd "$RUNNER_TEMP/new"; red=0
+          part() {   # name, folder, command
+            local name=$1; cd "$RUNNER_TEMP/new/$2"; shift 2
+            "$@" > "$RUNNER_TEMP/log" 2>&1 || red=1
+            sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" > "$RUNNER_TEMP/plain"
+            if grep -qE "^ +[0-9]+ flaky" "$RUNNER_TEMP/plain"; then red=1; fi
+            echo "::notice title=$name::$(nproc) processors, $(grep -E "^ +[0-9]+ (passed|failed|flaky|skipped|did not run)|^(OK|FAILED|Ran )" "$RUNNER_TEMP/plain" | tr '\n' ' ')%0A$(grep -E "^ +[0-9]+\) |Error:|^ +[-+] |Expected|Received" "$RUNNER_TEMP/plain" | cut -c1-190 | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"
+          }
           case "${{ matrix.part }}" in
-            suite*)
-              npx playwright test --forbid-only --reporter=list > "$RUNNER_TEMP/log" 2>&1 || true
-              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" > "$RUNNER_TEMP/plain"
-              echo "::notice title=home page tests::$(nproc) processors, $(grep -E "^ +[0-9]+ (passed|failed|flaky|did not run)" "$RUNNER_TEMP/plain" | tr '\n' ' ')%0A$(grep -E "^ +[0-9]+\) |Error:|^ +[-+] " "$RUNNER_TEMP/plain" | cut -c1-190 | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')";;
+            check*)
+              part "unit tests" . python3 -m unittest discover -s tests -p 'test_*.py'
+              (cd tests && npm ci); (cd checks && npm ci)
+              part "home page" tests npx playwright test --forbid-only --reporter=list
+              part "pages" checks npx playwright test --forbid-only --reporter=list
+              (cd checks && bash ../.github/get-webkit.sh)
+              part "pages as an iPhone shows them" checks env BROWSER=webkit npx playwright test --forbid-only --reporter=list --output=results/iphone;;
             *)
-              TURNS=14 timeout 1500 npx playwright test probe.spec.mjs --retries=0 --reporter=list > "$RUNNER_TEMP/log" 2>&1 || true
-              echo "::notice title=visits::$(sort "$OUT" | cut -c1-1500 | sed ':a;N;$!ba;s/\n/%0A/g')";;
+              (cd tests && npm ci && bash ../.github/get-webkit.sh)
+              sed -i "s/\['clipboard-read', 'clipboard-write'\]/['clipboard-read']/" tests/*.spec.mjs
+              part "home page as an iPhone shows it" tests npx playwright test --forbid-only --reporter=list --config ../checks/iphone-home.config.mjs;;
           esac
+          exit $red
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: evidence ${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/new/tests/results
+            ${{ runner.temp }}/new/checks/results
+          if-no-files-found: ignore
