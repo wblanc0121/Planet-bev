@@ -77,26 +77,28 @@ export async function calm(hurry = () => false, still = 350) {
 }
 
 // A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.
-let goal = null, until = 0;
+let goal = null, until = 0, left = Infinity;   // where to, how long at most, and how far it still is
 addEventListener('click', event => {
   const link = event.target.closest?.('a[href^="#"]');
-  if (link) [goal, until] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000];
+  if (link) [goal, until, left] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity];
 }, { passive: true, capture: true });
 addEventListener('scroll', () => {
   const now = performance.now();
-  if (now < until) until = Math.max(until, now + 300);
+  if (now >= until || !goal) return;
+  const far = Math.abs(goal.getBoundingClientRect().top);
+  until = far > left ? 0 : Math.max(until, now + 300);   // away from the goal goes only the visitor, by the scroll bar for example
+  left = far;
 }, { passive: true });
 for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
 
 export const glidesTo = () => performance.now() < until ? goal : null;
 
-// Whoever is about to see something cannot wait for a calm moment. But a part that is only passed is not meant, and beside a scene at
-// work it has to be well inside the window.
+// Whoever is about to see something cannot wait for a calm moment. During a glide that is what stands at its end or right below, not
+// what the page only passes on the way. And beside a scene at work it has to be well inside the window.
 export const urgent = element => atWork => {
-  const target = glidesTo();
-  if (target && !target.contains(element) && !element.contains(target)) return false;
-  const { top, bottom } = element.getBoundingClientRect(), more = atWork ? -innerHeight / 4 : 250;
-  return top < innerHeight + more && bottom > -more;
+  const target = glidesTo(), ahead = target ? target.getBoundingClientRect().top : 0, inside = innerHeight / 4;
+  const { top, bottom } = element.getBoundingClientRect();
+  return top - ahead < innerHeight + (atWork ? -inside : 250) && bottom - ahead > (atWork || target ? inside : -250);
 };
 
 // WebKit, the engine of every iPhone browser, refuses a picture that it is decoding at that moment, also for the page

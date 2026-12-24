@@ -46,3 +46,24 @@ test('the shop at night draws only small parts at rest, and nothing out of sight
   await page.waitForTimeout(500);
   expect(await drawings(page, 1000)).toEqual([]);
 });
+
+// The lights that come on are the end of the page, so nobody may miss them. An upright tablet lands with the sky above the shop
+// already in sight.
+for (const [width, height] of [[1280, 720], [820, 1180]]) {
+  test(`the shop is still dark for whoever comes by Find a store, ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.waitForTimeout(1500);
+    await page.getByRole('link', { name: 'Find a store' }).click();
+    await expect(page.locator('.arrival')).toHaveClass(/has-lights/, { timeout: 30_000 });
+    // The windows of the shop come to the lower edge of the screen: only now the lights begin.
+    await jump(page, await page.evaluate(() => {
+      const box = document.querySelector('.arrival-shop img').getBoundingClientRect();
+      return scrollY + box.top + box.height * .67 - innerHeight * .92;
+    }));
+    await page.waitForTimeout(400);
+    const dark = await picture(page);
+    await page.addStyleTag({ content: '.arrival-shop canvas { opacity: 0 }' });
+    expect(await difference(page, await picture(page), dark), 'dark against lit').toBeGreaterThan(1.5);
+  });
+}

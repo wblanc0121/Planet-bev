@@ -498,8 +498,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
     prepaint();
   });
   // Until the camera has landed, the other parts of the page wait with their preparations. Where it stops on its way, because nobody
-  // scrolls on, they need not wait.
-  addScene({ get busy() { return loop.visible && flies && flight.moves; } });
+  // scrolls on, they need not wait. A link that leads to it announces the flight.
+  addScene({ get busy() { return flies && flight.moves && (loop.visible || section.contains(glidesTo())); } });
 
   section.addEventListener('pointermove', event => {
     if (!moving || event.pointerType === 'touch' || flight?.at < 1) return;

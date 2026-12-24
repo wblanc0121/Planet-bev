@@ -166,7 +166,7 @@ export async function startLights(section, photo, calm, near) {
   // Rows of the canvas from its foot: up to the roof, up to the windows, below the screen. Then the columns beside the windows.
   let roof = 0, glass = 0, hidden = 0, side = 0, rows = () => 0;
   let shown = SHOW, goal = SHOW, painted = NaN, life = 0, clock = 0, before = 0, swayed = 0, even = false, timer = 0;
-  let steady = true, slow = 0, fresh = false, held = 0, tries = 0;
+  let steady = true, slow = 0, fresh = false, held = 0, tries = 0, late = false;
 
   function compile(type, source) {
     const shader = gl.createShader(type);
@@ -331,13 +331,14 @@ export async function startLights(section, photo, calm, near) {
     life = 0;
     section.classList.remove('has-lights');
   }
-  // The canvas takes over only where nobody sees a jump: out of sight, or while everything is lit.
+  // Nobody may see a jump when the canvas takes over. Whoever came too fast for the show, and already sees the shop below its roof,
+  // finds it as in the picture, with every light on, until the next visit.
   function show() {
     if (ready || !on || !drawn || gl.isContextLost()) return;
-    const { top, bottom } = section.getBoundingClientRect();
-    if (goal < SHOW && top < innerHeight && bottom > 0) return;
+    const { top, bottom } = photo.getBoundingClientRect();
+    late = rows(innerHeight - top) < roof && bottom > 0;
     ready = true;
-    shown = goal;
+    shown = goal = late ? SHOW : goal;
     drawPlanet();
     drawLights();
     section.classList.add('has-lights');
@@ -411,7 +412,8 @@ export async function startLights(section, photo, calm, near) {
     // 0 is the dark shop, 1 has every light on. The picture stands between top and bottom on a screen of this height.
     aim(share, { top, bottom, height }) {
       const t = share * SHOW;
-      goal = STEPS.find(([from, to]) => t > from && t < to)?.[1] ?? t;
+      late &&= loop.visible;
+      goal = late ? SHOW : STEPS.find(([from, to]) => t > from && t < to)?.[1] ?? t;
       // Less than a tenth of the screen shows the scene: it stands still, and nobody sees the lights jump.
       far = Math.min(height, bottom) - Math.max(0, top) < height * .1;
       if (far) before = 0;
