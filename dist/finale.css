@@ -31,15 +31,10 @@
   position: absolute; top: calc(var(--roof) + .862 * var(--w)); left: var(--gutter);
   font-size: .95rem; font-weight: 600; line-height: 1.3;
 }
-.arrival-note { position: relative; display: flex; align-items: center; gap: .7rem; padding-bottom: 1.1rem; }
+.arrival-note { position: relative; padding-bottom: 1.1rem; }
 .arrival-note p { max-width: 60ch; font-size: .8125rem; line-height: 1.45; color: #dccbb9; }
 .arrival-note a { position: relative; outline-offset: 3px; color: var(--cream); white-space: nowrap; }
 .arrival-note a::after { content: ""; position: absolute; inset: -.85rem 0; } /* room for a finger */
-/* Only the two plaques of the picture, cut out along their edges. */
-.arrival-note img {
-  flex: none; width: 3.2rem; height: auto; margin: -1.89rem -.24rem 0;
-  clip-path: polygon(15.9% 44.4%, 52.3% 44.4%, 60.2% 50.7%, 60.2% 60.6%, 92.7% 60.6%, 92.7% 100%, 46.6% 100%, 46.6% 98%, 15.9% 98%, 7.5% 90.6%, 7.5% 52.4%);
-}
 /* The ground is dry and dark where words stand on it. */
 .arrival-shop figcaption::before, .arrival-note::before {
   content: ""; position: absolute; z-index: -1; inset: -1.6rem -4rem;
@@ -79,7 +74,6 @@ main ~ .site-footer .text-link::after { bottom: .75rem; }
   .arrival-shop figcaption { top: auto; bottom: 1.5rem; left: max(var(--gutter), (100% - 88rem) / 2); }
   .arrival-note { position: absolute; right: max(var(--gutter), (100% - 88rem) / 2); bottom: 1.4rem; width: auto; margin: 0; padding: 0; }
   .arrival-note p { max-width: min(44ch, 46vw); }
-  .arrival-note img { width: 3.8rem; margin: -2.25rem -.28rem 0; }
   .arrival-note::before { inset: -2.4rem -7rem; background: radial-gradient(closest-side, #0b0807d8 52%, #0b080700); }
   main ~ .site-footer .footer-inner { min-height: 3.7rem; }
 }

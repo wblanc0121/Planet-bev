@@ -508,7 +508,9 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     eye.y += (eye.goalY - eye.y) * Math.min(1, 14 * dt);
     light.coolers = clamp(light.coolers + (want || awake || !drinks.every(drink => drink.away) ? dt : -2 * dt));
     light.second = clamp(light.second + (want === 2 ? dt : -dt) / .8);
-    light.mist += clamp(mist() - light.mist, -2 * dt, dt);
+    // A device with fewer pixels shows the drink sharp only when all is at rest. So there everything calms down sooner.
+    const soon = share < 1 && drinks.some(drink => drink.lit > .3);
+    light.mist += clamp(mist() - light.mist, -2 * dt, soon ? 4 * dt : dt);
     light.life = clamp(light.life + dt / 2);
     call = Math.min(9, call + dt);
     for (let i = 0; i < 48; i++) wet[i] *= 1 - dt / 1.3;
@@ -518,6 +520,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
       for (const [i, goal, pace, calm] of index ? [[2, forward * .008, 34, .12]] : [[0, forward * .16, 12.6, .18], [1, forward * .05, 13.5, .18]]) {
         drink.swing[i] += (pace * pace * (goal - drink.lean[i]) - 2 * calm * pace * drink.swing[i]) * dt;
         drink.lean[i] += drink.swing[i] * dt;
+        if (soon) for (const part of [drink.swing, drink.lean]) part[i] *= Math.exp(-9 * dt);
         if (!goal && Math.abs(drink.lean[i]) + Math.abs(drink.swing[i]) / pace < 1e-4) drink.lean[i] = drink.swing[i] = 0;
         // However often it is pushed, nothing spills.
         if (Math.abs(drink.lean[i]) > .19) { drink.lean[i] = Math.sign(drink.lean[i]) * .19; drink.swing[i] = 0; }
