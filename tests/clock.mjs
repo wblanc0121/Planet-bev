@@ -16,6 +16,15 @@ export const playUntil = (page, selector, name) => expect.poll(async () => {
   return page.locator(selector).getAttribute('class');
 }, { intervals: [50], timeout: 25_000 }).toContain(name);
 
+// The browser reports scrolling, and what came into sight or left it, in its own time, not in that of the site's clock. This
+// waits for the report: a newly watched element is reported together with all changes before it.
+export const noticed = page => page.evaluate(() => new Promise(done => {
+  new IntersectionObserver((_, watch) => {
+    watch.disconnect();
+    done();
+  }).observe(document.body);
+}));
+
 // Moves the clock on and pictures every step. The first four only let the last scroll or click settle.
 // Slides made in CSS follow the real clock, so they are finished before each picture.
 // It pictures the whole window: one of a larger element would resize the page and restart its drawing.

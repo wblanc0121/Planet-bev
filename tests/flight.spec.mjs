@@ -1,18 +1,23 @@
 // The camera flies through the pour on the way to the order form. The owner wants it to look like real life, so it moves through
 // the photograph itself, and it has to end exactly on it. Until he has approved it only the address with ?drone shows it.
 import { test, expect, jump, playSection, form, items, fillOrder } from './shop.mjs';
-import { openPaused, playUntil, picture, difference } from './clock.mjs';
+import { openPaused, playUntil, picture, noticed, difference } from './clock.mjs';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+test.setTimeout(100_000);   // without a graphics chip every picture of the flight takes a while
 
+// In steps of a tenth of a second, the longest that the page counts for one picture.
 const wait = async (page, seconds) => {
-  for (let time = 0; time < seconds; time += .05) await page.clock.fastForward(50);
+  for (let step = 0; step < seconds * 10; step++) await page.clock.fastForward(100);
 };
 // Goes to where the middle of the pour stands at a share of the window's height.
-const goTo = (page, share) => page.evaluate(part => {
-  const { top } = document.querySelector('.custom-order').getBoundingClientRect();
-  scrollTo({ top: scrollY + top + innerHeight * (.5 - part), behavior: 'instant' });
-}, share);
+const goTo = async (page, share) => {
+  await page.evaluate(part => {
+    const { top } = document.querySelector('.custom-order').getBoundingClientRect();
+    scrollTo({ top: scrollY + top + innerHeight * (.5 - part), behavior: 'instant' });
+  }, share);
+  await noticed(page);
+};
 async function getReady(page) {
   // Only in flight the glass lies as a layer over the bar behind it.
   await page.addInitScript(() => {
@@ -23,7 +28,7 @@ async function getReady(page) {
       enable.call(this, what);
     };
   });
-  await openPaused(page, 1280, 720, '/?drone');
+  await openPaused(page, 1040, 600, '/?drone');
   // Only the pour counts here. The second line takes the drawing away, and the photograph below it shows, in the same place.
   await page.addStyleTag({ content: `.order-layout { opacity: 0; }
     .plain #order-canvas { opacity: 0 !important; } .plain .order-world *, .plain .order-world::after { visibility: visible !important; transition: none !important; }` });
@@ -49,7 +54,7 @@ const rim = page => page.locator('#order-canvas').evaluate(canvas => {
 test('the camera flies through the pour and lands exactly on the photograph', async ({ page }) => {
   await getReady(page);
   await goTo(page, .58);
-  await wait(page, .3);
+  await wait(page, .4);
   expect(await difference(page, await picture(page), await photograph(page)), 'it begins close up').toBeGreaterThan(12);
   // The last picture of the flight and the first at rest are drawn in two ways, and nobody may see that.
   let last, flown = 0, jump;
@@ -61,14 +66,17 @@ test('the camera flies through the pour and lands exactly on the photograph', as
   }
   expect(flown, 'pictures of the flight').toBeGreaterThan(20);
   expect(jump, 'it lands without a jump').toBeLessThan(1.5);
-  await wait(page, 1.5);
-  expect(await difference(page, await picture(page), await photograph(page)), 'it ends on the photograph').toBeLessThan(3);
+  await wait(page, 1.4);
   // A fresh drawing of everything shows whether something still stood where an earlier drawing had left it.
   const stands = await rim(page);
   await form(page).getByLabel('Category').selectOption('spirits');
   await wait(page, .2);
   const fresh = await rim(page), off = stands.filter((value, i) => Math.abs(value - fresh[i]) > 24).length;
   expect(off / stands.length, 'share of the rim that moved').toBeLessThan(.002);
+  // In the middle of the window the picture lies as it is on the page without any drawing.
+  await goTo(page, .5);
+  await wait(page, .3);
+  expect(await difference(page, await picture(page), await photograph(page)), 'it ends on the photograph').toBeLessThan(3);
   // More items make the form longer, and the picture with it. The camera must not fly off again.
   await page.evaluate(() => { window.layers = 0; });
   const height = await page.locator('.custom-order').evaluate(section => section.offsetHeight);
@@ -96,24 +104,23 @@ test('the flight follows the scroll, down and up again', async ({ page }) => {
 });
 
 test('the close-up is only for those who can use it', async ({ page, browser, baseURL }) => {
-  const loads = async (page, change = () => {}, address = '/?drone') => {
+  // The files of the flight that a page asks for until the pour moves.
+  const loads = async (page, address, change) => {
     const names = [];
     page.on('request', request => names.push(request.url().split('/').at(-1)));
-    await change();
+    await change?.(page);
     await page.goto(address);
     await playSection(page, '#shelves', .9);
-    await expect.poll(() => names).toContain('orbit.js');
-    await page.waitForTimeout(700);
-    return names.filter(name => /flight|order-pour-/.test(name)).sort();
+    await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 30_000 });
+    return () => names.filter(name => /flight|order-pour-/.test(name)).sort();
   };
-  expect(await loads(page)).toEqual(['flight.js', 'order-pour-behind.webp', 'order-pour-close.webp', 'order-pour-maps.webp']);
-  for (const [what, options, change, address] of [
-    ['less motion', { reducedMotion: 'reduce' }],
-    ['not approved yet', { reducedMotion: 'no-preference' }, undefined, '/'],
-    ['less data', { reducedMotion: 'no-preference' }, page => page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))],
+  await expect.poll(await loads(page, '/?drone')).toEqual(['flight.js', 'order-pour-behind.webp', 'order-pour-close.webp', 'order-pour-maps.webp']);
+  for (const [who, address, reducedMotion, change] of [
+    ['less motion', '/?drone', 'reduce'], ['not approved yet', '/', 'no-preference'],
+    ['less data', '/?drone', 'no-preference', page => page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))],
   ]) {
-    const context = await browser.newContext({ baseURL, viewport: { width: 1000, height: 640 }, ...options }), other = await context.newPage();
-    expect(await loads(other, () => change?.(other), address), what).toEqual([]);
+    const context = await browser.newContext({ baseURL, viewport: { width: 1040, height: 600 }, reducedMotion });
+    expect((await loads(await context.newPage(), address, change))(), who).toEqual([]);
     await context.close();
   }
 });

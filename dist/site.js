@@ -353,9 +353,8 @@ if (location.hash) {
   addEventListener('load', () => { root.style.scrollBehavior = ''; }, { once: true });
 }
 
-// The pour gets ready while people still look at the bar, or the camera could not fly through it when they come. The close-up
-// for the flight is not for visitors who want no motion or have no data to spare.
-// The flight waits for the owner's word. Until then only the address with ?drone shows it.
+// The camera flies through the pour, but not for visitors who want no motion or have no data to spare. It waits for the owner's
+// word: until then only the address with ?drone shows it.
 async function loadWay() {
   if (!new URLSearchParams(location.search).has('drone')) return;
   if (!moving || navigator.connection?.saveData) return;
@@ -366,6 +365,7 @@ async function loadWay() {
     console.warn('The camera stays in front of the glass.', error);
   }
 }
+// The pour gets ready while people still look at the bar, or the camera could not take off when they come.
 whenNear(stage, async () => {
   const way = loadWay();
   try {

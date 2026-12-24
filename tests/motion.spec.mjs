@@ -1,6 +1,6 @@
 // The site as most customers see it: with every animation running.
 import { test, expect, form, items, jump, playSection, sizes, fillOrder, expectOrderEmail } from './shop.mjs';
-import { openPaused, playUntil, picture, play, moves, difference, outline } from './clock.mjs';
+import { openPaused, playUntil, picture, play, moves, noticed, difference, outline } from './clock.mjs';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
@@ -247,8 +247,10 @@ test('the pour is animated', async ({ page }) => {
 const limits = {
   '.hero-liquid': 34, '.cooler canvas': 34, '#order-canvas': 34, '.lakes-board canvas': 23, '.arrival-shop canvas': 14,
 };
-for (const [version, address, pour] of [['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight']]) {
-test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
+for (const [version, address, pour] of [
+  ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
+]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
+  test.slow();   // it visits every part of the page and lets it come to rest
   await page.addInitScript(() => {
     window.drawings = new Map();
     for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
@@ -270,6 +272,7 @@ test(`at rest every scene draws little, and not where nobody sees it${version}`,
     ['the map', '#visit', 0, '.lakes-board', 'is-live'], ['the shop at night', '.arrival', 1, '.arrival', 'has-lights'],
   ]) {
     await playSection(page, section, share);
+    await noticed(page);
     if (scene) await playUntil(page, scene, ready);
     // Lights, lamps and drinks come to rest, and the camera lands. Each step counts as a tenth of a second at most.
     for (let step = 0; step < (section === '#custom-order' ? 45 : 20); step++) await page.clock.fastForward(200);
@@ -288,7 +291,6 @@ test(`at rest every scene draws little, and not where nobody sees it${version}`,
   }
   expect(Object.keys(seen).sort(), 'every scene has drawn something').toEqual(Object.keys(limits).sort());
 });
-}
 
 test('the planet follows the mouse', async ({ page }) => {
   await page.goto('/');
