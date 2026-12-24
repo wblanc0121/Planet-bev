@@ -17,44 +17,23 @@ jobs:
   measure:
     name: measure ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        part: [links 1, links 2, links 3, links 4]
+        part: [suite 1, suite 2]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: The version to test, or the live site
+      - name: 023d983 with more time for three tests
         run: |
-          case "${{ matrix.part }}" in live*) git fetch -q origin live; what=FETCH_HEAD;; before*) what=543e9a3;; *) what=023d983;; esac
-          mkdir "$RUNNER_TEMP/new" && git archive "$what" dist | tar -x -C "$RUNNER_TEMP/new"
-      - name: Install the iPhone browser engine
-        working-directory: tests
+          mkdir "$RUNNER_TEMP/new" && git archive 023d983 | tar -x -C "$RUNNER_TEMP/new"
+          cd "$RUNNER_TEMP/new" && patch -p1 --batch < "$GITHUB_WORKSPACE/.github/iphone-trial/time.patch"
+      - name: All tests of the home page, as the main check runs them
         run: |
-          npm ci && bash ../.github/iphone-trial/get-webkit.sh
-          # On an iPhone the stand-in fonts find Arial Bold and Times New Roman Italic. Here fontconfig has to be told what they are.
-          mkdir -p ~/.config/fontconfig && cp ../.github/iphone-trial/fonts.conf ~/.config/fontconfig/fonts.conf && fc-match "Arial Bold"
-      - name: Measure
-        working-directory: tests
-        env:
-          NEW: ${{ runner.temp }}/new/dist
-        run: |
-          t=../.github/iphone-trial
-          case "${{ matrix.part }}" in
-            links*|before*) timeout 500 node $t/whomoves.mjs webkit 14 "$(echo "${{ matrix.part }}" | tr " " "-")=$NEW";;
-            pictures) timeout 900 node $t/uploads.mjs webkit 10 "new=$NEW";;
-            "walk phone") timeout 900 node $t/walk.mjs webkit "$NEW" 390x664;;
-            "walk sideways") timeout 900 node $t/walk.mjs webkit "$NEW" 844x390;;
-            "walk tablet") timeout 900 node $t/walk.mjs webkit "$NEW" 820x1180;;
-            "both phone") timeout 1000 node $t/both.mjs webkit "$NEW" 390x664 230;;
-            "both computer") timeout 1000 node $t/both.mjs webkit "$NEW" 1280x800 300;;
-            "live lag") timeout 300 node $t/lag.mjs webkit 500,2600 "live=$NEW";;
-            lag*) timeout 300 node $t/lag.mjs webkit 500,2600 "new=$NEW";;
-            black) for size in 390x664 820x1180; do timeout 200 node $t/black.mjs webkit $size "new=$NEW"; done;;
-            middle) for i in 1 2; do timeout 100 node $t/middle.mjs webkit "visit-$i=$NEW"; done;;
-            "drone phone") timeout 300 node $t/drone.mjs webkit "$NEW" 390x664 quick;;
-            "drone computer") timeout 300 node $t/drone.mjs webkit "$NEW" 1280x800 quick;;
-            "drone slow") timeout 300 node $t/drone.mjs webkit "$NEW" 390x664 slow;;
-          esac
+          cd "$RUNNER_TEMP/new/tests" && npm ci
+          npx playwright test --forbid-only --reporter=list > "$RUNNER_TEMP/log" 2>&1 || true
+          sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/log" > "$RUNNER_TEMP/plain"
+          echo "::notice title=home page tests::$(nproc) processors, $(grep -E "^ +[0-9]+ (passed|failed|flaky|did not run)" "$RUNNER_TEMP/plain" | tr '\n' ' ')%0A$(grep -E "^ +[✓✘x] .*\(([0-9.]+m|[2-9][0-9](\.[0-9])?s)\)" "$RUNNER_TEMP/plain" | sed -E 's/^ +//' | cut -c1-170 | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"
+          grep -E "Error:|Expected|Received" "$RUNNER_TEMP/plain" | head -12 | cut -c1-200 | sed ':a;N;$!ba;s/\n/%0A/g' | sed 's/^/::notice title=errors::/'

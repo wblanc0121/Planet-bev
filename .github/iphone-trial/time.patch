@@ -1,0 +1,34 @@
+diff --git a/tests/flight.spec.mjs b/tests/flight.spec.mjs
+index 54124c9..23b20e4 100644
+--- a/tests/flight.spec.mjs
++++ b/tests/flight.spec.mjs
+@@ -173,6 +173,7 @@ test('the button in the opening leads into the flight', async ({ page }) => {
+ });
+ 
+ test('the close-up is only for those who can use it', async ({ page, browser, baseURL }) => {
++  test.setTimeout(600_000);
+   // The files of the flight that a page asks for until the pour moves.
+   const loads = async (page, address, change) => {
+     const names = [];
+@@ -180,7 +181,7 @@ test('the close-up is only for those who can use it', async ({ page, browser, ba
+     await change?.(page);
+     await page.goto(address);
+     await playSection(page, '#shelves', .9);
+-    await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 30_000 });
++    await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 140_000 });
+     return () => names.filter(name => /flight|order-pour-/.test(name)).sort();
+   };
+   await expect.poll(await loads(page, '/?drone')).toEqual(['flight.js', 'order-pour-behind.webp', 'order-pour-close.webp', 'order-pour-maps.webp']);
+diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
+index 6f4d63f..255a251 100644
+--- a/tests/motion.spec.mjs
++++ b/tests/motion.spec.mjs
+@@ -301,7 +301,7 @@ const limits = {
+ for (const [version, address, pour] of [
+   ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
+ ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
+-  test.slow();   // it visits every part of the page and lets it come to rest
++  test.setTimeout(600_000);   // it visits every part of the page and lets it come to rest
+   await page.addInitScript(() => {
+     window.drawings = new Map();
+     for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
