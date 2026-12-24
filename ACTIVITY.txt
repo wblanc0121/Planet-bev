@@ -981,3 +981,16 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/731d9c5f557ebf53d9c56983256855649ac59121
     M .github/iphone-trial/middle.mjs
     M .github/workflows/iphone-trial.yml
+
+[2026-12-24T00:23:12Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51472422719
+  ac406e23cba1f3e1dba30a845d6436d9255e23dd -> 543e9a36632bf23da4d8a71e1ad2c1b2857b4982
+  2026-12-24T00:22:58Z | Claude | Integration: no empty screen on a fast dive, no first drawing under a swipe
+  https://github.com/wblanc0121/Planet-bev/commit/543e9a36632bf23da4d8a71e1ad2c1b2857b4982
+    M checks/party.spec.mjs
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/pages.css
+    M dist/styles.css
+    M dist/voyage.css
+    M tests/motion.spec.mjs
+    M tests/ride.spec.mjs
