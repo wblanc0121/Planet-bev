@@ -10,9 +10,8 @@ const lighting = {
 };
 const COLUMNS = 96, ROWS = 54;
 const FOCUS = .11;         // the camera looks at a point this far in front of the shelves
-const PIXELS = 1.3e6;      // about as many as the photograph has here. On computers a fifth of them lies outside the window.
-const SPARE = 120;         // drawn above and below the window, because the browser scrolls ahead of the script
-const STEPS = 256;
+const PIXELS = 1.3e6;      // about as many as the photograph has. On computers a fifth of them lies outside the window.
+const STEPS = 256;         // of the shade, down and across
 
 const vertex = `#version 300 es
 in vec3 aPlace;
@@ -31,8 +30,8 @@ void main() {
   vPhoto = aPhoto;
 }`;
 
-// Most of the picture only lies on the net. Light is multiplied by stretching the colors of the screen, counted from a
-// little below black.
+// Most of the picture only lies on the net. To multiply light means to stretch the colors of the screen, counted from a little
+// below black.
 const plain = `#version 300 es
 precision highp float;
 uniform sampler2D uImage;
@@ -45,7 +44,7 @@ void main() {
   color = vec4(seen * vShade.a + vShade.rgb, 1.);
 }`;
 
-// The stream and the drink ripple, and light glints in them.
+// The stream and the drink ripple, and light glints in them. Only these parts are drawn again while the page stands still.
 const liquid = `#version 300 es
 precision highp float;
 uniform sampler2D uImage;
@@ -97,7 +96,7 @@ const isWet = (left, right, low, high) => right > .236 && left < .475 && high > 
   || high > .37 && low < .925 && right > middle(low) - .019 && left < middle(high) + .019;
 
 // The shade over the picture is written in the styles: one gradient from top to bottom, and below it one from left to right.
-// Drawn along with the picture it costs nothing. As a layer of its own it costs the browser as much as the whole picture.
+// As a layer of its own it costs the browser as much as the whole picture, drawn along with the picture next to nothing.
 // The first row is the way down, the second the way across: the color, and how much is left of the picture.
 function readShade(element) {
   const shade = new Uint8Array(STEPS * 8).map((_, i) => i % 4 < 3 ? 0 : 255);
@@ -126,7 +125,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   let net = {};
   let ready = false;       // everything is on the graphics chip
   let stale = true;        // everything has to be drawn, not only what ripples
-  let aspect = 1, time = 0, waited = 0;
+  let aspect = 1, time = 0, waited = 0, passed = 0;   // passed: the frames since the last drawing
   let aim = [0, 0], light = lighting[category] || lighting.spirits;
   let shown = [0, 0, 0, ...light];   // the pointer across and up, the scroll and the light, as they are drawn now
 
@@ -144,26 +143,30 @@ export function startOrbit({ stage, canvas, category, moving }) {
     return { program };
   }
   function setup() {
+    for (const unit of [gl.TEXTURE1, gl.TEXTURE0]) {
+      gl.activeTexture(unit);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, 60, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+    gl.enable(gl.SCISSOR_TEST);
     for (const one of programs) {
       if (!gl.getProgramParameter(one.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(one.program));
       gl.useProgram(one.program);
       one.at = Object.fromEntries(['uCamera', 'uShade', 'uTint', 'uDeep', 'uTime', 'uMotion', 'uPointer']
         .map(name => [name, gl.getUniformLocation(one.program, name)]));
       gl.uniform1i(one.at.uShade, 1);
+      // The first use of a program takes many times longer than every other one, even for three corners in one place.
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    for (const unit of [gl.TEXTURE1, gl.TEXTURE0]) {
-      gl.activeTexture(unit);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.enableVertexAttribArray(0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
-    gl.enable(gl.SCISSOR_TEST);
   }
 
   // Lies so that a camera straight in front of it sees the photograph in its usual place.
@@ -259,36 +262,34 @@ export function startOrbit({ stage, canvas, category, moving }) {
     return wet;
   }
 
-  // The part of the canvas in the window: left, bottom, right, top.
-  function inSight(top, bottom) {
-    const box = stage.getBoundingClientRect(), wide = canvas.width / box.width, high = canvas.height / box.height;
-    return [
-      Math.floor(Math.max(0, -box.left) * wide),
-      Math.floor((box.bottom - Math.min(box.bottom, bottom, innerHeight + SPARE)) * high),
-      Math.ceil((Math.min(box.right, innerWidth) - box.left) * wide),
-      Math.ceil((box.bottom - Math.max(box.top, top, -SPARE)) * high),
-    ];
-  }
-
   const loop = createLoop(stage, step => {
     if (!ready || gl.isContextLost()) return false;
-    const { top, bottom, height } = section.getBoundingClientRect();
-    // While less than a tenth of the window shows the pour, the last drawing stays. Only on its way in, without a step, it is
-    // drawn once, because it may have left at the other end of the window.
-    if (step && Math.min(bottom, innerHeight) - Math.max(top, 0) < innerHeight / 10) return false;
+    const frame = section.getBoundingClientRect(), box = stage.getBoundingClientRect();
+    const top = Math.max(box.top, frame.top), bottom = Math.min(box.bottom, frame.bottom), seen = Math.min(bottom, innerHeight) - Math.max(top, 0);
+    const scroll = clamp((innerHeight - 2 * frame.top - frame.height) / (innerHeight + frame.height), -1, 1), way = Math.abs(scroll - shown[2]);
+    // While less than a tenth of the window shows the pour, the last drawing stays, as long as it was made for about this place.
+    if (seen <= 0 || seen < innerHeight / 10 && way < .05) return false;
     waited += step;
-    const goal = [...aim, clamp((innerHeight - 2 * top - height) / (innerHeight + height), -1, 1), ...light];
+    const goal = [...aim, scroll, ...light];
     const arrived = () => goal.every((value, i) => value === shown[i]);
     stale ||= !arrived();
-    // 30 drawings a second are plenty for the whiskey, and while one scrolls, when all of the page moves. The pointer moves
-    // nothing but this picture, so it gets every frame of an ordinary screen.
-    const scrolls = goal[2] !== shown[2];
-    if (moving && step && waited < (stale && !scrolls ? .012 : .031)) return true;
+    // 30 drawings a second are plenty for the whiskey. While one scrolls, all of the page has to be drawn anew, so the pour takes
+    // part in every second frame at most, also where frames come slowly. The pointer moves nothing but this picture, so it gets
+    // every frame of an ordinary screen.
+    passed++;
+    if (moving && step && (waited < (stale && !way ? .012 : .031) || way && passed < 2)) return true;
     const share = moving ? 1 - Math.exp(-waited * 7) : 1;
     shown = shown.map((value, i) => i === 2 || Math.abs(goal[i] - value) < .002 ? goal[i] : value + (goal[i] - value) * share);
     if (moving) time += waited;
-    waited = 0;
-    return render(moving ? inSight(top, bottom) : [0, 0, canvas.width, canvas.height]) || !arrived();
+    waited = passed = 0;
+    // Only what is in the window, and a little more: the browser scrolls ahead of the script, and the stage moves in its section.
+    const wide = canvas.width / box.width, high = canvas.height / box.height;
+    return render(moving ? [
+      Math.floor(Math.max(0, -box.left) * wide),
+      Math.floor(Math.max(0, box.bottom - Math.min(bottom + 15, innerHeight + 120)) * high),
+      Math.ceil((Math.min(box.right, innerWidth) - box.left) * wide),
+      Math.ceil((box.bottom - Math.max(box.top, top - 15, -120)) * high),
+    ] : [0, 0, canvas.width, canvas.height]) || !arrived();
   });
 
   section.addEventListener('pointermove', event => {
@@ -307,20 +308,22 @@ export function startOrbit({ stage, canvas, category, moving }) {
   });
   canvas.addEventListener('webglcontextrestored', begin);
 
-  // Each step holds up the page for a moment, so each waits for a calm one. If the chip is taken away in between, all of it
-  // starts anew when it comes back.
+  // Each step holds up the page, so each waits for a calm moment. A chip that is taken away in between starts all of it anew
+  // when it comes back.
   async function begin() {
-    const mine = programs = [plain, liquid].map(translate);
-    const gone = async wait => { await wait; return mine !== programs || gl.isContextLost(); };
     try {
-      if (await gone(calm())) return;
+      const mine = programs = [plain, liquid].map(translate);
+      const isGone = async () => { await calm(); return mine !== programs || gl.isContextLost(); };
+      if (await isGone()) return;
       setup();
       if (!photo.complete || !photo.naturalWidth) await new Promise(done => photo.addEventListener('load', done, { once: true }));
-      do {
-        if (await gone(calm())) return;
+      for (let tries = 0; ; tries++) {
+        if (await isGone() || tries > 50) return;
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
-      } while (refused(gl));
-      if (await gone(calm())) return;
+        if (!refused(gl)) break;
+        await new Promise(done => setTimeout(done, 60));
+      }
+      if (await isGone()) return;
       ready = true;
       resize();
       loop.queue();
