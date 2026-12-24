@@ -14,6 +14,11 @@
     linear-gradient(#0b0402 0%, #0b040200 16%, #0b040200 80%, #0b0402 100%),
     linear-gradient(90deg, #0f0705d9 0%, #140a0799 16%, #180c0800 34%, #180c0800 60%, #0f0705b3 100%);
 }
+/* The moving picture has this shade in it, see readShade in orbit.js. So it covers both, and once it does, they rest. It fades
+   in, but it goes at once, because a graphics chip that is taken away may leave it black. */
+#order-canvas { z-index: 1; object-fit: fill; transition: none; }
+.has-scene #order-canvas { transition: opacity .4s; }
+.has-scene .order-poster, .has-scene.order-world::after { visibility: hidden; transition: visibility 0s .4s; }
 .order-layout { grid-template-columns: minmax(0, 1fr) minmax(26rem, 33rem); align-items: center; gap: clamp(1.5rem, 4vw, 4rem); }
 .order-heading { align-self: center; padding-top: 0; }
 .order-heading h2 { font-size: clamp(4.4rem, 7.5vw, 8.4rem); }

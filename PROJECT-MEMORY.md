@@ -29,7 +29,8 @@ What every AI should know before changing this site. The routine to follow is in
 - `dist/` is the whole site. There is no build step.
 - `index.html` holds the text and links. `styles.css` and `order-motion.css` hold the look.
 - `site.js` runs the menu, planets, drink guide, order form and the Pause motion button. `story.js` turns scroll position into CSS values such as `--enter`, `--ticket` and `--rise`.
-- `liquid.js` draws all three planets, and the fade between them, on one canvas that lies exactly on the still pictures. `bloom.glsl.js` adds foam or a wine swirl inside the planet, only while one fades into the next. `orbit.js` draws the pour with Three.js, and loads only when a visitor gets near it.
+- `liquid.js` draws all three planets on one canvas that lies exactly on the still pictures. While one turns into the next, `bloom.glsl.js` stirs the two liquids into each other. The flow is a real one, computed beforehand by `art/planet-swirl/stir.py` and kept in `assets/planet-swirl.webp`. It loads after the first planet stands. Until then, and where a device cannot draw it, one planet simply fades into the next.
+- `orbit.js` draws the pour in plain WebGL 2, on a net that is bent like the glass, the bottle and the counter, and loads only when a visitor gets near it. While the page stands still, only the whiskey is drawn again.
 - `cooler.js` decides when the drinks of the cooler picks slide down the bar, `cooler-bar.js` draws them. `lakes.js` with `lakes-water.js` is the store map, `finale.js` with `finale-lights.js` the shop at night. `voyage.js` holds what the scenes share.
 - Every scene waits for a calm moment to prepare itself (`calm` in `voyage.js`): the page stands still, and no drink and no words are on their way. Only a scene that is about to be seen does not wait.
 - `stores/`, `privacy/` and `404.html` are pages of their own with `pages.css`. The home page leads to them from the store names and the footer.
@@ -37,8 +38,10 @@ What every AI should know before changing this site. The routine to follow is in
 
 ## Things that must change together
 
-- **Pour picture and `orbit.js`.** The shader has positions measured from `order-pour.webp`: glass, bottle, counter and stream. A new or re-cropped picture needs new positions.
-- **Planet pictures, `liquid.js` and `bloom.glsl.js`.** The shaders expect the planet at 68% across in the wide pictures and in the middle of the phone pictures. All three planets share these positions. The foam and the swirl leave the ring and the hop of the beer planet uncovered, at places measured from the pictures.
+- **Pour picture and `orbit.js`.** The shader has positions measured from `order-pour.webp`: glass, bottle, counter and stream. A new or re-cropped picture needs new positions. Those of the drink and the stream are there twice: in the program `liquid`, and in `isWet`, which says what has to be drawn again and again.
+- **The shade over the pour.** It is written in the styles, on `.order-world::after`. `orbit.js` reads it there and draws it along with the picture. It understands a gradient from top to bottom and, below that, one with `90deg`, with their places in percent.
+- **Planet pictures, `liquid.js` and `bloom.glsl.js`.** The shaders expect the planet at 68% across in the wide pictures and in the middle of the phone pictures. All three planets share these positions. The exact middle and radius of each are in `discs` in `liquid.js`, the ring and the hop of the beer planet in `bloom.glsl.js`, and both again in `art/planet-swirl/stir.py`. New pictures need new numbers and a new bake.
+- **The stirred glass.** The order of the grey tiles in `planet-swirl.webp` is written down in `stir.py` and in `unpack`, `slopes` and `glass` in `bloom.glsl.js`. After a new bake, copy the two numbers that `stir.py` prints into `glass`.
 - **Picture position in CSS and in the shaders.** Phones use `center 57%` for the planets in `styles.css` and `.43` in `liquid.js` (measured from the bottom). If they differ, the picture jumps when the animation starts. For the pour the values in `voyage.css` count. `orbit.js` reads them from there.
 - **The way of the bar.** The page scrolls 79svh while the bar stays put. The number is in `cooler.css` and in `measure` of `cooler.js`.
 - **Stand-in letters.** Fonts that are already on the device, sized like ours, keep the page from jumping while ours arrive. They are at the top of `styles.css` and of `pages.css`.
@@ -51,12 +54,15 @@ What every AI should know before changing this site. The routine to follow is in
 ## Decisions and why
 
 - **Three planets change as you scroll** (4fa5abb). This replaced round planet buttons after the owner's feedback.
+- **The colours of two planets are stirred into each other.** The owner asked for a real fusion of colours in the swirl. The same place in the scroll always shows the same swirl, from above and from below. Only a slow drift moves by itself. The test compares the edge of the planet there, not its colours: it may not move or grow.
 - **Custom order is the main button, Find my pour comes second** (4fa5abb).
 - **Request links go straight to the form, and the ticket moves only a little** (c2ac8e3). On phones the form used to move away while people tried to tap it.
 - **Links and buttons never move because they are touched.** Parts of the page used to snap into place when a link in them took focus, and taps on the shop's phone number were lost. The order heading and the ticket now slide in with the scroll itself, and stand still in browsers that cannot do that (`order-motion.css`). `tests/tap.spec.mjs` guards it.
 - **A half-written request waits for the customer** (December 24, the owner's wish). It stays in that one browser tab until it is handed over to the mail app or Messenger, or the tab is closed (`keepRequest` in `site.js`). The privacy page names it, and `checks/privacy.spec.mjs` holds the site to those words. A request that was handed over never comes back, so nobody orders twice.
-- **Nothing on the page may lag** (December 24). The owner found an earlier version laggy on his computer. The header is solid, because a blur behind it has to be worked out again for every frame of the moving picture below it.
+- **Nothing on the page may lag** (December 24). The owner found an earlier version laggy on his computer. The header is solid, because a blur behind it has to be worked out again for every frame of the moving picture below it. Every scene draws only what moves and can be seen, and a test holds each to its amount of pixels. Cheaper never means weaker: the owner wants the look at full strength, so a saving has to be invisible.
+- **No video files.** Cloudflare Pages answers a request for a part of a file with all of it, and iPhones do not play such an MP4 (looked up on December 24). A film has to be a series of pictures.
 - **Pictures stay visible if an animation fails.** WebGL problems fall back to the still picture.
+- **The pour is drawn without a library.** The owner found the page laggy. The library was 750 KB for one picture, and all of the picture was drawn again for every step.
 - **A picture that the browser refuses is handed over again.** WebKit, so every iPhone, refuses a picture that it is decoding at that moment, and the scene stayed black. The opening asks after every picture, the other scenes only in WebKit (`refused` in `voyage.js`).
 - **The first view comes first.** The planet is the first picture in line. The logo is a picture made from the drawing `art/planet-logo.svg`, because WebKit needs long to paint a drawing. The bar prepares itself 2.5 seconds after loading or in the first calm moment after the page has been moved, everything else later. Its files and pictures travel long before.
 - **Long orders are copied, not put in the email link**, because some mail apps cut long links off (`site.js`).
@@ -73,6 +79,7 @@ What every AI should know before changing this site. The routine to follow is in
 - Hops and grapes drawn by the shader. They looked made by a computer next to the photographs.
 - A party planner that works out how much to get (`dist/party`, last in 6ae3069, taken out on December 24). The owner wants it only if the shop really offers something for parties. No public source shows that. Single Facebook posts could not be read, so the shop itself can still say yes.
 - A camera flight down the whiskey pour, drawn live with three.js (`ride.js`, last in 543e9a3, taken out on December 24). The owner does not like it: "it needs real life graphics if im gonna approve the implementation". It also cost 212 KB of script and two screens of scrolling before the order form. A new one needs filmed or path traced pictures, and one single still has to pass for a photo first.
+- A head of foam and a painted whirl over a plain fade between the planets. The colours themselves did not mix.
 
 ## Open questions
 

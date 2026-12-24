@@ -10,8 +10,10 @@
   .lakes-board { --tall: max(60cqw, 100cqh); top: calc(-1 * clamp(0px, .13 * var(--tall) - var(--nav), var(--tall) - 100cqh)); width: calc(var(--tall) / .6); }
 }
 .lakes-board :is(picture, img, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-.lakes-board canvas { opacity: 0; transition: opacity .5s; }
+.lakes-board :is(canvas, .lakes-dry) { opacity: 0; transition: opacity .5s; }
 .lakes-board.is-live canvas { opacity: 1; }
+/* The empty lakes lie over the full ones until the whiskey has filled them. */
+.lakes-board.is-live.is-dry .lakes-dry { opacity: 1; transition: none; }
 .lakes-board i { position: absolute; width: 2.75rem; height: 2.75rem; margin: -1.375rem; border-radius: 50%; }
 .lakes-road { position: absolute; translate: -50% -50%; white-space: nowrap; font: 800 clamp(1.15rem, 1.7vw, 1.6rem)/1 var(--display); letter-spacing: .005em; color: #fff3df; text-shadow: 0 0 .5rem #160702, 0 0 .2rem #160702, 0 1px 1px #160702; }
 [data-pin=hiller] { left: 66.8%; top: 74%; }
@@ -73,6 +75,10 @@
   [data-pin=walton-4289] { left: 54.3%; top: 33.2%; }
   [data-road=hiller] { left: 38.6%; top: 71.2%; }
   [data-road=walton] { left: 50%; top: 24.6%; }
+}
+/* Nothing moves on the dark left side of the wide board. */
+@media (min-width: 721px) {
+  .lakes-board canvas { left: 30%; width: 70%; }
 }
 /* On wide screens the board slides up under the section's edge, so its picture begins in the middle of a lake. */
 @media (min-width: 1024px) {

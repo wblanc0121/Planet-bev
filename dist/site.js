@@ -94,6 +94,7 @@ async function loadLiquidBackdrop() {
     const { startPlanets } = await import('./liquid.js');
     const images = frames.map(frame => frame.querySelector('img'));
     liquidBackdrop = startPlanets({ visual: hero.querySelector('.hero-visual'), canvas, images, moving });
+    liquidBackdrop?.hold(pair.open);
     updateScroll();
   } catch (error) {
     console.warn('Planet Beverage is using the static hero illustration.', error);
@@ -359,9 +360,7 @@ const sceneObserver = new IntersectionObserver(async entries => {
     const { startOrbit } = await import('./orbit.js');
     const canvas = document.getElementById('order-canvas');
     await calm();
-    if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
     scene = startOrbit({ stage, canvas, category: selected, moving });
-    canvas.addEventListener('webglcontextlost', () => stage.classList.remove('has-scene'));
   } catch (error) {
     console.warn('Planet Beverage is using the static order backdrop.', error);
   }
@@ -476,8 +475,9 @@ function paintJourney(scroll){
   const step = Math.min(2,Math.floor(progress*3));
   const blend = edge=>{
     if(!moving) return Number(progress>=edge);
-    const t = Math.min(1,Math.max(0,(progress-edge)*5+.5));
-    return t*t*(3-2*t);
+    // Slow at both ends, but without a rush through the middle, where the two liquids look best.
+    const t = Math.min(1,Math.max(0,(progress-edge)*4+.5));
+    return t*(.4+.6*t*(3-2*t));
   };
   const beer = blend(1/3), wine = blend(2/3);
   frames[1].style.opacity = beer;
@@ -497,7 +497,8 @@ function paintJourney(scroll){
 finder.hidden=chapters.hidden=false;
 journey.classList.add('ready');
 paintJourney(window.scrollY);
-finder.onclick=()=>{drink.value=keys[chapter];recommend();pair.showModal()};
+finder.onclick=()=>{drink.value=keys[chapter];recommend();pair.showModal();liquidBackdrop?.hold(true)};
+pair.addEventListener('close',()=>liquidBackdrop?.hold(false));
 drink.onchange=flavor.onchange=recommend;
 pair.querySelector('#dismiss').onclick=()=>pair.close();
 request.onclick=()=>pair.close();

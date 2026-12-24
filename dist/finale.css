@@ -10,11 +10,11 @@
 
 /* From back to front: the picture (or its lights, drawn on a canvas), soft edges to the parts above and below, film grain, words. */
 .arrival-shop { margin: 0; }
-.arrival-shop img, .arrival-shop canvas {
+.arrival-shop img {
   position: absolute; z-index: -2; top: calc(var(--roof) - .86 * var(--w)); left: 0;
   width: var(--w); height: auto; max-width: none; aspect-ratio: 50 / 103;
 }
-.arrival-shop canvas { visibility: hidden; }
+.arrival-shop canvas { position: absolute; z-index: -2; visibility: hidden; } /* finale-lights.js lays it on the picture */
 .has-lights .arrival-shop canvas { visibility: visible; }
 .arrival::before, .arrival::after, main ~ .site-footer::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
 .arrival::before { background: linear-gradient(var(--above), #0b080700 calc(var(--nav) + 4rem)), linear-gradient(0deg, #0b0807, #0b080700 3.5rem); }
@@ -71,7 +71,7 @@ main ~ .site-footer .text-link::after { bottom: .75rem; }
     --roof: calc(var(--nav) + .57 * var(--w));
   }
   .arrival-scene { height: calc(var(--roof) + .9 * var(--w) + var(--low)); }
-  .arrival-shop img, .arrival-shop canvas {
+  .arrival-shop img {
     top: calc(var(--roof) - .8 * var(--w)); left: calc(50% - 1.5 * var(--w));
     width: calc(3 * var(--w)); aspect-ratio: 50 / 31;
   }

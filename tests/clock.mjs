@@ -57,3 +57,42 @@ export const difference = (page, ...pictures) => page.evaluate(async sources => 
   const average = one.map((_, index) => others.reduce((sum, other) => sum + other[index], 0) / others.length);
   return one.reduce((sum, value, index) => sum + Math.abs(value - average[index]), 0) / one.length;
 }, pictures.map(picture => picture.toString('base64')));
+
+// Where the edge of the planet is in a picture of the window: the circle that is brighter just inside than just outside, all
+// around except where the ring crosses it. Colours do not matter. The whole planet has to be in sight, without words over it.
+export const outline = (page, picture) => page.evaluate(async source => {
+  const image = new Image();
+  image.src = `data:image/png;base64,${source}`;
+  await image.decode();
+  const { width, height } = image, pen = new OffscreenCanvas(width, height).getContext('2d');
+  pen.drawImage(image, 0, 0);
+  const { data } = pen.getImageData(0, 0, width, height);
+  const dot = (x, y) => {
+    const place = (Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))) * 4;
+    return data[place] + data[place + 1] + data[place + 2];
+  };
+  const light = (x, y) => {
+    const left = Math.floor(x), top = Math.floor(y), a = x - left, b = y - top;
+    return (dot(left, top) * (1 - a) + dot(left + 1, top) * a) * (1 - b) + (dot(left, top + 1) * (1 - a) + dot(left + 1, top + 1) * a) * b;
+  };
+  const rays = Array.from({ length: 180 }, (_, i) => 2 * i).filter(degree => Math.abs((degree + 22) % 180 - 90) < 62)
+    .map(degree => [Math.cos(degree * Math.PI / 180), Math.sin(degree * Math.PI / 180)]);
+  // The root, so that a few bright rays do not outweigh all others.
+  const fit = ([x, y, r]) => rays.reduce((sum, [dx, dy]) => {
+    let edge = 0;
+    for (let away = 1; away < 5; away++) edge += light(x + dx * (r - away), y + dy * (r - away)) - light(x + dx * (r + away), y + dy * (r + away));
+    return sum + Math.sqrt(Math.max(0, edge));
+  }, 0);
+  // Its place in the layout for computers. Every circle up to 15 pixels from there is tried, then finer around the best.
+  const box = document.querySelector('.hero-art').getBoundingClientRect(), scale = Math.max(box.width / 1672, box.height / 941);
+  let best = [box.x + box.width / 2 + .177 * 1672 * scale, box.y + box.height / 2 - .006 * 941 * scale, .4087 * 941 * scale];
+  for (const [steps, size] of [[11, 3], [5, 1], [5, .4]]) {
+    const from = best;
+    let most = 0;
+    for (let i = 0; i < steps ** 3; i++) {
+      const next = from.map((value, at) => value + (Math.floor(i / steps ** at) % steps - (steps - 1) / 2) * size), found = fit(next);
+      if (found > most) [best, most] = [next, found];
+    }
+  }
+  return best;
+}, picture.toString('base64'));

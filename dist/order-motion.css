@@ -1,5 +1,6 @@
 /* Keep the stage and the ticket's scroll measurements in document flow. */
 [data-motion=on] .custom-order .order-world {
+  will-change: transform, translate, scale;
   transform-origin: 36% 50%;
   translate: 0 calc((var(--travel, .5) - .5) * 12%);
   scale: calc(1.13 + .14 * (1 - var(--enter, 1)));

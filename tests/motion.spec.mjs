@@ -1,6 +1,6 @@
 // The site as most customers see it: with every animation running.
 import { test, expect, form, items, jump, playSection, sizes, fillOrder, expectOrderEmail } from './shop.mjs';
-import { openPaused, playUntil, picture, play, moves, difference } from './clock.mjs';
+import { openPaused, playUntil, picture, play, moves, difference, outline } from './clock.mjs';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
@@ -43,12 +43,21 @@ test('all three planets are animated', async ({ page }) => {
   }
 });
 
-// The owner's choice: planets stay in one spot at one size, also while one fades into the next, and the scroll is short.
-test('the planets stay exactly on their still pictures', async ({ page }) => {
+// The owner's choice: planets stay in one spot at one size, also while one turns into the next, and the scroll is short.
+const still = async page => {
+  const stills = await page.addStyleTag({
+    content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
+  });
+  const shot = await picture(page);
+  await stills.evaluate(tag => tag.remove());
+  return shot;
+};
+
+test('planets at rest stay exactly on their still pictures', async ({ page }) => {
   await openPaused(page);
   await playUntil(page, '.hero-visual', 'has-liquid');
   expect(await page.evaluate(() => document.querySelector('.journey').offsetHeight / innerHeight)).toBeCloseTo(2.55, 1);
-  for (const share of [0, .28, .39, .5, .6, .72, 1]) {
+  for (const share of [0, .5, 1]) {
     await playSection(page, '#top', share);
     await play(page, 0);   // the jump settles first, and the bar, which prepares itself after it, lets go of the graphics chip
     // Four moments of one whole swing of the wine, the slowest movement. A single one would hang on when it is taken.
@@ -57,12 +66,29 @@ test('the planets stay exactly on their still pictures', async ({ page }) => {
       await page.clock.fastForward(940);
       drawn.push(await picture(page));
     }
-    const stills = await page.addStyleTag({
-      content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
-    });
-    const still = await picture(page);
-    await stills.evaluate(tag => tag.remove());
-    expect(await difference(page, still, ...drawn), `${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
+    expect(await difference(page, await still(page), ...drawn), `${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
+  }
+});
+
+// In between, the colours are stirred into each other, so only the edge of the planet can tell whether it stays where it is.
+test('the planet keeps its place and size while its colours are stirred', async ({ page }) => {
+  await openPaused(page, 1200, 640);   // the whole planet is in sight
+  await playUntil(page, '.hero-visual', 'has-swirl');
+  await page.addStyleTag({ content: '.site-header, .hero-layout { visibility: hidden } .hero-visual::after { display: none !important }' });
+  const off = async () => {
+    const [drawn, plain] = [await outline(page, await picture(page)), await outline(page, await still(page))];
+    return Math.max(Math.hypot(drawn[0] - plain[0], drawn[1] - plain[1]), Math.abs(drawn[2] - plain[2]));
+  };
+  for (const share of [.28, .33, .39, .6, .67, .72]) {
+    await playSection(page, '#top', share);
+    await play(page, 0);
+    expect(await off(), `pixels off, ${Math.round(share * 100)}% down the opening`).toBeLessThan(2.5);
+  }
+  // Would it notice? A planet that is 5 pixels off, and one that is 2 % bigger.
+  for (const mistake of ['translate: 5px', 'translate: 0 -5px', 'scale: 1.02; transform-origin: 67.7% 49.5%']) {
+    const tag = await page.addStyleTag({ content: `.hero-liquid { ${mistake} }` });
+    expect(await off(), mistake).toBeGreaterThan(3.5);
+    await tag.evaluate(style => style.remove());
   }
 });
 
@@ -223,6 +249,17 @@ test('the planet follows the mouse', async ({ page }) => {
   await expect.poll(shift).toBeGreaterThan(5);
   await page.mouse.move(100, 300);
   await expect.poll(shift).toBeLessThan(-5);
+});
+
+test('the planets rest while the drink guide is open', async ({ page }) => {
+  await openPaused(page);
+  await playUntil(page, '.hero-visual', 'has-liquid');
+  await page.getByRole('button', { name: 'Find my pour' }).click();
+  await play(page, 2);
+  expect(await moves(page), 'behind the guide').toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pair')).toBeHidden();
+  expect(await moves(page), 'after it').toBe(true);
 });
 
 test('pause motion stops everything and is remembered', async ({ page }) => {

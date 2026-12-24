@@ -9,6 +9,8 @@ export function createStory() {
   const hero = document.querySelector('.hero');
   const cooler = document.querySelector('.cooler');
   const order = document.querySelector('.custom-order');
+  const pour = order.querySelector('.order-world');
+  const words = order.querySelector('.order-heading');
   const ticket = order.querySelector('.order-body');
   // One broken part must not take the rest of the page down with it.
   const parts = [createCooler, createLakes, createFinale].map(create => {
@@ -26,8 +28,9 @@ export function createStory() {
 
     const { height } = view;
     set(hero, '--leave', ease((height - coolerBox.top) / (height * .82)));
-    set(order, '--enter', ease((height - orderBox.top) / (.78 * height)));
-    set(order, '--travel', clamp((height - orderBox.top) / (height + orderBox.height)));
+    // Only on what they move. Written on the whole section they make the browser paint the ticket again for every step.
+    for (const part of [pour, words]) set(part, '--enter', ease((height - orderBox.top) / (.78 * height)));
+    set(pour, '--travel', clamp((height - orderBox.top) / (height + orderBox.height)));
     set(order, '--ticket', ease((height - ticketTop) / Math.min(.2 * height, 90)));
     parts.forEach((part, index) => part.paint(plans[index]));
   }
