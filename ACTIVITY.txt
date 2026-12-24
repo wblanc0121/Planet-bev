@@ -1758,3 +1758,19 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/d2bb9753271871a84b4467b56598e5398aad0f57
     M dist/cooler-bar.js
     M tests/motion.spec.mjs
+
+[2026-12-24T03:42:42Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51502723543
+  d2bb9753271871a84b4467b56598e5398aad0f57 -> d24292e628c9f10370ec65e0e1276098e9efacd4
+  2026-12-24T03:20:58Z | Claude | Planets wait for their translation beside the page; the map draws a little further ahead of the scroll
+  https://github.com/wblanc0121/Planet-bev/commit/bd9b8e6abc61507c2c0214c40548988ae7c1d1c2
+    M PROJECT-MEMORY.md
+    M dist/lakes-water.js
+    M dist/liquid.js
+  2026-12-24T03:25:42Z | Claude | The order picture draws a little less while the page scrolls, and warms up before it is seen
+  https://github.com/wblanc0121/Planet-bev/commit/161e7e796b5c68bd4aabae0ba51d2f3414bb09a4
+    M dist/orbit.js
+  2026-12-24T03:40:58Z | Claude | The shop at night draws only what is not lit yet, with its own guard test
+  https://github.com/wblanc0121/Planet-bev/commit/d24292e628c9f10370ec65e0e1276098e9efacd4
+    M PROJECT-MEMORY.md
+    M dist/finale-lights.js
+    A tests/night.spec.mjs
