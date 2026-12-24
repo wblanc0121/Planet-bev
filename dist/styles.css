@@ -497,7 +497,20 @@ body:has(#pair[open]){overflow:hidden}
  .hero-intro{margin-block:1rem}
  .hero h1{font-size:min(12vw,15svh)}
 }
-@media(max-height:550px){.journey.ready .hero{top:calc(100svh - 565px);min-height:565px}}
+/* A phone held sideways, or a page made twice as large: the header gets lower, and the whole opening fits below it. */
+@media (max-height: 550px) {
+  .header-inner { height: 3.7rem; }
+  .logo-link img { width: 3.1rem; }
+  .hero-layout { padding-top: calc(var(--nav) + 1.5svh); }
+  .hero-content { padding-block: 0; }
+  .hero-place { margin-bottom: .3rem; }
+  .hero h1 { font-size: min(10.5vw, 14svh); }
+  .hero-intro { margin-block: 1.8svh 2.4svh; font-size: .95rem; line-height: 1.42; }
+  .launch .pill { padding-block: .6rem; }
+  .hero-bottom { min-height: 2.75rem; }
+}
+/* Lower still, it slides up below the header once, down to its end. */
+@media (max-height: 310px) { .journey.ready .hero { top: calc(100svh - 310px); min-height: 310px; } }
 
 /* A single scroll track from the last planet to the shop. */
 :root { --nav: 5.5rem; }
@@ -516,6 +529,7 @@ body:has(#pair[open]){overflow:hidden}
   .horizon img{width:220%}
   .horizon div{font-size:14vw}
 }
+@media (max-height: 550px) { :root { --nav: 3.75rem; } }
 [data-motion=on] .hero-visual{scale:calc(1 + var(--leave,0)*.18);translate:0 calc(var(--leave,0)*18%)}
 [data-motion=on] .hero-content{translate:0 calc(var(--leave,0)*-12%);opacity:calc(1 - var(--leave,0)*.75)}
 [data-motion=on] .horizon img {translate:0 calc((1 - var(--rise,1))*36%);rotate:calc((1 - var(--rise,1))*-9deg);transform-origin:68% 50%}
@@ -690,8 +704,8 @@ body:has(#pair[open]){overflow:hidden}
   .journey::after { content: ""; display: block; height: 155svh; }
   .journey .hero { position: sticky; top: 0; min-height: 100svh; }
 }
-@media (scripting: enabled) and (max-height: 550px) {
-  .journey .hero { top: calc(100svh - 565px); min-height: 565px; }
+@media (scripting: enabled) and (max-height: 310px) {
+  .journey .hero { top: calc(100svh - 310px); min-height: 310px; }
 }
 
 /* A ring in these buttons' own text color vanishes into what lies behind them. */
