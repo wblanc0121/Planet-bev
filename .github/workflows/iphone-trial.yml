@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [check 1, check 2, check 3, check 4, iphone home 1, iphone home 2, iphone home 3, iphone home 4, again]
+        part: [check 1, check 2, check 3, check 4, iphone home 1, iphone home 2, iphone home 3, again 1, again 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,8 +59,8 @@ jobs:
               (cd "$new/tests" && npm ci && bash ../.github/get-webkit.sh); (cd "$new/checks" && npm ci)
               part "planet tests as an iPhone shows them, twelve times" tests npx playwright test motion.spec.mjs -g "keeps its place and size|at rest stay exactly" --retries=0 --repeat-each=12 --reporter=list --config ../checks/iphone-home.config.mjs
               part "opened at one of its parts, as an iPhone, twelve times" checks env BROWSER=webkit npx playwright test home.spec.mjs -g "opened at one of its parts" --retries=0 --repeat-each=12 --reporter=list
-              part "requests, as an iPhone, six times" checks env BROWSER=webkit npx playwright test home.spec.mjs -g "Back never|half-written|took back|drops the page" --retries=0 --repeat-each=6 --reporter=list
-              part "glides and lakes on an overloaded machine" tests npx playwright test flight.spec.mjs motion.spec.mjs -g "button in the opening leads|unpacked out of sight|a glide ends where|lakes still fill" --retries=0 --workers=6 --repeat-each=4 --reporter=list;;
+              part "requests, as an iPhone, six times" checks env BROWSER=webkit npx playwright test home.spec.mjs -g "Back never|half-written|took back|drops the page|still has to be copied|store from a link" --retries=0 --repeat-each=6 --reporter=list
+              part "glides and lakes on an overloaded machine" tests npx playwright test flight.spec.mjs motion.spec.mjs -g "button in the opening leads|unpacked out of sight|a glide ends where|lakes still fill|words are on their way" --retries=0 --workers=6 --repeat-each=4 --reporter=list;;
           esac
           exit $red
       - uses: actions/upload-artifact@v7

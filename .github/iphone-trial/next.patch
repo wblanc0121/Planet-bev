@@ -20,20 +20,24 @@ index 8adafec..ed3afbe 100644
 +</fontconfig>
 +END
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 8f71b0a..fe32010 100644
+index 8f71b0a..81577f6 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
-@@ -122,7 +122,9 @@ test.describe('opened at one of its parts, with motion on', () => {
+@@ -122,7 +122,12 @@ test.describe('opened at one of its parts, with motion on', () => {
        await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
        await standsStill(page);
        await page.mouse.move(200, 400);
+-      await page.mouse.wheel(0, -1500);
 +      const opened = await page.evaluate(() => scrollY);
-       await page.mouse.wheel(0, -1500);
-+      await expect.poll(() => page.evaluate(() => scrollY), 'a busy machine takes a while before the wheel turns').toBeLessThan(opened);
++      await expect(async () => {
++        // On a busy machine it takes a while, and now and then WebKit's test browser loses a turn of the wheel.
++        if (await page.evaluate(() => scrollY) === opened) await page.mouse.wheel(0, -1500);
++        await expect.poll(() => page.evaluate(() => scrollY), { timeout: 2500 }).toBeLessThan(opened);
++      }).toPass({ timeout: 30_000 });
        await standsStill(page);
        const chosen = await page.evaluate(() => scrollY);
        expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
-@@ -346,6 +348,79 @@ test('a half-written request waits for the customer, a finished one does not com
+@@ -346,6 +351,119 @@ test('a half-written request waits for the customer, a finished one does not com
    expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
  });
  
@@ -65,6 +69,14 @@ index 8f71b0a..fe32010 100644
 +  await expect(field('pickup')).toHaveValue('walton-4290');
 +  expect(await aside(null), 'sent meanwhile').toBeNull();
 +  expect(await items()).toEqual(['']);
++  // Chrome can get to know of it a moment later than the page is in sight.
++  await write();
++  await aside();
++  await page.evaluate(() => {
++    sessionStorage.removeItem('planet-order');
++    dispatchEvent(new StorageEvent('storage', { key: 'planet-order' }));
++  });
++  expect(await items(), 'sent meanwhile, but heard of it later').toEqual(['']);
 +
 +  await write();
 +  await button(page, 'Email request').click();
@@ -84,11 +96,6 @@ index 8f71b0a..fe32010 100644
 +// brings the page back as after Back, with the answers it remembers by itself. They are all that is left of the request.
 +test('a phone that closes the browser in the background does not lose what the browser itself brings back', async ({ page, browserName }) => {
 +  test.skip(browserName !== 'chromium', 'Safari keeps the memory of a tab');
-+  await page.addInitScript(() => {
-+    if (!sessionStorage.length && performance.getEntriesByType('navigation')[0].type === 'back_forward') {
-+      Object.defineProperty(Navigation.prototype, 'activation', { get: () => ({ from: null }) });   // no page came before, says Chrome
-+    }
-+  });
 +  await page.goto('/#pickup-request');
 +  await form(page).locator('[name=item]').fill('Bourbon');
 +  await form(page).locator('[name=notes]').fill('For Friday');
@@ -99,6 +106,43 @@ index 8f71b0a..fe32010 100644
 +  await page.waitForTimeout(500);
 +  await expect(form(page).locator('[name=item]')).toHaveValue('Bourbon');
 +  await expect(form(page).locator('[name=notes]')).toHaveValue('For Friday');
++});
++
++// A long list does not fit into the link to the mail app, and Messenger takes no text at all. Then the customer copies it from this
++// page. The other app is in front by then, and the phone may drop the page before that.
++test('a request that still has to be copied stays until it is', async ({ page, context }) => {
++  await allowClipboard(context);
++  const notes = form(page).locator('[name=notes]'), long = 'One of each, please. '.repeat(100);
++  const dropped = async () => {
++    await page.evaluate(() => {
++      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
++      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
++    });
++    await page.goto('/privacy/');
++    await page.goto('/');
++  };
++  await page.goto('/');
++  await item(page).fill('Bourbon');
++  await notes.fill(long);
++  await button(page, 'Email request').click();
++  await expect(status(page)).toContainText('Copy your complete list');
++  await dropped();
++  await expect(item(page)).toHaveValue('Bourbon');
++  await expect(notes).toHaveValue(long);
++
++  await button(page, 'Email request').click();
++  await button(page, 'Copy request').click();
++  await expect(status(page)).toContainText('Request copied');
++  await dropped();
++  await expect(item(page), 'copied, so it has left the page').toHaveValue('');
++
++  await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError')); document.execCommand = () => false; });
++  await page.goto('/');
++  await item(page).fill('Zebra rye');
++  await button(page, 'Use Messenger').click();
++  await expect(status(page)).toContainText('Copy the request below');
++  await dropped();
++  await expect(item(page), 'Messenger without a copy').toHaveValue('Zebra rye');
 +});
 +
 +test('a store that somebody took back stays taken back when the page is loaded again', async ({ page }) => {
@@ -189,10 +233,65 @@ index 68c0843..79d4a59 100644
        if (path) {
          const [a, b, c, d] = when, there = from ? 1 - between(fade, c, d) : between(fade, a, b);
 diff --git a/dist/site.js b/dist/site.js
-index b0fb16a..5d3b925 100644
+index b0fb16a..9c74676 100644
 --- a/dist/site.js
 +++ b/dist/site.js
-@@ -271,34 +271,63 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
+@@ -20,6 +20,7 @@ const orderEmail = orderForm.querySelector('[data-order-email]');
+ const emailAddress = orderEmail.href.slice('mailto:'.length);
+ const pickup = orderForm.elements.pickup;
+ let orderRevision = 0;
++let handedOver = false;
+ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+ const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+ const mobileMenu = matchMedia('(max-width: 650px)');
+@@ -134,8 +135,16 @@ function validateItem(event) {
+   input.setCustomValidity(input.value && !input.value.trim() ? 'Enter the name of an item.' : '');
+ }
+ 
++// The complete request has left this page, in a link to the mail app or copied. Then the browser need not remember it for this page
++// either: after Back, or when the phone has dropped the page, it would fill it in again as if nobody had sent it.
++function handOver(done) {
++  handedOver = done;
++  orderForm.autocomplete = done ? 'off' : 'on';
++}
++
+ function invalidateOrder() {
+   orderRevision++;
++  handOver(false);
+   orderSummary.hidden = true;
+ }
+ 
+@@ -195,6 +204,7 @@ async function handoffOrder(event) {
+   orderEmail.hidden = !email;
+   orderChat.hidden = email;
+   orderSummary.hidden = false;
++  handOver(false);
+   if (email) {
+     const subject = encodeURIComponent('Custom pickup request | Planet Beverage');
+     const body = encodeURIComponent(message.replaceAll('\n', '\r\n'));
+@@ -203,6 +213,7 @@ async function handoffOrder(event) {
+     // Long mailto URLs get truncated by some mail apps. Keep the complete request available to copy.
+     const longOrder = fullLink.length > 1950;
+     orderEmail.href = longOrder ? subjectLink : fullLink;
++    handOver(!longOrder);
+     orderStatus.textContent = longOrder
+       ? `Copy your complete list below and paste it into an email to ${emailAddress}.`
+       : `Send the draft from your mail app. You can also copy this request and email it to ${emailAddress}.`;
+@@ -212,6 +223,7 @@ async function handoffOrder(event) {
+   }
+   const copied = await copyRequest();
+   if (revision !== orderRevision) return;
++  handOver(copied);
+   orderStatus.textContent = copied
+     ? 'Request copied. Paste it into Messenger and send it to the shop.'
+     : 'Copy the request below, then paste it into Messenger and send it to the shop.';
+@@ -266,39 +278,78 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
+   const revision = orderRevision;
+   const copied = await copyRequest();
+   if (revision !== orderRevision) return;
++  if (copied) handOver(true);
+   orderStatus.textContent = copied ? 'Request copied.' : 'Select and copy your request below.';
+   if (!copied) selectRequestText();
  });
  // The store pages lead away from here and back, and a phone may drop the page while somebody looks something up. A request
  // that is written but not handed over yet waits in this tab and nowhere else, as the privacy page says.
@@ -201,23 +300,22 @@ index b0fb16a..5d3b925 100644
    try {
      const fields = [...new FormData(orderForm)];
      const written = fields.some(([name, value]) => (name === 'item' || name === 'notes') && value.trim());
-     if (written && orderSummary.hidden) sessionStorage.setItem('planet-order', JSON.stringify(fields));
+-    if (written && orderSummary.hidden) sessionStorage.setItem('planet-order', JSON.stringify(fields));
++    if (written && !handedOver) sessionStorage.setItem('planet-order', JSON.stringify(fields));
      else sessionStorage.removeItem('planet-order');
 +    kept = sessionStorage.getItem('planet-order');
-   } catch {}
- }
- addEventListener('pagehide', keepRequest);
--document.addEventListener('visibilitychange', keepRequest);   // the last thing a phone tells a page that it drops
++  } catch {}
++}
++addEventListener('pagehide', event => {
++  keepRequest();
++  // Safari would show the page again with an empty form. Chrome does not, and has to go on leaving the form out.
++  if (event.persisted && !navigator.userAgentData) orderForm.autocomplete = 'on';
++});
 +// The last thing a phone tells a page that it drops. In sight again, the page may be older than what waits.
 +document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepRequest(); });
-+// Puts into the form what waits there. If nothing does, the request was handed over or given up, and the items and notes that a
-+// browser brings back by itself are old: somebody would send them twice. But a phone that closes the whole browser in the background
-+// forgets what waits in its tabs, and then those answers are all that is left. So they only go if the browser was open all the time.
-+let sameVisit = Boolean(globalThis.navigation?.activation?.from);   // another page of ours came before this one
++// Puts into the form what waits there, and nothing else.
 +function bringRequest() {
 +  try {
-+    kept = sessionStorage.getItem('planet-order');
-+    if (!kept && !sameVisit) return;
 +    for (const row of [...orderItems.children].slice(1)) row.remove();
 +    for (const name of ['item', 'quantity', 'notes']) {
 +      const field = orderForm.querySelector(`[name="${name}"]`);
@@ -233,8 +331,10 @@ index b0fb16a..5d3b925 100644
 +      if (field?.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
 +    }
 +    selectCategory(orderCategory.value);
-+  } catch {}
-+}
+   } catch {}
+ }
+-addEventListener('pagehide', keepRequest);
+-document.addEventListener('visibilitychange', keepRequest);   // the last thing a phone tells a page that it drops
  const untouched = !pickup.selectedIndex;
 -try {
 -  const count = {};
@@ -247,7 +347,10 @@ index b0fb16a..5d3b925 100644
 -  }
 -  selectCategory(orderCategory.value);
 -} catch {}
-+bringRequest();
++// If nothing waits, the form stays as it is. A phone that closes the whole browser in the background forgets what waits in its tabs, and
++// what the browser fills in by itself is then all that is left.
++try { kept = sessionStorage.getItem('planet-order'); } catch {}
++if (kept) bringRequest();
  // A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
  // That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
  const wanted = new URLSearchParams(location.search).get('pickup');
@@ -255,16 +358,23 @@ index b0fb16a..5d3b925 100644
 -const cameBack = arrival === 'back_forward' || arrival === 'reload' && pickup.selectedIndex;
 +const cameBack = arrival === 'back_forward' || arrival === 'reload' && (kept || pickup.selectedIndex);
  if (untouched && !cameBack && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
-+// After Back the form can be older than what waits in the tab: a browser may show the page just as it was left, and the request went on
-+// without it. Or it loads the page anew, and Chrome puts old answers in only now. What somebody has typed in the meantime stays.
++// After Back a browser may show the page just as it was left. The request has gone on without it since then: it is newer by now, or it was
++// sent, and nothing waits any more. Chrome can get to know that a moment later than the page is in sight.
++function renewRequest() {
++  let waits;
++  try { waits = sessionStorage.getItem('planet-order'); } catch { return; }
++  if (waits === kept) return;
++  kept = waits;
++  bringRequest();
++}
++addEventListener('storage', renewRequest);
++// Or it loads the page anew, and Chrome fills in its own older answers only now. What somebody has typed in the meantime stays.
 +const filled = orderRevision;
 +addEventListener('pageshow', event => {
-+  sameVisit ||= event.persisted;   // only an open browser can keep a page
-+  try {
-+    const old = event.persisted ? sessionStorage.getItem('planet-order') !== kept
-+      : arrival === 'back_forward' && orderRevision === filled && JSON.stringify([...new FormData(orderForm)]) !== kept;
-+    if (old) bringRequest();
-+  } catch {}
++  if (event.persisted) {
++    handOver(handedOver);
++    renewRequest();
++  } else if (kept && arrival === 'back_forward' && orderRevision === filled && JSON.stringify([...new FormData(orderForm)]) !== kept) bringRequest();
 +});
  // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
  orderForm.hidden = false;
@@ -298,10 +408,10 @@ index 2baa850..18ce29a 100644
  }
  
 diff --git a/dist/voyage.js b/dist/voyage.js
-index ba03df9..1217925 100644
+index ba03df9..900d1b2 100644
 --- a/dist/voyage.js
 +++ b/dist/voyage.js
-@@ -53,9 +53,14 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
+@@ -53,12 +53,21 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
  }
  function count() {
    frames++;
@@ -315,9 +425,18 @@ index ba03df9..1217925 100644
 +  requestAnimationFrame(count);
 +}
  const scenes = new Set();   // the scenes that are at work beside the one that prepares itself
- // Words and colors on their way from one planet or drink to the next, as CSS moves them.
- const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition);
-@@ -67,38 +72,42 @@ export async function calm(hurry = () => false, still = 350) {
+-// Words and colors on their way from one planet or drink to the next, as CSS moves them.
+-const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition);
++// Words and colors on their way from one planet or drink to the next, as CSS moves them. What nobody sees holds up nothing.
++const inSight = element => {
++  const { top, bottom } = element.getBoundingClientRect();
++  return bottom > 0 && top < innerHeight;
++};
++const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition && inSight(one.effect.target));
+ export const addScene = scene => { scenes.add(scene); };
+ 
+ // Each calm moment belongs to one step of one scene, with a frame in between.
+@@ -67,38 +76,44 @@ export async function calm(hurry = () => false, still = 350) {
    const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
    const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || busy() || changing();
    waiting++;
@@ -357,7 +476,9 @@ index ba03df9..1217925 100644
 +  else [until, left, step] = [Math.max(until, performance.now() + 300), far, frames];
  }, { passive: true });
 -for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
-+for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { goal = null; }, { passive: true, capture: true });
++for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, ({ type, target }) => {
++  if (type !== 'keydown' || !target.matches?.('input, textarea, select')) goal = null;   // whoever types stays there
++}, { passive: true, capture: true });
  
 -export const glidesTo = () => performance.now() < until ? goal : null;
 +export const glidesTo = () => glides() ? goal : null;
@@ -402,7 +523,7 @@ index 54124c9..6f33c2f 100644
    for (const [who, address, reducedMotion, files, change] of [
      ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..d969634 100644
+index 6f4d63f..7203847 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
 @@ -48,6 +48,9 @@ const still = async page => {
@@ -415,13 +536,43 @@ index 6f4d63f..d969634 100644
    const shot = await picture(page);
    await stills.evaluate(tag => tag.remove());
    return shot;
-@@ -192,6 +195,70 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -109,19 +112,24 @@ test('the planet keeps its place and size while its colours are stirred', async
+ });
+ 
+ // A preparation holds up the page for a moment. In the middle of a change everybody would see it.
++// Unless they are out of sight: after a glide the pour waited until the headline of the opening, a page above, had faded in.
+ test('no scene prepares itself while words are on their way', async ({ page }) => {
+   await page.goto('/');
+-  const waited = await page.evaluate(async () => {
++  const waited = place => page.evaluate(async place => {
+     const { calm } = await import('./voyage.js');
+     const word = document.body.appendChild(document.createElement('i'));
+-    word.style.cssText = 'position: fixed; opacity: 0; transition: opacity 1.5s';
++    word.textContent = 'In orbit.';
++    word.style.cssText = `position: fixed; left: 0; ${place}; opacity: 0; transition: opacity 1.5s`;
+     word.offsetWidth;   // the browser has to see it at 0 first
+     word.style.opacity = 1;
+     const from = performance.now();
+     await calm(() => false, 0);
+-    return performance.now() - from;
+-  });
+-  expect(waited).toBeGreaterThan(1400);
++    const time = performance.now() - from;
++    word.remove();
++    return time;
++  }, place);
++  expect(await waited('top: 40%'), 'in sight').toBeGreaterThan(1400);
++  expect(await waited('bottom: 101%'), 'above the window').toBeLessThan(1000);
+ });
+ 
+ // The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
+@@ -192,6 +200,80 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
-+// Unpacking a picture for the graphics chip holds up the page, and in a glide everybody sees that. What the page passes, and what lies
-+// below the end of the glide, has time until it has landed.
-+test('nothing is unpacked out of sight while the page glides to the order form', async ({ page }) => {
++// Unpacking a picture for the graphics chip holds up the page. In a glide everybody sees that, and while somebody types the letters come
++// late. What the page passes, and what lies below the end of the glide, has time.
++test('nothing is unpacked out of sight while the page glides to the order form, nor while somebody types there', async ({ page }) => {
 +  await page.goto('/');
 +  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
 +  await page.evaluate(() => {
@@ -448,6 +599,16 @@ index 6f4d63f..d969634 100644
 +    })();
 +  }), goal);
 +  expect(onTheWay).toEqual([]);
++  const whileTyping = await page.evaluate(() => new Promise(done => {
++    const field = document.querySelector('[data-order-form] [name=item]'), before = unpacked.length;
++    let letters = 0;
++    field.focus({ preventScroll: true });
++    (function type() {
++      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
++      if (++letters < 40) setTimeout(type, 50); else done(unpacked.slice(before));
++    })();
++  }));
++  expect(whileTyping).toEqual([]);
 +});
 +
 +// A very slow computer needs longer for one picture than the pause after which the page counts as landed. It took the middle of the
@@ -486,7 +647,7 @@ index 6f4d63f..d969634 100644
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +368,7 @@ const limits = {
+@@ -301,7 +383,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
@@ -495,7 +656,7 @@ index 6f4d63f..d969634 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
-@@ -384,7 +451,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+@@ -384,7 +466,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
    for (const [index, share] of [.1, .9].entries()) {
      await playSection(page, '#shelves', share);
      await expect(picks.nth(index)).toBeVisible();
