@@ -78,7 +78,8 @@ const comeLate = (page, waits) => page.route('**/*', async route => {
 });
 // Waits until the page has not moved for three looks in a row.
 const standsStill = async page => {
-  for (let same = 0, last = NaN; same < 3;) {
+  // On a busy machine WebKit pauses before the last notch of a wheel, once for half a second.
+  for (let same = 0, last = NaN; same < 6;) {
     await page.waitForTimeout(150);
     const now = await page.evaluate(() => scrollY);
     same = now === last ? same + 1 : 0;

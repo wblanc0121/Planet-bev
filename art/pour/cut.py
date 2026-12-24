@@ -1,7 +1,8 @@
 # Cuts the photograph of the pour (dist/assets/order-pour.webp) into what dist/flight.js needs to fly a camera through it:
 #   order-pour-close.webp    the stream, the ice and the glass from close up, three times larger, for phones twice as large
-#   order-pour-behind.webp   the bar and the shelves without the glass, the stream and the bottle
-#   order-pour-maps.webp     in gray: the cut, where and how far the whiskey runs, and where the glass is empty
+#   order-pour-behind.webp   the bar and the shelves without the glass, the stream and the bottle, and below that once more as a
+#                            lens sees them that is sharp close up: every light a round disc
+#   order-pour-maps.webp     in gray: the cut, where the whiskey falls, where it stands, and where one sees through
 # Python 3.13 with numpy, scipy, pillow and ncnn: python cut.py MODEL, about ten minutes, nearly all of it for enlarging.
 # MODEL is realesrgan-x4plus (.param and .bin, without the ending) from realesrgan-ncnn-vulkan-20220424-ubuntu.zip,
 # https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0, BSD licence. It draws the fine lines that enlarging alone blurs.
@@ -16,7 +17,6 @@ from scipy import ndimage as ndi
 ASSETS = pathlib.Path(__file__).resolve().parents[2] / 'dist/assets'
 WIDE, HIGH = 1900, 828
 WINDOW = (420, 0, 540, 740)          # what the close-up shows: left, top, width, height, as in dist/flight.js
-RUN = 48.                            # the longest way the whiskey runs during one turn, as in dist/flight.js
 
 # Where things lie in the photograph, in its own points, traced by hand.
 STREAM_LEFT = [(712, 62), (690, 100), (676, 130), (667, 170), (661, 200), (654, 232), (645, 265), (638, 300), (631, 335), (622, 370), (614, 410), (606, 450), (598, 492)]
@@ -30,6 +30,7 @@ MIDDLE, HALF = 684., 248.            # of the glass
 y, x = np.mgrid[0:HIGH, 0:WIDE] + .5
 soft = ndi.gaussian_filter
 smooth = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+MARGIN = 3                           # the cut runs a little outside of the bright edges, or the layer behind would show them once more
 left = lambda rows: np.interp(rows, *zip(*[(b, a) for a, b in STREAM_LEFT]))
 right = lambda rows: np.interp(rows, *zip(*[(b, a) for a, b in STREAM_RIGHT]))
 
@@ -66,29 +67,14 @@ def enlarge(photo, model):
 
 def close_up(large):
     x0, y0, wide, high = WINDOW
-    image = large[y0 * 4:(y0 + high) * 4, x0 * 4:(x0 + wide) * 4].astype('f4').copy()
-    # The whiskey once more without the rim in front of it: what lies above and below the rim, turned over along the stream.
-    # It goes to a dark corner, 210 points to the left and 190 up, a little larger than dist/flight.js reads it.
-    top, bottom, begin, end, above, below = 217, 251, 634, 722, 226.5, 240.5
-    b, a = np.mgrid[top * 4:bottom * 4, begin * 4:end * 4].astype(float)
-    b, a = (b + .5) / 4, (a + .5) / 4
-    share = (a - left(b)) / (right(b) - left(b))
-
-    def look(rows):
-        across = left(rows) + share * (right(rows) - left(rows))
-        return np.stack([ndi.map_coordinates(image[..., c], [(rows - y0) * 4 - .5, (across - x0) * 4 - .5], order=1, mode='nearest') for c in range(3)], -1)
-    inside = (b > above) & (b < below)
-    mix = smooth((b - above) / (below - above))[..., None]
-    clean = np.where(inside[..., None], look(np.where(inside, 2 * above - b, b)) * (1 - mix) + look(np.where(inside, 2 * below - b, b)) * mix, look(b))
-    row, column = (top - 190 - y0) * 4, (begin - 210 - x0) * 4
-    image[row:row + clean.shape[0], column:column + clean.shape[1]] = clean
-    image = Image.fromarray(np.clip(image + .5, 0, 255).astype('uint8'))
+    image = Image.fromarray(large[y0 * 4:(y0 + high) * 4, x0 * 4:(x0 + wide) * 4])
     for name, times in (('order-pour-close', 3), ('order-pour-close-small', 2)):
-        image.resize((wide * times, high * times), Image.LANCZOS).save(ASSETS / f'{name}.webp', quality=74, method=6)
+        image.resize((wide * times, high * times), Image.LANCZOS).save(ASSETS / f'{name}.webp', quality=78, method=6)
 
 
 def cut_out():
-    stream, bottle = area(STREAM_LEFT + STREAM_RIGHT[::-1]), area(BOTTLE)
+    stream = area([(a - MARGIN, b) for a, b in STREAM_LEFT] + [(a + MARGIN, b) for a, b in STREAM_RIGHT[::-1]])
+    bottle = ndi.maximum_filter(area(BOTTLE), 2 * MARGIN + 1)
     begin, end = glass_sides(y)
     bend = lambda half: np.sqrt(np.clip(1 - ((x - MIDDLE) / half) ** 2, 0, 1))
     glass = ((x > begin) & (x < end) & (y > 230 + 17 * (1 - bend(HALF))) & (y < 688 + 38 * bend(HALF - 10))).astype(float)
@@ -119,46 +105,37 @@ def bar_behind(photo, stream, bottle, glass):
     even = np.stack([ndi.gaussian_filter1d(filled[..., c], 9., axis=0) for c in range(3)], -1)
     filled = np.where((y < 278)[..., None], even * blur + filled * (1 - blur), filled)
     filled = filled * (1 - blur) + np.stack([soft(filled[..., c], 3.2) for c in range(3)], -1) * blur
-    Image.fromarray(np.clip(filled, 0, 255).astype('uint8')).resize((WIDE // 2, HIGH // 2), Image.LANCZOS).save(ASSETS / 'order-pour-behind.webp', quality=78, method=6)
+    half, quarter = [np.asarray(Image.fromarray(np.clip(filled, 0, 255).astype('uint8')).resize((WIDE // k, HIGH // k), Image.LANCZOS)) for k in (2, 4)]
+    # Light adds up as light, not as the numbers of a picture, so a lamp stays a bright disc when it blurs.
+    radius = 9
+    b, a = np.mgrid[-radius:radius + 1, -radius:radius + 1]
+    disc = np.clip(radius + .5 - np.hypot(a, b), 0, 1) * (1 + .25 * smooth(np.hypot(a, b) / radius))
+    light = (quarter / 255.) ** 2.6
+    blurred = np.stack([ndi.convolve(light[..., c], disc / disc.sum(), mode='nearest') for c in range(3)], -1) ** (1 / 2.6) * 255
+    sheet = np.zeros((HIGH // 2 + HIGH // 4, WIDE // 2, 3), 'uint8')
+    sheet[:HIGH // 2], sheet[HIGH // 2:, :WIDE // 4] = half, np.clip(blurred + .5, 0, 255).astype('uint8')
+    Image.fromarray(sheet).save(ASSETS / 'order-pour-behind.webp', quality=82, method=6)
 
 
 def maps(stream, bottle, glass):
-    cut = np.clip(soft(ndi.maximum_filter(np.maximum(np.maximum(stream, bottle), glass), 5), 1.6), 0, 1)
+    cut = np.clip(soft(ndi.maximum_filter(np.maximum(np.maximum(stream, bottle), glass), 3), 1.4), 0, 1)
     whiskey = area(SURFACE + FLOOR)
+    falls = np.clip(soft(area(STREAM_LEFT + STREAM_RIGHT[::-1]), 2), 0, 1) * smooth((y - 78) / 40) * smooth((506 - y) / 26)
+    stands = np.clip(soft(whiskey, 6) * 2 - 1, 0, 1) * smooth((y - 436) / 24)
 
-    # In the stream it runs along both edges. A little beside the stream the way is still the same, only the mask ends at its edge.
-    inner = area([(a + 1, b) for a, b in STREAM_LEFT] + [(a - 1, b) for a, b in STREAM_RIGHT[::-1]])
-    falls = np.clip(soft(inner, 1.1), 0, 1) * np.clip((y - 72) / 30, 0, 1) * np.clip((500 - y) / 16, 0, 1)
-    rows = np.arange(HIGH) + .5
-    lean = [ndi.gaussian_filter1d(np.gradient(edge(rows)), 11, mode='nearest')[:, None] for edge in (left, right)]
-    share = np.clip((x - left(rows)[:, None]) / (right(rows) - left(rows))[:, None], -.2, 1.2)
-    slope = lean[0] * (1 - share) + lean[1] * share
-    fall = np.stack([slope, np.ones_like(slope)]) * RUN / np.hypot(slope, 1)
-    beside = np.clip(soft(ndi.maximum_filter(stream, 41), 9) * 1.5, 0, 1) * (1 - smooth((y - 478) / 44))
-
-    # In the glass it turns in eddies around the place where the stream hits.
-    drink = np.clip(soft(whiskey, 5) * 2 - 1, 0, 1)
-    turn = sum(power * np.exp(-((x - a) ** 2 + ((y - b) * 1.35) ** 2) / (2 * size * size)) for a, b, size, power in [
-        (560, 535, 46, -1), (690, 552, 52, 1), (812, 530, 48, -.8), (520, 480, 26, .6), (760, 590, 34, .5), (870, 500, 30, .5)])
-    chance = soft(np.random.default_rng(4).standard_normal((HIGH, WIDE)), 21)
-    turn = turn + .3 * chance / np.abs(chance[440:640, 480:900]).max()
-    swirl = np.stack([np.gradient(turn, axis=0), -np.gradient(turn, axis=1)])
-    swirl = np.clip(swirl / np.percentile(np.hypot(*swirl)[whiskey > .5], 92) * 9, -16, 16)
-    swirl[1] += 15 * np.exp(-(((x - 616) / 22) ** 2 + ((y - 522) / 34) ** 2))
-    way = fall * beside + swirl * (1 - beside)
-    way *= np.clip(soft(ndi.maximum_filter(np.maximum(drink, stream), 61), 14), 0, 1)
-    runs = np.clip(np.maximum(falls, drink * np.clip((y - 440) / 20, 0, 1)), 0, 1)
-
-    # Through the empty part of the glass one sees the bar.
+    # Through the empty part of the glass one sees the bar, and through the margin around everything, too. Otherwise the dark
+    # that the margin brings along would draw a line around bottle and glass.
     full = np.maximum(np.maximum(area(ICE), whiskey), stream)
     empty = glass * (1 - np.clip(soft(full, 4) * 2.2, 0, 1)) * np.clip((y - 250) / 14, 0, 1) * np.clip((505 - y) / 40, 0, 1)
     empty = soft(np.where((y >= 236) & (y < 266), glass * (1 - np.clip(soft(stream, 2) * 3, 0, 1)), empty), 2)
+    solid = np.maximum(ndi.minimum_filter(glass, 5), ndi.minimum_filter(np.maximum(area(STREAM_LEFT + STREAM_RIGHT[::-1]), area(BOTTLE)), 3))
+    clear = np.maximum(empty, 1 - np.clip(soft(solid, 1) / np.maximum(cut, .02), 0, 1))
 
     small = lambda part, times: np.asarray(Image.fromarray((part * 255).astype('f4')).resize((WIDE // times, HIGH // times), Image.BOX))
-    sheet = np.zeros((1242, 950), 'f4')
-    sheet[:414], sheet[414:828] = small(cut, 2), small(runs, 2)
-    sheet[828:1035, :475], sheet[828:1035, 475:] = [small(np.clip(part / RUN * .5 + .5, 0, 1), 4) for part in way]
-    sheet[1035:, :475] = small(empty, 4)
+    sheet = np.zeros((1035, 950), 'f4')
+    sheet[:414] = small(cut, 2)
+    sheet[414:621, :475], sheet[414:621, 475:] = small(falls, 4), small(stands, 4)
+    sheet[621:] = small(clear, 2)
     Image.fromarray(np.clip(sheet + .5, 0, 255).astype('uint8')).save(ASSETS / 'order-pour-maps.webp', quality=92, method=6)
 
 

@@ -1,6 +1,6 @@
 // The pour behind the order form. The photograph lies on a net that comes forward where the glass, the bottle and the counter
 // stand, so they shift a little against the shelves as the pointer and the page move. The stream and the drink ripple.
-import { between, calm, clamp, createLoop, ease, refused } from './voyage.js';
+import { between, calm, clamp, createLoop, refused } from './voyage.js';
 
 const lighting = {
   beer: [1.06, 1.12, .89],
@@ -131,8 +131,9 @@ export function startOrbit({ stage, canvas, category, moving }) {
   let aim = [0, 0], light = lighting[category] || lighting.spirits;
   let shown = [0, 0, 0, ...light];   // the pointer across and up, the scroll and the light, as they are drawn now
   let trip = null, flight = null;    // the camera's way down to the glass, see flight.js, and the same once the chip has it
-  let away = true, fresh = false, life = 1, spot = [.5, .5];   // life: how much the picture follows pointer and scroll. spot: where the flight begins
-  let pace = 0, fine = 1;            // seconds from one drawing of the flight to the next, and how fine they are
+  let away = true, fresh = false;    // out of sight, and not drawn since then
+  let spot = [.5, .5], words = [0, false];   // where the flight begins in the picture, and how far the words reach over it
+  let pace = 0, dense = true, fine = 1;      // seconds between two drawings of the flight, whether every frame gets one, how fine they are
 
   function translate(source) {
     const program = gl.createProgram();
@@ -216,10 +217,23 @@ export function startOrbit({ stage, canvas, category, moving }) {
     weave();
     gl.activeTexture(gl.TEXTURE1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, STEPS, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, readShade(stage));
+    words = spell();
     // The canvas is empty now, so all of it is filled at once.
     stale = true;
     render([0, 0, canvas.width, canvas.height]);
     stage.classList.add('has-scene');
+  }
+
+  // How far the words of this part of the page reach over the picture: from the left, or from above on phones.
+  function spell() {
+    const box = stage.getBoundingClientRect(), above = innerWidth <= 720;
+    const ends = [...section.querySelectorAll('.order-heading > *')].map(part => {
+      const range = document.createRange();
+      range.selectNodeContents(part.firstChild);   // only what is written, because the boxes are wider
+      const { right, bottom } = range.getBoundingClientRect();
+      return above ? (bottom - box.top) / box.height : (right - box.left) / box.width;
+    });
+    return [Math.max(0, ...ends), above];
   }
 
   // Looks from x, y and z at the point in front of the shelves. The columns of a matrix, without near and far.
@@ -243,7 +257,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
 
   // Draws inside a part of the canvas and says whether something in it ripples.
   function render(part) {
-    const [across, up, scroll] = shown.map(value => moving ? value * ease(life) : 0);
+    // After a flight the picture follows the scroll only once it leaves, or it would creep on after the landing.
+    const [across, up, scroll] = moving ? [shown[0], shown[1], flight ? Math.max(0, shown[2] - .1) : shown[2]] : [0, 0, 0];
     // Push in on the falling stream before pulling back to show the glass.
     const push = .36 * Math.max(0, -scroll) + .12 * Math.abs(scroll);
     const rest = camera(.135 * across + .035 * scroll, .072 * up + .12 * scroll, 4 - FOCUS - push);
@@ -256,7 +271,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
       gl.uniform1f(at.uTime, time);
       gl.uniform1f(at.uMotion, Number(moving));
       gl.uniform1f(at.uPointer, across);
-      if (at.uNear) flight.tell(at, canvas.width / net.frame.wide / photo.naturalWidth);
+      if (at.uNear) flight.tell(at, canvas.width / net.frame.wide / photo.naturalWidth, words);
       gl.scissor(left, bottom, right - left, top - bottom);
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, first * 2);
     };
@@ -281,19 +296,20 @@ export function startOrbit({ stage, canvas, category, moving }) {
   // Out of sight the camera goes to where the next visit begins: up at the bottle, or at rest for those who come from below.
   function takeOff(place) {
     flight?.jump(place);
-    life = flight ? place : 1;
-    stale = fresh = true;
+    aim = [0, 0];
+    dense = stale = fresh = true;
   }
-  // It lands a little before the picture is in its place, and then small steps of the page beside the form no longer move it.
-  // Neither does a form that grows with every item, because only the upper part of the picture counts.
+  // The camera waits at the bottle until the picture fills about half the window, and lands a little before it is in its place, so
+  // that small steps of the page beside the form no longer move it. Neither does a form that grows with every item, because only
+  // the upper part of the picture counts.
   function fly({ left, top, bottom, width, height }, time) {
     if (!flight) return;
-    flight.move(clamp((1.12 - (top + Math.min(height, innerHeight) / 2) / innerHeight) / .48), time);
-    if (life < 1) stale = true;      // the view changes with it, for all of the picture
-    life = flight.at < 1 ? 0 : Math.min(1, life + time);
-    // A computer that cannot keep up gets a coarser flight, not a jerky one. Once the camera stands still, all is as fine as ever.
-    pace = flight.at < 1 ? pace + (time - pace) * .25 : 0;
-    const enough = pace > .05 ? .6 : pace ? fine : 1;
+    flight.move(clamp((.88 - (top + Math.min(height, innerHeight) / 2) / innerHeight) / .22), time);
+    // A computer that cannot keep up draws every second frame, and then a coarser flight, not a jerky one. Once the camera stands
+    // still, all is as fine as ever.
+    pace = flight.at < 1 && flight.moves ? pace + (time - pace) * .2 : 0;
+    if (pace > .024) dense = false;
+    const enough = pace > .05 ? .6 : flight.at < 1 ? fine : 1;
     if (enough !== fine) {
       fine = enough;
       resize();
@@ -318,8 +334,9 @@ export function startOrbit({ stage, canvas, category, moving }) {
     // While one scrolls, all of the page has to be drawn anew, so the pour takes part in every second frame at most, also where
     // frames come slowly. The pointer moves nothing but this picture, so it gets every frame of an ordinary screen.
     passed++;
-    const quick = stale && !way && (!(flight?.at < 1) || flight.moves);
-    if (moving && step && (waited < (quick ? .012 : .031) || way && passed < 2)) return true;
+    // The camera in flight gets every frame, too, as long as the computer keeps up.
+    const quick = flight?.at < 1 ? flight.moves && dense : stale && !way;
+    if (moving && step && (waited < (quick ? .012 : .031) || way && !quick && passed < 2)) return true;
     const share = moving ? 1 - Math.exp(-waited * 7) : 1;
     shown = shown.map((value, i) => i === 2 || Math.abs(goal[i] - value) < .002 ? goal[i] : value + (goal[i] - value) * share);
     if (moving) {
@@ -344,7 +361,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   }).observe(stage);
 
   section.addEventListener('pointermove', event => {
-    if (!moving || event.pointerType === 'touch') return;
+    if (!moving || event.pointerType === 'touch' || flight?.at < 1) return;
     const rect = section.getBoundingClientRect();
     aim = [2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height];
     loop.queue();
@@ -407,10 +424,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   return {
     setMotion(enabled) {
       moving = enabled;
-      if (!enabled) {
-        aim = [0, 0];
-        takeOff(1);
-      }
+      if (!enabled) takeOff(1);
       stale = true;
       loop.run(enabled);
     },

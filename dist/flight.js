@@ -9,17 +9,17 @@ const FAR = 8830;               // the camera that took the photograph stood thi
 const EYE = [950, -171];        // and looked from here: 14 cm above the wood
 const WINDOW = [420, 0, 540, 740];   // what the close-up shows: left, top, width, height
 // On the way: when, the point it looks at, how much larger than at the end, and from where: to the right and from above,
-// as shares of the distance.
+// as shares of the distance. Closer than three times the picture looks painted, and higher up at the start it ends.
 const WAY = [
-  [0, 730, 96, 4.5, -.12, .07],
-  [.2, 694, 176, 4.7, -.1, .07],
-  [.4, 662, 292, 4.4, -.06, .07],
-  [.58, 655, 420, 3.6, -.01, .07],
-  [.78, 680, 462, 1.85, .03, .072],
+  [0, 724, 150, 3, -.1, .07],
+  [.24, 706, 184, 3, -.088, .07],
+  [.46, 676, 292, 2.75, -.05, .07],
+  [.66, 692, 398, 2.15, -.005, .071],
+  [.84, 688, 450, 1.38, .024, .072],
   [1, 684, 470, 1, (EYE[0] - 684) / FAR, (470 - EYE[1]) / FAR],
 ];
-const LONGEST = 1 / 2.3;        // of the way per second, however fast somebody scrolls: a camera needs its time to land
-const PULL = 5;                 // how closely it follows the scroll below that speed
+const LONGEST = 1 / 3.2;        // of the way per second, however fast somebody scrolls: a camera needs its time to land
+const PULL = 4;                 // how closely it follows the scroll below that speed
 
 // A soft line through all stops.
 function place(t) {
@@ -36,48 +36,84 @@ function place(t) {
 // How far a point stands in front of the middle of the glass, in the same measure.
 const round = x => Math.sqrt(Math.max(0, 1 - ((x - 684) / 248) ** 2));
 const front = (x, y) => y < 231 ? 85 + Math.max(0, x - 760) * .4 : 248 * round(x) * (.35 + .6 * between(y, 500, 620));
+// To the right of the glass the wood is a mirror: its lights move like the lamps far behind, and only close to the glass one
+// sees the wood itself.
 function back(x, y) {
   const edge = 528 - (x - 930) * .07, wood = FAR * (1 - 883 / (y + 171));
-  return -9000 + (wood + 9000) * between(y, edge - 22, edge + 22);
+  return -9000 + (wood + 9000) * between(y, edge - 22, edge + 22) * (1 - between(x, 950, 1330));
 }
 
-// What belongs to the places of the photograph comes as one gray picture with five parts: how much the front layer covers, where
-// the whiskey runs, how far it runs during one turn across and down, and where the glass is empty. They are packed into the
-// colors of one picture, so that one look is enough: the run, its way, and last the cover, which counts double for empty glass.
+// What belongs to the places of the photograph comes as one gray picture with four parts: how much the front layer covers, where
+// the whiskey falls, where it stands, and where one sees through the front layer, as in the empty glass. They are packed into the
+// colors of one picture, so that one look is enough.
 const pack = `#version 300 es
 precision highp float;
 uniform sampler2D uMaps;
 in vec2 vPhoto;
 out vec4 color;
-float part(vec4 box) { return texture(uMaps, box.xy + clamp(vec2(vPhoto.x, 1. - vPhoto.y), .003, .997) * box.zw).r; }
+float part(vec2 corner, vec2 size) {
+  return texture(uMaps, (corner + clamp(vec2(vPhoto.x, 1. - vPhoto.y), .003, .997) * size) / vec2(950., 1035.)).r;
+}
 void main() {
-  color = vec4(part(vec4(0., 414., 950., 414.) / vec4(950., 1242., 950., 1242.)),
-    part(vec4(0., 828., 475., 207.) / vec4(950., 1242., 950., 1242.)), part(vec4(475., 828., 475., 207.) / vec4(950., 1242., 950., 1242.)),
-    .5 * part(vec4(0., 0., 950., 414.) / vec4(950., 1242., 950., 1242.)) + .5 * part(vec4(0., 1035., 475., 207.) / vec4(950., 1242., 950., 1242.)));
+  color = vec4(part(vec2(0., 414.), vec2(475., 207.)), part(vec2(475., 414.), vec2(475., 207.)), part(vec2(0., 621.), vec2(950., 414.)),
+    part(vec2(0.), vec2(950., 414.)));
 }`;
 
-// Beside the order form words stand on the left. While something bright flies past below them, it is darker there.
-const words = `
-uniform vec2 uWords;
-float shadow() { return 1. - uWords.x * (1. - smoothstep(.12, .46, gl_FragCoord.x / uWords.y)); }`;
+// Small waves that fit together at all edges: how steep they are across and down, how high, and plain grain. 128 x 128.
+const SIDE = 128;
+function waves() {
+  let seed = 11;
+  const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const around = Array.from({ length: SIDE }, (_, i) => Math.sin(2 * Math.PI * i / SIDE));
+  const sums = [0, 1, 2].map(() => new Float32Array(SIDE * SIDE));
+  for (let wave = 0; wave < 56; wave++) {
+    const across = Math.round(24 * chance() - 12), down = Math.round(24 * chance() - 12), start = Math.floor(SIDE * chance());
+    const steep = Math.hypot(across, down);
+    if (steep < 2) continue;
+    for (let y = 0, i = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++, i++) {
+      const at = across * x + down * y + start + 40 * SIDE * SIDE, slope = around[at % SIDE] / steep;
+      sums[0][i] += slope * across;
+      sums[1][i] += slope * down;
+      sums[2][i] += around[(at + SIDE / 4) % SIDE] * 4 / steep;
+    }
+  }
+  const even = sums.map(sum => 42 / Math.sqrt(sum.reduce((all, value) => all + value * value, 0) / sum.length));
+  return Uint8Array.from({ length: SIDE * SIDE * 4 }, (_, i) => i % 4 < 3 ? clamp(128 + sums[i % 4][i >> 2] * even[i % 4], 0, 255) : 256 * chance());
+}
+
+// Beside or above the order form stand words. While something bright flies past below them, it is darker there. The grain is
+// that of a film, and holds the soft close-up and the sharp page together.
+const film = `
+uniform sampler2D uWaves;
+uniform vec4 uWords;
+uniform vec2 uSize, uGrain;
+uniform float uNear;
+vec3 expose(vec3 seen, vec4 shade) {
+  vec2 at = gl_FragCoord.xy / uSize;
+  float beside = uWords.x * (1. - smoothstep(uWords.y - .05, uWords.y + .1, uWords.z > 0. ? 1. - at.y : at.x));
+  float grain = texture(uWaves, gl_FragCoord.xy / ${SIDE}. + uGrain).a - .5;
+  return (seen + grain * .045 * min(1., uNear * 2.)) * shade.a * (1. - beside) + shade.rgb;
+}`;
 
 const behind = `#version 300 es
 precision highp float;
 uniform sampler2D uImage, uBehind, uPlaces;
 uniform vec3 uTint;
-uniform float uNear;
 in vec2 vPhoto;
 in vec4 vShade;
 in float vDepth;
 out vec4 color;
-${words}
+${film}
 void main() {
   vec2 at = vec2(vPhoto.x, 1. - vPhoto.y);
-  // The closer the lens, the softer everything far behind.
-  vec3 seen = textureLod(uBehind, at, uNear * 3.4 * smoothstep(0., 2600., -vDepth)).rgb;
-  if (uNear < .25) seen = mix(texture(uImage, at).rgb, seen, max(uNear * 4., min(1., 2. * texture(uPlaces, at).a)));
+  // Below the bar the same picture holds it once more, out of focus. The closer the lens, the more of that.
+  vec3 sharp = texture(uBehind, vec2(at.x, min(at.y, .998) * 2. / 3.)).rgb;
+  vec3 soft = texture(uBehind, vec2(at.x * .5, (2. + clamp(at.y, .004, .996)) / 3.)).rgb;
+  vec3 seen = mix(sharp, soft, uNear * smoothstep(0., 2600., -vDepth));
+  // Where the front layer lies there would be a second glass.
+  if (uNear < .25) seen = mix(texture(uImage, at).rgb, seen, max(uNear * 4., min(1., 6. * texture(uPlaces, at).a)));
   seen = (seen + .055) * uTint - .055;
-  color = vec4(seen * vShade.a * shadow() + vShade.rgb, 1.);
+  color = vec4(expose(seen, vShade), 1.);
 }`;
 
 const ahead = `#version 300 es
@@ -86,57 +122,50 @@ uniform sampler2D uImage, uClose, uPlaces;
 uniform vec3 uTint, uDeep;
 uniform vec4 uWindow;
 uniform vec2 uFocus;
-uniform float uTime, uMotion, uPointer, uNear, uCut, uFine;
+uniform float uTime, uMotion, uPointer, uCut, uFine;
 in vec2 vPhoto;
 in vec4 vShade;
 in float vDepth;
 out vec4 color;
-${words}
+${film}
 vec3 toLight(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 vec3 toScreen(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
-
-// The close-up. Where the rim of the glass crosses the stream it has the whiskey once more without the rim, in a dark corner.
-vec3 near(vec2 at, float soft) { return textureLod(uClose, (at - uWindow.xy) / uWindow.zw, uFine + soft).rgb; }
-vec3 whiskey(vec2 at, float soft) {
-  vec2 point = at * vec2(1900., 828.);
-  if (abs(point.y - 234.) < 12. && point.x > 640. && point.x < 716.) return near(at + vec2(-210. / 1900., -190. / 828.), soft);
-  if (uNear > .3) return near(at, soft);
-  vec3 whole = texture(uImage, at).rgb;
-  return uNear > 0. ? mix(whole, near(at, soft), uNear / .3) : whole;
-}
-// Two copies of it move on side by side, and each jumps back while only the other one shows. All of a current takes its turns
-// in the same time, or it would tear.
-vec3 runs(vec2 at, vec2 way, float turn, float soft) {
-  float one = fract(turn), two = fract(turn + .5);
-  return mix(whiskey(at - way * (one - .5), soft), whiskey(at - way * (two - .5), soft), abs(one * 2. - 1.));
-}
 void main() {
   vec2 at = vec2(vPhoto.x, 1. - vPhoto.y), point = at * vec2(1900., 828.);
   vec4 here = texture(uPlaces, at);
-  float whole = uCut > 0. ? min(1., here.a * 2.) : 1.;
+  float whole = uCut > 0. ? here.a : 1.;
   if (whole < .004) discard;
-  // The lens is sharp at one distance and loses the edges.
-  float soft = uNear * (1.6 * smoothstep(60., 330., abs(vDepth - 85.)) + 1.3 * smoothstep(110., 420., distance(point, uFocus)));
-  float close = 0.;
+  float height = clamp((vPhoto.y - .38) / .54, 0., 1.), middle = .319 + .073 * mix(height, height * height, .37);
+
+  // Ripples run down the stream and through the drink. They bend and brighten what one sees through them, as real ones do. What
+  // is solid stays where it is, and so does the rim of the glass in front of the stream.
+  vec3 bent = vec3(0.);
+  if (here.r * uMotion > .004) {
+    vec2 down = vec2(point.x - middle * 1900., point.y);
+    vec4 one = texture(uWaves, vec2(down.x / 170., (down.y - uTime * 340.) / 640.)), two = texture(uWaves, vec2(down.x / 104. + .4, (down.y - uTime * 265.) / 370.));
+    bent += here.r * smoothstep(2., 15., abs(point.y - 232.5)) * vec3(one.rg + two.rg - 1., one.b + two.b - 1.) * vec3(4., 9., .8);
+  }
+  if (here.g * uMotion > .004) {
+    vec4 one = texture(uWaves, (point + vec2(16., -10.) * uTime) / 430.), two = texture(uWaves, (point + vec2(-13., 18.) * uTime) / 270.);
+    vec2 away = (point - vec2(616., 500.)) * vec2(1., 1.5);
+    float far = length(away);
+    bent += here.g * vec3((one.rg + two.rg - 1.) * 5. + away / (far + 1.) * sin(far * .15 - uTime * 8.) * exp(-far / 75.) * 2.5, (one.b + two.b - 1.) * .45);
+  }
+  vec2 from = at + bent.xy * uMotion / vec2(1900., 828.);
+
+  // The lens is sharp at one distance and loses a little towards the edges.
+  float soft = uNear * (1.4 * smoothstep(80., 330., abs(vDepth - 85.)) + .7 * smoothstep(170., 460., distance(point, uFocus))), close = 0.;
   if (uNear > 0.) {
     vec2 inside = min(point - uWindow.xy * vec2(1900., 828.), (uWindow.xy + uWindow.zw) * vec2(1900., 828.) - point);
     close = min(1., uNear / .3) * smoothstep(0., 24., min(inside.x, point.y > 700. ? inside.y : 99.));
   }
   vec3 seen = vec3(0.);
-  if (close < 1.) seen = texture(uImage, at).rgb * (1. - close);
-  if (close > 0.) seen += near(at, soft) * close;
+  if (close < 1.) seen = texture(uImage, from).rgb * (1. - close);
+  if (close > 0.) seen += textureLod(uClose, (from - uWindow.xy) / uWindow.zw, uFine + soft).rgb * close;
+  // Whiskey turns to amber where it darkens, not to green.
+  float gleam = bent.z * uMotion * smoothstep(.1, .7, seen.r);
+  seen *= 1. + max(gleam, 0.) + min(gleam, 0.) * vec3(.5, .85, 1.2);
 
-  if (here.r * uMotion > .004) {
-    vec2 far = (here.gb * 2. - 1.) * 48., way = far / vec2(1900., 828.);
-    float falls = smoothstep(20., 32., length(far)), start = .3 * sin(point.x * .05 + 2. * sin(point.y * .03));
-    vec3 moved = vec3(0.);
-    if (falls > 0.) moved += falls * runs(at, way, uTime / .5 + start, soft);
-    if (falls < 1.) moved += (1. - falls) * runs(at, way, uTime / 1.25 + start, soft);
-    // The rim stands still in front of it.
-    float pinned = (1. - smoothstep(3.4, 7., abs(point.y - 232.5))) * step(point.x, 716.) * step(640., point.x);
-    seen = mix(seen, moved, here.r * uMotion * (1. - pinned));
-  }
-  float height = clamp((vPhoto.y - .38) / .54, 0., 1.), middle = .319 + .073 * mix(height, height * height, .37);
   float stream = (1. - smoothstep(.006, .019, abs(vPhoto.x - middle))) * smoothstep(.37, .40, vPhoto.y) * (1. - smoothstep(.894, .925, vPhoto.y));
   float glass = smoothstep(.236, .252, vPhoto.x) * (1. - smoothstep(.461, .475, vPhoto.x)) * smoothstep(.14, .185, vPhoto.y) * (1. - smoothstep(.454, .497, vPhoto.y));
   float wet = max(glass, stream);
@@ -146,9 +175,8 @@ void main() {
     vec3 light = toLight(max(seen, 0.));
     seen = toScreen(light + vec3(.068, .031, .009) * glint * smoothstep(.05, .65, light.r));
   }
-  // Through the empty glass one sees what lies behind. At the end that is already in the photograph.
-  float clear = .75 * smoothstep(0., .6, uNear) * max(0., here.a * 2. - 1.);
-  color = vec4((seen * vShade.a * shadow() + vShade.rgb) * whole, whole * (1. - clear));
+  // In the empty glass and at the edges one sees what lies behind. At the end that is already in the photograph.
+  color = vec4(expose(seen, vShade) * whole, whole * (1. - .8 * here.b * smoothstep(0., .5, uNear)));
 }`;
 
 async function picture(name) {
@@ -210,7 +238,7 @@ export async function loadFlight(small) {
         speed = clamp(speed + ((goal - at) * PULL - 2 * speed) * PULL * step, -LONGEST, LONGEST);
         at += speed * step;
       }
-      if (Math.abs(goal - at) < .002 && Math.abs(speed) < .02) [at, speed] = [goal, 0];
+      if (Math.abs(goal - at) < .0002 && Math.abs(speed) < .002) [at, speed] = [goal, 0];
       at = clamp(at);
     },
     // Brings everything to the graphics chip, a step in each calm moment. isGone: the chip was taken away in between.
@@ -223,27 +251,27 @@ export async function loadFlight(small) {
         one.at = Object.fromEntries(Array.from({ length: count }, (_, k) => gl.getActiveUniform(one.program, k).name)
           .map(name => [name, gl.getUniformLocation(one.program, name)]));
         gl.useProgram(one.program);
-        const units = { uImage: 0, uShade: 1, uClose: 2, uBehind: 3, uMaps: 4, uPlaces: 5 };
+        const units = { uImage: 0, uShade: 1, uClose: 2, uBehind: 3, uMaps: 4, uPlaces: 5, uWaves: 6 };
         for (const [name, unit] of Object.entries(units)) if (one.at[name]) gl.uniform1i(one.at[name], unit);
         if (one.at.uWindow) gl.uniform4f(one.at.uWindow, WINDOW[0] / WIDE, WINDOW[1] / HIGH, WINDOW[2] / WIDE, WINDOW[3] / HIGH);
         gl.drawArrays(gl.TRIANGLES, 0, 3);   // three corners in one place, because the first use of a program takes long
       };
-      const hold = (unit, small) => {
+      const hold = (unit, small, over) => {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-        for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
+        for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, over ? gl.REPEAT : gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       };
       for (const [i, image] of images.entries()) {
         for (let tries = 0; ; tries++) {
           if (await isGone() || tries > 50) return false;
           if (tries) gl.activeTexture(gl.TEXTURE2 + i);
-          else hold(2 + i, i < 2);
+          else hold(2 + i, !i);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
           if (!refused(gl)) break;
           await new Promise(done => setTimeout(done, 60));
         }
-        if (i < 2) gl.generateMipmap(gl.TEXTURE_2D);
+        if (!i) gl.generateMipmap(gl.TEXTURE_2D);
       }
       if (await isGone()) return false;
       nets = [
@@ -251,13 +279,15 @@ export async function loadFlight(small) {
         weave([428, 0, 1250, 738], 14, front, (x, y, step) => y + step > 216 ? x < 944 : x > 634 && (y < 118 || x < 766)),
       ];
       mine.forEach(ready);
-      // The five parts go into one picture.
+      hold(6, false, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIDE, SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, waves());
+      // The four parts go into one picture.
       const box = [...gl.getParameter(gl.VIEWPORT)], buffer = gl.createFramebuffer(), places = images[2];
       hold(5);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, places.naturalWidth, places.naturalHeight / 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, places.naturalWidth, places.naturalHeight * .4, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, gl.getParameter(gl.TEXTURE_BINDING_2D), 0);
-      gl.viewport(0, 0, places.naturalWidth, places.naturalHeight / 3);
+      gl.viewport(0, 0, places.naturalWidth, places.naturalHeight * .4);
       gl.disable(gl.SCISSOR_TEST);
       gl.useProgram(mine[2].program);
       gl.uniformMatrix4fv(mine[2].at.uCamera, false, [2 / WIDE, 0, 0, 0, 0, 2 / HIGH, 0, 0, 0, 0, 0, 0, -1, -1, 0, 1]);
@@ -273,11 +303,13 @@ export async function loadFlight(small) {
       return true;
     },
     // What a program needs to know about this moment. dots: of the canvas for each point of the photograph, at the end.
-    tell(names, dots) {
+    // words: how far they reach over the picture, as a share, and whether they stand above it instead of beside it.
+    tell(names, dots, [reach, above]) {
       const { x, y, zoom } = place(at);
-      const near = at < 1 ? ease((zoom - 1.05) / 1.3) : 0;
-      gl.uniform1f(names.uNear, near);
-      gl.uniform2f(names.uWords, innerWidth > 720 ? .82 * near : 0, gl.canvas.width);
+      gl.uniform1f(names.uNear, at < 1 ? ease((zoom - 1.05) / 1.3) : 0);
+      gl.uniform4f(names.uWords, above ? .6 * (1 - between(at, .15, .4)) : .8 * (1 - between(at, .9, 1)), reach, Number(above), 0);
+      gl.uniform2f(names.uSize, gl.canvas.width, gl.canvas.height);
+      gl.uniform2f(names.uGrain, Math.random(), Math.random());
       if (!names.uWindow) return;
       gl.uniform1f(names.uCut, Number(at < 1));
       gl.uniform2f(names.uFocus, x, y);
