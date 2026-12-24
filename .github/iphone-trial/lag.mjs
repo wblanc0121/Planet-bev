@@ -6,7 +6,7 @@ const require = createRequire(`${process.cwd()}/`);
 const { webkit, chromium, devices } = require('@playwright/test');
 const [engine, waits, ...sites] = process.argv.slice(2), { defaultBrowserType, ...iPhone } = devices['iPhone 13'], lines = [];
 for (const [i, entry] of sites.entries()) for (const wait of waits.split(',').map(Number)) {
-  const [name, dist] = entry.split('='), port = 5370 + i, server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', dist], { stdio: 'ignore' });
+  const [name, dist] = entry.split('='), port = 5370 + 20 * Number(process.env.SLOT || 0) + i, server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', dist], { stdio: 'ignore' });
   await new Promise(done => setTimeout(done, 700));
   const browser = engine === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await (await browser.newContext({ ...iPhone, deviceScaleFactor: 1, viewport: { width: 390, height: 664 }, reducedMotion: 'no-preference' })).newPage();
