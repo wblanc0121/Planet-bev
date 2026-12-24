@@ -21,14 +21,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [links, pictures, walk phone, walk sideways, walk tablet, both phone, both computer, lag 1, lag 2, live lag, black, middle, drone phone, drone computer, drone slow]
+        part: [links 1, links 2, links 3, before 1, before 2]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: The version to test, or the live site
         run: |
-          case "${{ matrix.part }}" in live*) git fetch -q origin live; what=FETCH_HEAD;; *) what=023d983;; esac
+          case "${{ matrix.part }}" in live*) git fetch -q origin live; what=FETCH_HEAD;; before*) what=543e9a3;; *) what=023d983;; esac
           mkdir "$RUNNER_TEMP/new" && git archive "$what" dist | tar -x -C "$RUNNER_TEMP/new"
       - name: Install the iPhone browser engine
         working-directory: tests
@@ -40,7 +40,7 @@ jobs:
         run: |
           t=../.github/iphone-trial
           case "${{ matrix.part }}" in
-            links) timeout 500 node $t/whomoves.mjs webkit 12 "new=$NEW"; timeout 500 node $t/anchors.mjs webkit 12 "new=$NEW"; timeout 100 node $t/failcss.mjs "$NEW" webkit;;
+            links*|before*) timeout 500 node $t/whomoves.mjs webkit 14 "$(echo "${{ matrix.part }}" | tr " " "-")=$NEW";;
             pictures) timeout 900 node $t/uploads.mjs webkit 10 "new=$NEW";;
             "walk phone") timeout 900 node $t/walk.mjs webkit "$NEW" 390x664;;
             "walk sideways") timeout 900 node $t/walk.mjs webkit "$NEW" 844x390;;

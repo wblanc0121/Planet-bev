@@ -7,6 +7,7 @@ import { brotliCompressSync, constants } from 'node:zlib';
 import { join, extname, normalize } from 'node:path';
 const [dist, port, cert] = process.argv.slice(2), rate = Number(process.env.KBIT || 0) * 128 / 1000, rtt = Number(process.env.RTT || 0), order = !!process.env.ORDER, PART = 2920;
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain' }, kept = new Map();
+const late = Object.fromEntries((process.env.LATE || '').split(',').filter(Boolean).map(one => { const [end, ms] = one.split(':'); return [`.${end}`, Number(ms)]; }));   // LATE=css:500,js:300 holds back every file of a kind
 const line = []; let free = 0, awake = false;
 function next() {
   if (!line.length) { awake = false; return; }
@@ -27,5 +28,5 @@ createSecureServer({ key: readFileSync(join(cert, 'key.pem')), cert: readFileSyn
   if (!existsSync(file) || !statSync(file).isFile()) { response.writeHead(404); return response.end(); }
   const type = types[extname(file)] || 'application/octet-stream', text = /text|javascript|json|svg|xml/.test(type); if (!kept.has(file)) { const raw = readFileSync(file); kept.set(file, text ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }) : raw); }
   const body = kept.get(file), answer = () => { response.writeHead(200, { 'content-type': type, 'content-length': body.length, ...(text ? { 'content-encoding': 'br' } : {}), 'cache-control': 'public, max-age=0, must-revalidate' }); send(request, response, body); };
-  if (rtt) setTimeout(answer, rtt); else answer();
+  const wait = rtt + (late[extname(file)] || 0); if (wait) setTimeout(answer, wait); else answer();
 }).listen(Number(port), '127.0.0.1');

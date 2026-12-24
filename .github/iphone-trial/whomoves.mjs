@@ -11,14 +11,14 @@ await new Promise(done => setTimeout(done, 900));
 const browser = engine === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const { defaultBrowserType, ...iPhone } = devices['iPhone 13'];
 const watch = selector => {
-  window.log = []; const note = line => { if (log.length < 140) log.push(`${Math.round(performance.now())} ${line}`); };
+  window.log = []; const note = line => { if (log.length < 900) log.push(`${Math.round(performance.now())} ${line}`); };
   const by = () => new Error().stack.split('\n').slice(2, 4).map(line => line.replace(/https?:\/\/[^/]+\//, '').trim()).join(' < ');
   for (const name of ['scrollTo', 'scrollBy', 'scroll']) { const real = window[name]; window[name] = function (...rest) { note(`SCRIPT ${name} ${JSON.stringify(rest[0])} ${by()}`); return real.apply(this, rest); }; }
   const into = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (...rest) { note(`SCRIPT scrollIntoView ${this.id || this.className} ${by()}`); return into.apply(this, rest); };
   addEventListener('load', () => note('LOAD')); document.addEventListener('DOMContentLoaded', () => { window.bare = [...document.querySelectorAll('link[rel=stylesheet]')].filter(link => !link.sheet).length; note(`READY, ${bare} style files missing`); document.fonts.addEventListener('loadingdone', event => note(`FONTS ${event.fontfaces.map(face => `${face.family} ${face.weight} ${face.style}`).join(', ')}`)); });
   const heights = new Map(); let last = '';
   (function look() {
-    for (const part of document.querySelectorAll('main > *, #shelves > *, #shelves > .wrap > *, .custom-order > *, .ride, .cooler, .cooler > *')) { const h = Math.round(part.getBoundingClientRect().height); if (heights.has(part) && heights.get(part) !== h) note(`grows ${part.id ? '#' + part.id : '.' + part.className.toString().split(' ')[0]} ${heights.get(part)}>${h}`); heights.set(part, h); }
+    for (const part of document.querySelectorAll('.site-header, main > *, main > * > *, main > * > * > *, main > * > * > * > *')) { const h = Math.round(part.getBoundingClientRect().height); if (heights.has(part) && heights.get(part) !== h) note(`grows ${part.id ? '#' + part.id : '.' + part.className.toString().split(' ')[0]} ${heights.get(part)}>${h}`); heights.set(part, h); }
     const box = document.querySelector(selector)?.getBoundingClientRect(), now = box ? `y${Math.round(scrollY)} part at ${Math.round(box.top)}` : ''; if (now && now !== last) { last = now; note(now); }
     requestAnimationFrame(look);
   })();
@@ -35,7 +35,7 @@ const work = async () => { for (let job; (job = jobs.shift());) {
   await page.locator('html[data-motion=on]').waitFor({ timeout: 20000 }); await page.waitForTimeout(1500); arrive(); await page.waitForLoadState('load'); await page.waitForTimeout(700);
   const log = await page.evaluate(() => window.log.slice()), off = await page.evaluate(css => { const here = scrollY; document.querySelector(css).scrollIntoView({ behavior: 'instant' }); return Math.round(here - scrollY); }, selector);
   const bare = await page.evaluate(() => window.bare); (rows[`${site.name} ${selector}`] ||= []).push(`${off}${bare ? '*' : ''}`);
-  if (Math.abs(off) > 12) details.push(`${site.name} ${selector} ${off}px off: ${log.slice(-26).join(' | ')}`);
+  if (Math.abs(off) > 12) details.push(`${site.name} ${selector} ${off}px off: ${log.slice(-70).join(' | ')}`);
   await context.close();
 } };
 try { await Promise.all(Array.from({ length: 3 }, work)); } finally { await browser.close(); servers.forEach(server => server.kill()); }
