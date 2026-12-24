@@ -1,0 +1,57 @@
+# Temporary, for claude/dazzling-maxwell-uz9q8c only: measures two things in the iPhone browser engine that no cloud session can install.
+# It reads the other branches, publishes nothing and cannot stop anything.
+name: iPhone trial
+on:
+  push:
+    branches: [claude/dazzling-maxwell-uz9q8c]
+    paths: ['.github/iphone-trial/**', '.github/workflows/iphone-trial.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-trial
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  measure:
+    name: measure ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [links, pictures, walk phone, walk sideways, walk tablet, both phone, both computer, lag 1, lag 2, live lag, black, middle, drone phone, drone computer, drone slow]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The version to test, or the live site
+        run: |
+          case "${{ matrix.part }}" in live*) git fetch -q origin live; what=FETCH_HEAD;; *) what=023d983;; esac
+          mkdir "$RUNNER_TEMP/new" && git archive "$what" dist | tar -x -C "$RUNNER_TEMP/new"
+      - name: Install the iPhone browser engine
+        working-directory: tests
+        run: npm ci && bash ../.github/iphone-trial/get-webkit.sh
+      - name: Measure
+        working-directory: tests
+        env:
+          NEW: ${{ runner.temp }}/new/dist
+        run: |
+          t=../.github/iphone-trial
+          case "${{ matrix.part }}" in
+            links) timeout 500 node $t/whomoves.mjs webkit 12 "new=$NEW"; timeout 500 node $t/anchors.mjs webkit 12 "new=$NEW"; timeout 100 node $t/failcss.mjs "$NEW" webkit;;
+            pictures) timeout 900 node $t/uploads.mjs webkit 10 "new=$NEW";;
+            "walk phone") timeout 900 node $t/walk.mjs webkit "$NEW" 390x664;;
+            "walk sideways") timeout 900 node $t/walk.mjs webkit "$NEW" 844x390;;
+            "walk tablet") timeout 900 node $t/walk.mjs webkit "$NEW" 820x1180;;
+            "both phone") timeout 1000 node $t/both.mjs webkit "$NEW" 390x664 230;;
+            "both computer") timeout 1000 node $t/both.mjs webkit "$NEW" 1280x800 300;;
+            "live lag") timeout 300 node $t/lag.mjs webkit 500,2600 "live=$NEW";;
+            lag*) timeout 300 node $t/lag.mjs webkit 500,2600 "new=$NEW";;
+            black) for size in 390x664 820x1180; do timeout 200 node $t/black.mjs webkit $size "new=$NEW"; done;;
+            middle) for i in 1 2; do timeout 100 node $t/middle.mjs webkit "visit-$i=$NEW"; done;;
+            "drone phone") timeout 300 node $t/drone.mjs webkit "$NEW" 390x664 quick;;
+            "drone computer") timeout 300 node $t/drone.mjs webkit "$NEW" 1280x800 quick;;
+            "drone slow") timeout 300 node $t/drone.mjs webkit "$NEW" 390x664 slow;;
+          esac
