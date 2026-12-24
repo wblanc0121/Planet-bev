@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [middle now 1, middle now 2, middle now 3, middle pause 1, middle pause 2, middle pause 3, lag pause 1, lag pause 2, black pause, home tests]
+        part: [middle now 1, middle now 2, middle now 3, middle pause 1, middle pause 2, middle pause 3]
     steps:
       - uses: actions/checkout@v7
         with:

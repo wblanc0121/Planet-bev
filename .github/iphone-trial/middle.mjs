@@ -36,8 +36,8 @@ for (const [i, entry] of sites.entries()) {
     window.onlinked = () => { window.onlinked = null; queueMicrotask(() => swipe('at the link')); };
     if (window.linked) swipe('late'); setTimeout(() => { if (window.onlinked) { window.onlinked = null; swipe('without a link'); } }, 15000);
   }));
-  const { seen } = result, off = seen.find(([, , world]) => world !== 'spirits'), set = off && seen.find(([at, ways]) => at > off[0] && !ways), gaps = seen.slice(1).map(([at], k) => [at - seen[k][0], seen[k][0]]).filter(([gap]) => gap > 250).map(([gap, at]) => `${gap} ms from ${at} on`);
-  lines.push(`${name}: swipe ${result.why}, ${result.start} ms after opening. Words set off after ${off?.[0]} ms, in place after ${set?.[0]} ms. Pauses: ${gaps.join(', ') || 'none'}. First drawings of the bar (start, ms): ${result.draws.map(one => one.join('/')).join(' ')}`);
+  const { seen } = result, off = seen.find(([, , world]) => world !== 'spirits'), set = off && seen.find(([at, ways]) => at >= off[0] && !ways), gaps = seen.slice(1).map(([at], k) => [at - seen[k][0], seen[k][0]]).filter(([gap]) => gap > 250).map(([gap, at]) => `${gap} ms from ${at} on`);
+  lines.push(`${name}: swipe ${result.why}, ${result.start} ms after opening. The first picture with the new words after ${off?.[0]} ms (${off?.[1]} of them still moving), all in place after ${set?.[0]} ms. Pauses: ${gaps.join(', ') || 'none'}. First drawings of the bar (start, ms): ${result.draws.map(one => one.join('/')).join(' ')}`);
   await browser.close(); server.kill();
 }
 console.log(`::notice title=a swipe at the worst moment in ${engine}::${lines.join('%0A')}`);
