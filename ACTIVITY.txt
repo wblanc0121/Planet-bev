@@ -1701,3 +1701,60 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M README.md
     M dist/styles.css
     M dist/voyage.css
+
+[2026-12-24T02:50:53Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51495056467
+  6ae30697bf4a00b8cc70673cb121c278aa214996 -> d2bb9753271871a84b4467b56598e5398aad0f57
+  2026-12-24T02:05:20Z | Claude | Party planner out until the shop says it offers something for parties; each store page says what that store sells
+  https://github.com/wblanc0121/Planet-bev/commit/3b2d976e47930b3b818eb923c20b8d07ee589f13
+    M .github/workflows/site-checks.yml
+    M PROJECT-MEMORY.md
+    M README.md
+    M checks/README.md
+    M checks/pages.spec.mjs
+    D checks/party.spec.mjs
+    M checks/privacy.spec.mjs
+    M checks/share.json
+    M checks/share.mjs
+    M dist/404.html
+    M dist/index.html
+    M dist/pages.css
+    D dist/party/index.html
+    D dist/party/party.js
+    D dist/party/plan.js
+    D dist/party/share.jpg
+    M dist/privacy/index.html
+    M dist/sitemap.xml
+    M dist/stores/hiller-road/index.html
+    M dist/stores/walton-4289/index.html
+    M dist/stores/walton-4290/index.html
+    M dist/voyage.css
+  2026-12-24T02:05:20Z | Claude | Bar: same picture, a good deal cheaper to draw
+  https://github.com/wblanc0121/Planet-bev/commit/cf0d5f3105aeb31f1ab5175cdf99bf0e3fc054d9
+    M dist/cooler-bar.js
+  2026-12-24T02:34:11Z | Claude | Planets whose colours are stirred into each other, and scenes that draw only what moves and can be seen
+  https://github.com/wblanc0121/Planet-bev/commit/b4156baccf4796d13b8dc79293c0b15e655f3ee8
+    M PROJECT-MEMORY.md
+    M README.md
+    A art/planet-swirl/stir.py
+    A dist/assets/planet-swirl.webp
+    D dist/assets/vendor/THREE-LICENSE.txt
+    D dist/assets/vendor/three.core.min.js
+    D dist/assets/vendor/three.module.min.js
+    M dist/bloom.glsl.js
+    M dist/finale-lights.js
+    M dist/finale.css
+    M dist/finale.js
+    M dist/lakes-water.js
+    M dist/lakes.css
+    M dist/liquid.js
+    M dist/orbit.js
+    M dist/order-motion.css
+    M dist/site.js
+    M dist/story.js
+    M dist/voyage.css
+    M tests/clock.mjs
+    M tests/motion.spec.mjs
+  2026-12-24T02:49:42Z | Claude | Bar: a drink is only looked for where it can be. A test counts what every scene draws at rest and out of sight
+  https://github.com/wblanc0121/Planet-bev/commit/d2bb9753271871a84b4467b56598e5398aad0f57
+    M dist/cooler-bar.js
+    M tests/motion.spec.mjs
