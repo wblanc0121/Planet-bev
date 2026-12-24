@@ -311,6 +311,52 @@ test('a store from a link is chosen, and never replaces what the customer chose'
   await expect(pickup).toHaveValue('walton-4290');
 });
 
+test('a half-written request waits for the customer, a finished one does not come back', async ({ page }) => {
+  const order = () => form(page).evaluate(form => [...new FormData(form)].map(([name, value]) => `${name}=${value}`).join(' | '));
+  await page.goto('/#pickup-request');
+  await form(page).locator('[name=item]').fill('Bourbon, small batch');
+  await form(page).locator('[name=quantity]').fill('2');
+  await form(page).getByRole('button', { name: 'Add another item' }).click();
+  await form(page).locator('[name=item]').nth(1).fill('Riesling');
+  await form(page).locator('[name=quantity]').nth(1).fill('6');
+  await form(page).locator('[name=category]').selectOption('wine');
+  await form(page).locator('[name=pickup]').selectOption('hiller');
+  await form(page).locator('[name=notes]').fill('For Friday\nplease');
+  const written = store => `pickup=${store} | category=wine | item=Bourbon, small batch | quantity=2 | item=Riesling | quantity=6 | notes=For Friday\nplease`;
+  expect((await order()).replaceAll('\r', '')).toBe(written('hiller'));
+
+  await page.goto('/privacy/');
+  await page.goto('/');
+  expect((await order()).replaceAll('\r', ''), 'after a look at another page').toBe(written('hiller'));
+  await page.goto('/privacy/');
+  await page.goBack();
+  expect((await order()).replaceAll('\r', ''), 'after Back').toBe(written('hiller'));
+  await page.reload();
+  expect((await order()).replaceAll('\r', ''), 'after loading the page again').toBe(written('hiller'));
+  await page.goto('/stores/walton-4289/');
+  await page.goto('/?pickup=walton-4289#pickup-request');
+  expect((await order()).replaceAll('\r', ''), 'the store of the link counts, it was chosen last').toBe(written('walton-4289'));
+  await expect(page.locator('#custom-order'), 'the light of the category').toHaveAttribute('data-theme', 'wine');
+
+  await form(page).getByRole('button', { name: 'Email request' }).click();
+  expect(await opened(page)).toContain('Riesling');
+  await page.goto('/privacy/');
+  await page.goto('/');
+  expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
+});
+
+test('a phone that drops the page in the background keeps the request', async ({ page }) => {
+  await page.goto('/#pickup-request');
+  await form(page).locator('[name=item]').fill('Bourbon');
+  // Phones drop a page that is out of sight without telling it. The last thing it hears is that it is out of sight.
+  const kept = await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    return sessionStorage.getItem('planet-order');
+  });
+  expect(kept).toContain('Bourbon');
+});
+
 test('the order form shows only once it can send', async ({ page }) => {
   // If the script stops half-way, a visible form would put the customer's words in the page address and send nothing.
   await page.addInitScript(() => {

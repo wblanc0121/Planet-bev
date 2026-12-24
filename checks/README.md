@@ -31,8 +31,8 @@ Some things are written out more than once. The checks compare the copies, so ch
 
 Each page has a share picture, `share.jpg`, for Facebook, Messenger and text messages. `node share.mjs` draws them from the pages.
 Run it after changing a page's heading or address, the logo or a photo, then look at the pictures.
-`privacy.spec.mjs` holds the site to the privacy page: one saved setting, and nothing a customer types in the planner or in
-the home page's order form is sent anywhere.
+`privacy.spec.mjs` holds the site to the privacy page: one saved setting, a half-written request that stays in its browser tab,
+and nothing a customer types in the planner or in the home page's order form is sent anywhere.
 If the site has to do more, change the privacy page first (the owner approves its words), then that check.
 `health.spec.mjs` tests the live check described below.
 `home.spec.mjs` holds the home page to what once went wrong there on phones: jumping while it loads, an answer below the screen,

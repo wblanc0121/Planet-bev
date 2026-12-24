@@ -268,11 +268,36 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
   orderStatus.textContent = copied ? 'Request copied.' : 'Select and copy your request below.';
   if (!copied) selectRequestText();
 });
+// The store pages lead away from here and back, and a phone may drop the page while somebody looks something up. A request
+// that is written but not handed over yet waits in this tab and nowhere else, as the privacy page says.
+function keepRequest() {
+  try {
+    const fields = [...new FormData(orderForm)];
+    const written = fields.some(([name, value]) => (name === 'item' || name === 'notes') && value.trim());
+    if (written && orderSummary.hidden) sessionStorage.setItem('planet-order', JSON.stringify(fields));
+    else sessionStorage.removeItem('planet-order');
+  } catch {}
+}
+addEventListener('pagehide', keepRequest);
+document.addEventListener('visibilitychange', keepRequest);   // the last thing a phone tells a page that it drops
+const untouched = !pickup.selectedIndex;
+try {
+  const count = {};
+  for (const [name, value] of JSON.parse(sessionStorage.getItem('planet-order')) || []) {
+    count[name] = (count[name] || 0) + 1;
+    if (name === 'item' && count.item > 1) addItem(false);
+    const field = orderForm.querySelectorAll(`[name="${name}"]`)[count[name] - 1];
+    if (field) field.value = value;
+    if (field?.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
+  }
+  selectCategory(orderCategory.value);
+} catch {}
 // A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
 // That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
 const wanted = new URLSearchParams(location.search).get('pickup');
-const cameBack = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
-if (!cameBack && !pickup.selectedIndex && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
+const arrival = performance.getEntriesByType?.('navigation')[0]?.type;
+const cameBack = arrival === 'back_forward' || arrival === 'reload' && pickup.selectedIndex;
+if (untouched && !cameBack && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
 // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
 orderForm.hidden = false;
 for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {
