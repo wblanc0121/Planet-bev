@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: iphone-trial-map
+  group: iphone-trial-last
   cancel-in-progress: true
 defaults:
   run:
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [map 1, map 2, map 3]
+        part: [check 1, check 2, check 3, check 4, iphone home 1, iphone home 2, again 1, map 1, map 2, map 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,9 +59,10 @@ jobs:
               part "home page as an iPhone shows it" tests npx playwright test --forbid-only --reporter=list --config ../checks/iphone-home.config.mjs;;
             map*)
               (cd "$new/tests" && npm ci); cp "$new"/tests/*.mjs "$RUNNER_TEMP/before/tests/"; cp -r "$new/tests/node_modules" "$RUNNER_TEMP/before/tests/"
-              for version in before new before new; do
-                (cd "$RUNNER_TEMP/$version/tests" && timeout 600 npx playwright test motion.spec.mjs -g "unpacked out of sight" --retries=0 --workers=6 --repeat-each=16 --reporter=list) > "$RUNNER_TEMP/log" 2>&1 || true
-                tell "map on an overloaded machine, $version" "$RUNNER_TEMP/log"
+              for version in before new new; do
+                (cd "$RUNNER_TEMP/$version/tests" && timeout 600 npx playwright test motion.spec.mjs -g "unpacked out of sight|waits until they pause" --retries=0 --workers=6 --repeat-each=16 --reporter=list) > "$RUNNER_TEMP/log" 2>&1 || true
+                tell "map on an overloaded machine: $version" "$RUNNER_TEMP/log"
+                if [ $version = new ] && grep -qE "^ +[0-9]+ failed" "$RUNNER_TEMP/plain"; then red=1; fi
               done;;
             again*)
               (cd "$new/tests" && npm ci && bash ../.github/get-webkit.sh); (cd "$new/checks" && npm ci)

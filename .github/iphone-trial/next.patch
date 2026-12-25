@@ -279,6 +279,27 @@ index d1ef6ca..015a86f 100644
 +  .arrival-note { left: var(--gutter); }
 +  .arrival-note p { max-width: none; }
 +}
+diff --git a/dist/lakes-water.js b/dist/lakes-water.js
+index 04381ae..677e8f1 100644
+--- a/dist/lakes-water.js
++++ b/dist/lakes-water.js
+@@ -225,6 +225,7 @@ export async function createWater(board, level, calm, near) {
+   async function fill() {
+     const name = layout();
+     const images = await Promise.all(files(name).map(picture));
++    await calm();   // only now: while they were unpacked, somebody may have begun to type
+     if (gl.isContextLost() || name !== layout()) return false;
+     for (const [unit, image] of images.entries()) {
+       for (let tries = 0; !upload(image, unit); tries++) {
+@@ -359,8 +360,6 @@ export async function createWater(board, level, calm, near) {
+   await calm();
+   if (!await setup()) return null;
+   await near;
+-  await Promise.all(files().map(picture));   // once they have arrived, only the graphics chip has work to do
+-  await calm();
+   if (!await fill()) return null;
+   canvas.setAttribute('aria-hidden', 'true');
+   dry.after(canvas);
 diff --git a/dist/lakes.js b/dist/lakes.js
 index bc0970a..5e177ff 100644
 --- a/dist/lakes.js
@@ -635,7 +656,7 @@ index 54124c9..6f33c2f 100644
    for (const [who, address, reducedMotion, files, change] of [
      ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..3e7aa06 100644
+index 6f4d63f..52e199c 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
 @@ -48,6 +48,9 @@ const still = async page => {
@@ -678,7 +699,7 @@ index 6f4d63f..3e7aa06 100644
  });
  
  // The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
-@@ -192,6 +200,113 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -192,6 +200,151 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
@@ -722,6 +743,44 @@ index 6f4d63f..3e7aa06 100644
 +    })();
 +  }));
 +  expect(whileTyping, 'while somebody types').toEqual([]);
++});
++
++// The map had waited for a calm moment, and then for its pictures. Whoever began to type in between got them in the middle of a word.
++test('a picture that is ready while somebody types waits until they pause', async ({ page }) => {
++  test.slow();
++  await page.addInitScript(() => {
++    const { decode } = HTMLImageElement.prototype, { texImage2D } = WebGL2RenderingContext.prototype;
++    window.unpacks = 0;
++    HTMLImageElement.prototype.decode = async function () {
++      const slow = /lakes-/.test(this.src);
++      if (slow) window.unpacks++;
++      await decode.call(this);
++      if (slow) await new Promise(done => setTimeout(done, 800));   // as on a slow phone
++    };
++    WebGL2RenderingContext.prototype.texImage2D = function (...all) {
++      if (window.typing && all.at(-1) instanceof HTMLImageElement) window.typing.push(all.at(-1).src.split('/').at(-1));
++      return texImage2D.apply(this, all);
++    };
++  });
++  await page.goto('/');
++  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
++  await page.getByRole('link', { name: 'Start a custom order' }).click();
++  // It went wrong while its two pictures were unpacked once more. Without that, after a look at the form.
++  await page.waitForFunction(() => window.unpacks > 2, null, { timeout: 4000 }).catch(() => {});
++  const disturbed = await page.evaluate(() => new Promise(done => {
++    const field = document.querySelector('[data-order-form] [name=item]');
++    let letters = 0;
++    window.typing = [];
++    field.focus({ preventScroll: true });
++    (function type() {
++      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
++      if (++letters < 50) return setTimeout(type, 50);
++      done(window.typing);
++      window.typing = null;
++    })();
++  }));
++  expect(disturbed).toEqual([]);
++  await expect(page.locator('.lakes-board'), 'afterwards the map gets ready').toHaveClass(/is-live/, { timeout: 30_000 });
 +});
 +
 +// A very slow computer needs longer for one picture than the pause after which the page counts as landed. It took the middle of the
@@ -792,7 +851,7 @@ index 6f4d63f..3e7aa06 100644
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +416,7 @@ const limits = {
+@@ -301,7 +454,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
@@ -801,7 +860,7 @@ index 6f4d63f..3e7aa06 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
-@@ -384,7 +499,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+@@ -384,7 +537,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
    for (const [index, share] of [.1, .9].entries()) {
      await playSection(page, '#shelves', share);
      await expect(picks.nth(index)).toBeVisible();
