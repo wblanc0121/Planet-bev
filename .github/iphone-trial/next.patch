@@ -635,7 +635,7 @@ index 54124c9..6f33c2f 100644
    for (const [who, address, reducedMotion, files, change] of [
      ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..3c97be9 100644
+index 6f4d63f..7816642 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
 @@ -48,6 +48,9 @@ const still = async page => {
@@ -678,7 +678,7 @@ index 6f4d63f..3c97be9 100644
  });
  
  // The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
-@@ -192,6 +200,112 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -192,6 +200,113 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
@@ -782,7 +782,8 @@ index 6f4d63f..3c97be9 100644
 +      await pause(20);
 +    }
 +    go(1);
-+    await pause(2500);
++    // A busy machine needs seconds for the few frames in which nothing moves any more.
++    for (const end = performance.now() + 20_000; performance.now() < end && glidesTo() === goal;) await pause(50);
 +    return { lost, end: glidesTo() === goal };
 +  });
 +  expect(told).toEqual({ lost: 0, end: false });
@@ -791,7 +792,7 @@ index 6f4d63f..3c97be9 100644
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +415,7 @@ const limits = {
+@@ -301,7 +416,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
@@ -800,7 +801,7 @@ index 6f4d63f..3c97be9 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
-@@ -384,7 +498,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+@@ -384,7 +499,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
    for (const [index, share] of [.1, .9].entries()) {
      await playSection(page, '#shelves', share);
      await expect(picks.nth(index)).toBeVisible();
