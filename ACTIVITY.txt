@@ -2144,3 +2144,23 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     D .github/iphone-trial/whomoves.mjs
     D .github/iphone-trial/wine.mjs
     D .github/workflows/iphone-trial.yml
+
+[2026-12-25T21:12:43Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51848738956
+  023d983b3e00a9ecd932fe5d25fa9839635940ac -> 01fff2ab7ef169fcfdbd21deb68d06cf6810e3d1
+  2026-12-25T21:12:14Z | Claude | A sent request does not come back as unsent, a glide ends without a stop, and small fixes for turned phones
+  https://github.com/wblanc0121/Planet-bev/commit/01fff2ab7ef169fcfdbd21deb68d06cf6810e3d1
+    M .github/get-webkit.sh
+    M PROJECT-MEMORY.md
+    M checks/home.spec.mjs
+    M dist/finale-lights.js
+    M dist/finale.css
+    M dist/lakes-water.js
+    M dist/lakes.js
+    M dist/liquid.js
+    M dist/site.js
+    M dist/styles.css
+    M dist/voyage.css
+    M dist/voyage.js
+    M tests/flight.spec.mjs
+    M tests/motion.spec.mjs
+    M tests/night.spec.mjs
