@@ -167,6 +167,16 @@ test('only small phones held sideways get the shade beside the words', async ({ 
   }
 });
 
+// Unfolded, a phone is a little wider than it is high. There the bright ring runs through the words, as on upright tablets.
+test('unfolded phones and upright tablets get a soft shade behind the words', async ({ page }) => {
+  await page.goto('/');
+  for (const [width, height, shade] of [[750, 700, true], [832, 620, true], [820, 1180, true], [844, 390, false], [1280, 720, false]]) {
+    await page.setViewportSize({ width, height });
+    const layers = await page.locator('.hero-visual').evaluate(visual => getComputedStyle(visual, '::after').backgroundImage);
+    expect(layers.includes('radial-gradient'), `${width} x ${height}`).toBe(shade);
+  }
+});
+
 test('the drink guide shows its button on the smallest phones', async ({ page }) => {
   await page.goto('/');
   for (const width of [343, 320]) {

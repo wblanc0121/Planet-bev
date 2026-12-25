@@ -503,6 +503,10 @@ body:has(#pair[open]){overflow:hidden}
  .hero-art img{object-position:79% center}
  .hero-visual:after{background:radial-gradient(64% 23% at 16% 57%,#090604d9,#0906049c 50%,transparent),linear-gradient(90deg,#090604ed,#09060480 33%,transparent 63%),linear-gradient(0deg,#100d0b 0%,transparent 32%,transparent 75%,#100d0baa)}
 }
+/* So does an unfolded phone, which is a little wider than it is high once the browser has taken its part: the ring runs right through the words. */
+@media (min-width: 650.02px) and (max-width: 960px) and (min-height: 550.02px) and (min-aspect-ratio: 1/1) {
+  .hero-visual:after { background: radial-gradient(52% 25% at 20% 66%, #090604d9, #0906049c 50%, transparent), linear-gradient(90deg, #090604ed, #09060480 33%, transparent 63%), linear-gradient(0deg, #100d0b 0%, transparent 32%, transparent 75%, #100d0baa); }
+}
 /* A phone held sideways, or a page made twice as large: the header gets lower, and the whole opening fits below it. */
 @media (max-height: 550px) {
   .header-inner { height: 3.7rem; }
