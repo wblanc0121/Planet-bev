@@ -635,7 +635,7 @@ index 54124c9..6f33c2f 100644
    for (const [who, address, reducedMotion, files, change] of [
      ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..7816642 100644
+index 6f4d63f..3e7aa06 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
 @@ -48,6 +48,9 @@ const still = async page => {
@@ -711,7 +711,7 @@ index 6f4d63f..7816642 100644
 +      if (still < 5) requestAnimationFrame(look); else done(found);
 +    })();
 +  }), goal);
-+  expect(onTheWay).toEqual([]);
++  expect(onTheWay, 'on the way').toEqual([]);
 +  const whileTyping = await page.evaluate(() => new Promise(done => {
 +    const field = document.querySelector('[data-order-form] [name=item]'), before = unpacked.length;
 +    let letters = 0;
@@ -721,7 +721,7 @@ index 6f4d63f..7816642 100644
 +      if (++letters < 40) setTimeout(type, 50); else done(unpacked.slice(before));
 +    })();
 +  }));
-+  expect(whileTyping).toEqual([]);
++  expect(whileTyping, 'while somebody types').toEqual([]);
 +});
 +
 +// A very slow computer needs longer for one picture than the pause after which the page counts as landed. It took the middle of the
