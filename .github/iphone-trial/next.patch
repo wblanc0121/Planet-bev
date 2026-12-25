@@ -20,10 +20,19 @@ index 8adafec..ed3afbe 100644
 +</fontconfig>
 +END
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 8f71b0a..8ba5a0b 100644
+index 8f71b0a..5a84c22 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
-@@ -122,7 +122,12 @@ test.describe('opened at one of its parts, with motion on', () => {
+@@ -16,6 +16,8 @@ for (const [width, height] of [[390, 844], [820, 1180], [1440, 900], [844, 390]]
+     await page.route('**/site.js', async route => { await late; await route.continue(); });
+     await page.goto('/', { waitUntil: 'commit' });
+     await page.locator('#visit').waitFor({ state: 'attached' });
++    // Nobody sees the page before its style sheets are here, but a busy machine measured it then.
++    await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].every(link => link.sheet));
+     // Not document.fonts.ready: WebKit keeps that waiting until the page, and so the late script, has loaded.
+     await page.evaluate(() => Promise.all(['800 1em "Barlow Condensed"', 'italic 1em "Instrument Serif"', '1em "DM Sans"'].map(font => document.fonts.load(font))));
+     const places = () => page.evaluate(() => Object.fromEntries(['.hero', '#shelves'].map(name => {
+@@ -122,7 +124,12 @@ test.describe('opened at one of its parts, with motion on', () => {
        await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
        await standsStill(page);
        await page.mouse.move(200, 400);
@@ -37,7 +46,7 @@ index 8f71b0a..8ba5a0b 100644
        await standsStill(page);
        const chosen = await page.evaluate(() => scrollY);
        expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
-@@ -149,6 +154,17 @@ plain('a style sheet that fails does not take the order form with it', async ({
+@@ -149,6 +156,17 @@ plain('a style sheet that fails does not take the order form with it', async ({
  });
  
  // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
@@ -55,7 +64,7 @@ index 8f71b0a..8ba5a0b 100644
  test('the drink guide shows its button on the smallest phones', async ({ page }) => {
    await page.goto('/');
    for (const width of [343, 320]) {
-@@ -346,6 +362,187 @@ test('a half-written request waits for the customer, a finished one does not com
+@@ -346,6 +364,187 @@ test('a half-written request waits for the customer, a finished one does not com
    expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
  });
  
