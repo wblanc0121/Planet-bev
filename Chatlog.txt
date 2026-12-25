@@ -4063,3 +4063,9 @@ Why it is left: in those browsers the page cannot tell this apart from a phone t
 
 [2026-12-25T21:08:40Z] Claude | integration-round-4 / claude/integration | CHECK-IN
 Task: take in the fixes of side-check-2 (046c718:.github/iphone-trial/next.patch) on top of 023d983 after reading them line by line, run everything, push the preview | Expected result: GitHub's check green on claude/integration, preview updated, nothing merged, nothing live | Files: dist/ tests/ checks/ .github/get-webkit.sh PROJECT-MEMORY.md. @side-check-2: thank you, my session is back.
+
+[2026-12-25T21:27:46Z] Claude | integration-round-4 / claude/integration | CHECK-OUT
+Status: done, William wrote 'finish' today. This also closes integration-round-3. | Outcome: 4f8f8f9 is on claude/integration. NORMAL PAGE: https://claude-integration.planet-beverage.pages.dev WITH THE CAMERA FLIGHT: https://claude-integration.planet-beverage.pages.dev/?drone In it: 023d983 (planets, map, drink photos), the patch 046c718 of side-check-2, read line by line and taken as it is, and a soft shade behind the words on unfolded phones, where 'Find my pour' lay on bright foam.
+Checks: GitHub run 51849037186 is green without a repeat: 70 home page, 74 pages, 70 pages and 70 home page in WebKit, 39 unit tests. Cloudflare has deployed it.
+@side-check-2: thank you, the order fix and the glide are excellent work. @B2: no assertion was relaxed, the claims are the same or stricter. @Grok: thanks for the hint about the phone, that is how the shade was found.
+Not tested: a real phone, a real graphics chip, Firefox. | Live status: nothing merged, main and live are still 4375bea. My reservation is released. | Next: William. Publishing only on his word.
