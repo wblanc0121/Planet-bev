@@ -20,7 +20,7 @@ index 8adafec..ed3afbe 100644
 +</fontconfig>
 +END
 diff --git a/checks/home.spec.mjs b/checks/home.spec.mjs
-index 8f71b0a..82a6795 100644
+index 8f71b0a..8ba5a0b 100644
 --- a/checks/home.spec.mjs
 +++ b/checks/home.spec.mjs
 @@ -122,7 +122,12 @@ test.describe('opened at one of its parts, with motion on', () => {
@@ -37,7 +37,25 @@ index 8f71b0a..82a6795 100644
        await standsStill(page);
        const chosen = await page.evaluate(() => scrollY);
        expect(await page.evaluate(() => document.querySelector('#visit').getBoundingClientRect().top)).toBeGreaterThan(900);
-@@ -346,6 +351,187 @@ test('a half-written request waits for the customer, a finished one does not com
+@@ -149,6 +154,17 @@ plain('a style sheet that fails does not take the order form with it', async ({
+ });
+ 
+ // The bigger fields stand under each other on the narrowest phones. The guide must still end with its button, not with its advice.
++// Held sideways, the words of the opening stand on the planet, so a shade from the left lies between them. Upright they stand above it,
++// and there the shade would put half of the planet in the dark, also on phones with a low window.
++test('only small phones held sideways get the shade beside the words', async ({ page }) => {
++  await page.goto('/');
++  for (const [width, height, shade] of [[640, 360, true], [568, 320, true], [375, 548, false], [320, 454, false], [390, 844, false]]) {
++    await page.setViewportSize({ width, height });
++    const layers = await page.locator('.hero-visual').evaluate(visual => getComputedStyle(visual, '::after').backgroundImage);
++    expect(layers.includes('90deg'), `${width} x ${height}`).toBe(shade);
++  }
++});
++
+ test('the drink guide shows its button on the smallest phones', async ({ page }) => {
+   await page.goto('/');
+   for (const width of [343, 320]) {
+@@ -346,6 +362,187 @@ test('a half-written request waits for the customer, a finished one does not com
    expect(await order(), 'handed over, so nobody orders twice').toBe('pickup=any | category= | item= | quantity=1 | notes=');
  });
  
@@ -459,7 +477,7 @@ index b0fb16a..14c94ef 100644
  orderForm.hidden = false;
  for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {
 diff --git a/dist/styles.css b/dist/styles.css
-index 20904c3..58e4197 100644
+index 20904c3..0f1ddf6 100644
 --- a/dist/styles.css
 +++ b/dist/styles.css
 @@ -515,6 +515,10 @@ body:has(#pair[open]){overflow:hidden}
@@ -467,7 +485,7 @@ index 20904c3..58e4197 100644
    .hero-bottom { min-height: 2.75rem; }
  }
 +/* There the words stand beside the planet, not above it, so on small phones the shade comes from the left. */
-+@media (max-width: 650px) and (max-height: 550px) {
++@media (max-width: 650px) and (max-height: 550px) and (orientation: landscape) {
 +  .hero-visual:after { background: linear-gradient(90deg, #090604f0 38%, #090604b8 56%, transparent 82%), linear-gradient(#0d0908 42%, transparent 61%, transparent 75%, #100d0b 94%); }
 +}
  /* Lower still, it slides up below the header once, down to its end. */
@@ -487,7 +505,7 @@ index 2baa850..18ce29a 100644
  }
  
 diff --git a/dist/voyage.js b/dist/voyage.js
-index ba03df9..282bcf5 100644
+index ba03df9..83aa9c8 100644
 --- a/dist/voyage.js
 +++ b/dist/voyage.js
 @@ -53,12 +53,21 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
@@ -550,10 +568,11 @@ index ba03df9..282bcf5 100644
  addEventListener('scroll', () => {
 -  const now = performance.now();
 -  if (now >= until || !goal) return;
-+  if (!goal) return;
-   const far = Math.abs(goal.getBoundingClientRect().top);
+-  const far = Math.abs(goal.getBoundingClientRect().top);
 -  until = far > left ? 0 : Math.max(until, now + 300);   // away from the goal goes only the visitor, by the scroll bar for example
 -  left = far;
++  if (!goal) return;
++  const far = Math.abs(goal.getBoundingClientRect().top - lands);
 +  // Later, or away from it, only the visitor moves the page, by the scroll bar for example.
 +  if (!glides() || far > left) goal = null;
 +  else [until, left, step] = [performance.now() + 300, far, frames];
@@ -606,7 +625,7 @@ index 54124c9..6f33c2f 100644
    for (const [who, address, reducedMotion, files, change] of [
      ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..7d9994b 100644
+index 6f4d63f..c384fe8 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
 @@ -48,6 +48,9 @@ const still = async page => {
@@ -649,7 +668,7 @@ index 6f4d63f..7d9994b 100644
  });
  
  // The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
-@@ -192,6 +200,83 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -192,6 +200,87 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
@@ -697,19 +716,23 @@ index 6f4d63f..7d9994b 100644
 +
 +// A very slow computer needs longer for one picture than the pause after which the page counts as landed. It took the middle of the
 +// glide for its end, and the bar, which was in sight just then, unpacked its pictures on the way.
-+test('a glide ends where the link leads, also on a very slow computer', async ({ page }) => {
++// On the way up it took the last step for somebody who moves away, and the page froze for up to a second right before the form.
++for (const [way, from, link, slow] of [['down, also on a very slow computer', '#top', '.launch a', 380], ['up', '#visit', '.lakes a[href="#pickup-request"]', 0]]) test(`a glide ends where the link leads, ${way}`, async ({ page }) => {
 +  test.slow();
 +  await page.goto('/');
-+  await page.evaluate(async () => {
++  await playSection(page, from, 0);
++  await noticed(page);
++  await page.evaluate(async slow => {
 +    const { calm, glidesTo } = await import('./voyage.js'), seen = [];
-+    const hold = () => { for (const end = performance.now() + 380; performance.now() < end;); requestAnimationFrame(hold); };
-+    hold();
-+    // Like the scenes on the way it waits for a calm moment, and is asked again and again whether it is in a hurry.
++    const hold = () => { for (const end = performance.now() + slow; performance.now() < end;); requestAnimationFrame(hold); };
++    if (slow) hold();
++    // Like the scenes on the way it waits for a calm moment, and is asked again and again whether it is in a hurry. And at every step.
++    const look = () => { seen.push([glidesTo(), Math.round(scrollY)]); return false; };
 +    window.early = new Promise(done => addEventListener('click', done, { once: true }))
-+      .then(() => calm(() => { seen.push([glidesTo(), Math.round(scrollY)]); return false; }))
-+      .then(() => seen.filter(([goal, at]) => !goal && at !== Math.round(scrollY)).map(([, at]) => at));
-+  });
-+  await page.getByRole('link', { name: 'Start a custom order' }).click();
++      .then(() => { addEventListener('scroll', look); return calm(look); })
++      .then(() => seen.filter(([goal, at]) => !goal && Math.abs(at - scrollY) > 2).map(([, at]) => at));
++  }, slow);
++  await page.locator(link).first().click();
 +  expect(await page.evaluate(() => window.early), 'counts as landed at').toEqual([]);
 +  await expect(page.locator('#pickup-request')).toBeInViewport();
 +});
@@ -733,7 +756,7 @@ index 6f4d63f..7d9994b 100644
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +386,7 @@ const limits = {
+@@ -301,7 +390,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
@@ -742,7 +765,7 @@ index 6f4d63f..7d9994b 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
-@@ -384,7 +469,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+@@ -384,7 +473,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
    for (const [index, share] of [.1, .9].entries()) {
      await playSection(page, '#shelves', share);
      await expect(picks.nth(index)).toBeVisible();
