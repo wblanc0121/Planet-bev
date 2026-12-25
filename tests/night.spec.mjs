@@ -1,6 +1,6 @@
 // The shop at the end of the page kept slow computers busy for as long as somebody looked at it. Once its lights are on,
 // next to nothing is left to draw.
-import { test, expect, jump } from './shop.mjs';
+import { test, expect, jump, playSection } from './shop.mjs';
 import { picture, difference } from './clock.mjs';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
@@ -67,3 +67,21 @@ for (const [width, height] of [[1280, 720], [820, 1180]]) {
     expect(await difference(page, await picture(page), dark), 'dark against lit').toBeGreaterThan(1.5);
   });
 }
+
+// The canvas still held the upright picture, and a cut-off piece of it lay across the sign until the wide one had arrived.
+test('a phone turned at the shop shows nothing of the upright picture any more', async ({ page }) => {
+  let arrive;
+  const late = new Promise(done => { arrive = done; });
+  await page.route('**/finale-wide.webp', async route => { await late; await route.continue(); });
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto('/');
+  const shop = page.locator('.arrival');
+  await playSection(page, '.arrival', 1);
+  await expect(shop).toHaveClass(/has-lights/, { timeout: 30_000 });
+  await page.setViewportSize({ width: 780, height: 390 });
+  await playSection(page, '.arrival', .4);
+  await page.waitForTimeout(1500);
+  await expect(shop, 'while the wide picture is on its way').not.toHaveClass(/has-lights/);
+  arrive();
+  await expect(shop, 'once it is there').toHaveClass(/has-lights/, { timeout: 30_000 });
+});

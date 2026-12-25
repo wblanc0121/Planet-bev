@@ -51,8 +51,8 @@ export function createLakes() {
 
   // The lakes are empty while the board slides in. Then the whiskey takes its time.
   function level() {
-    // Pictures that arrive late find the full still map on the screen. It must not run dry first.
-    if (!water && board.getBoundingClientRect().top < innerHeight) framed = -9999;
+    // Pictures that arrive late find the full still map on the screen. It must not run dry first. But its upper edge is only wood.
+    if (!water && board.getBoundingClientRect().top < innerHeight * .92) framed = -9999;
     return framed && clamp((performance.now() - framed) / 2500);
   }
 

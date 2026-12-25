@@ -271,7 +271,7 @@ export async function startLights(section, photo, calm, near) {
   function fit() {
     if (gl.isContextLost()) return;
     // Turned from upright to wide the page picks its other picture. Until that is here, the page shows it by itself.
-    if (!photo.complete || !photo.naturalWidth) { hide(); return; }
+    if (!photo.complete || !photo.naturalWidth) { drawn = ''; hide(); return; }
     if (drawn !== photo.currentSrc) {
       drawn = photo.currentSrc;
       dress(photo);

@@ -53,12 +53,21 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
 }
 function count() {
   frames++;
-  counting = waiting > 0;
+  counting = waiting > 0 || glides();
   if (counting) requestAnimationFrame(count);
 }
+function countOn() {
+  if (counting) return;
+  counting = true;
+  requestAnimationFrame(count);
+}
 const scenes = new Set();   // the scenes that are at work beside the one that prepares itself
-// Words and colors on their way from one planet or drink to the next, as CSS moves them.
-const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition);
+// Words and colors on their way from one planet or drink to the next, as CSS moves them. What nobody sees holds up nothing.
+const inSight = element => {
+  const { top, bottom } = element.getBoundingClientRect();
+  return bottom > 0 && top < innerHeight;
+};
+const changing = () => !!document.getAnimations?.().some(one => one instanceof CSSTransition && inSight(one.effect.target));
 export const addScene = scene => { scenes.add(scene); };
 
 // Each calm moment belongs to one step of one scene, with a frame in between.
@@ -67,38 +76,48 @@ export async function calm(hurry = () => false, still = 350) {
   const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
   const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || busy() || changing();
   waiting++;
-  if (!counting) {
-    counting = true;
-    requestAnimationFrame(count);
-  }
+  countOn();
   do await breath(); while (!hurry(busy()) && wait());
   waiting--;
   taken = frames;
 }
 
-// A link glides past other parts of the page on the way to its goal, until the visitor moves the page in another way.
-let goal = null, until = 0, left = Infinity;   // where to, how long at most, and how far it still is
+// A link glides past other parts of the page on the way to its goal. It has landed once nothing moves any more, for a while and for some
+// frames: a slow computer needs longer than that while for a single one, and more than a second to begin. It stays the goal until the
+// visitor moves on.
+let goal = null, until = 0, left = Infinity;   // where to, how long without a movement, and how far it still is
+let lands = 0, step = -3;                      // how far below the upper edge of the window it comes to rest, and the frame of its last step
+const glides = () => performance.now() < until || frames < step + 3;
 addEventListener('click', event => {
   const link = event.target.closest?.('a[href^="#"]');
-  if (link) [goal, until, left] = [document.getElementById(link.hash.slice(1)), performance.now() + 1000, Infinity];
+  if (!link) return;
+  goal = document.getElementById(link.hash.slice(1));
+  if (!goal) return;
+  [until, left, step] = [performance.now() + 3000, Infinity, frames];
+  lands = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + parseFloat(getComputedStyle(goal).scrollMarginTop);
+  countOn();
 }, { passive: true, capture: true });
 addEventListener('scroll', () => {
-  const now = performance.now();
-  if (now >= until || !goal) return;
-  const far = Math.abs(goal.getBoundingClientRect().top);
-  until = far > left ? 0 : Math.max(until, now + 300);   // away from the goal goes only the visitor, by the scroll bar for example
-  left = far;
+  if (!goal) return;
+  const far = Math.abs(goal.getBoundingClientRect().top - lands);
+  // Later, or away from it, only the visitor moves the page, by the scroll bar for example.
+  if (!glides() || far > left) goal = null;
+  // Where it is not there yet, it only stalls.
+  else [until, left, step] = [performance.now() + (far > 2 ? 1500 : 300), far, frames];
 }, { passive: true });
-for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
+for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, ({ type, target }) => {
+  if (type !== 'keydown' || !target.matches?.('input, textarea, select')) goal = null;   // whoever types stays there
+}, { passive: true, capture: true });
 
-export const glidesTo = () => performance.now() < until ? goal : null;
+export const glidesTo = () => glides() ? goal : null;
 
-// Whoever is about to see something cannot wait for a calm moment. During a glide that is what stands at its end or right below, not
-// what the page only passes on the way. And beside a scene at work it has to be well inside the window.
+// Whoever is about to see something cannot wait for a calm moment. For somebody who follows a link that is only what will be in sight at
+// its goal, not what the page passes on the way, and not what lies below: that has time until the visitor goes on.
+// And beside a scene at work it has to be well inside the window.
 export const urgent = element => atWork => {
-  const target = glidesTo(), ahead = target ? target.getBoundingClientRect().top : 0, inside = innerHeight / 4;
+  const ahead = glidesTo() ? goal.getBoundingClientRect().top - lands : 0, inside = innerHeight / 4;
   const { top, bottom } = element.getBoundingClientRect();
-  return top - ahead < innerHeight + (atWork ? -inside : 250) && bottom - ahead > (atWork || target ? inside : -250);
+  return top - ahead < innerHeight + (atWork ? -inside : goal ? -innerHeight * .08 : 250) && bottom - ahead > (atWork || goal ? inside : -250);
 };
 
 // WebKit, the engine of every iPhone browser, refuses a picture that it is decoding at that moment, also for the page

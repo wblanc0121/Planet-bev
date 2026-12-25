@@ -48,6 +48,9 @@ const still = async page => {
   const stills = await page.addStyleTag({
     content: '.hero-liquid { visibility: hidden } .hero-visual picture { visibility: visible !important }',
   });
+  // WebKit unpacks a picture only when it is shown, and until then the planet below shows through.
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('.hero-visual img')].map(image => image.decode())));
+  await noticed(page);
   const shot = await picture(page);
   await stills.evaluate(tag => tag.remove());
   return shot;
@@ -109,19 +112,24 @@ test('the planet keeps its place and size while its colours are stirred', async 
 });
 
 // A preparation holds up the page for a moment. In the middle of a change everybody would see it.
+// Unless they are out of sight: after a glide the pour waited until the headline of the opening, a page above, had faded in.
 test('no scene prepares itself while words are on their way', async ({ page }) => {
   await page.goto('/');
-  const waited = await page.evaluate(async () => {
+  const waited = (place, seconds) => page.evaluate(async ([place, seconds]) => {
     const { calm } = await import('./voyage.js');
     const word = document.body.appendChild(document.createElement('i'));
-    word.style.cssText = 'position: fixed; opacity: 0; transition: opacity 1.5s';
+    word.textContent = 'In orbit.';
+    word.style.cssText = `position: fixed; left: 0; ${place}; opacity: 0; transition: opacity ${seconds}s`;
     word.offsetWidth;   // the browser has to see it at 0 first
     word.style.opacity = 1;
     const from = performance.now();
     await calm(() => false, 0);
-    return performance.now() - from;
-  });
-  expect(waited).toBeGreaterThan(1400);
+    const time = performance.now() - from;
+    word.remove();
+    return time;
+  }, [place, seconds]);
+  expect(await waited('top: 40%', 1.5), 'in sight').toBeGreaterThan(1400);
+  expect(await waited('bottom: 101%', 9), 'above the window').toBeLessThan(7000);
 });
 
 // The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
@@ -190,6 +198,151 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page }) 
   await page.evaluate(() => { window.swiped = true; scrollTo({ top: 515, behavior: 'instant' }); });
   await page.waitForFunction(() => window.drawn, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
+});
+
+// Unpacking a picture for the graphics chip holds up the page. In a glide everybody sees that, and while somebody types the letters come
+// late. What the page passes, and what lies below the end of the glide, has time.
+test('nothing is unpacked out of sight while the page glides to the order form, nor while somebody types there', async ({ page }) => {
+  test.slow();   // two scenes get ready first
+  await page.goto('/');
+  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
+  await page.evaluate(() => {
+    window.unpacked = [];
+    for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      const { texImage2D } = prototype;
+      prototype.texImage2D = function (...all) {
+        if (all.at(-1) instanceof HTMLImageElement && this.canvas.id !== 'order-canvas') unpacked.push(all.at(-1).src.split('/').at(-1));
+        return texImage2D.apply(this, all);
+      };
+    }
+  });
+  const link = page.getByRole('link', { name: 'Start a custom order' }), goal = await link.getAttribute('href');
+  await link.click();
+  // It has landed once it stands still for five pictures at the goal.
+  const onTheWay = await page.evaluate(goal => new Promise(done => {
+    let still = 0, last = scrollY, found = [];
+    (function look() {
+      const there = Math.abs(document.querySelector(goal).getBoundingClientRect().top) < innerHeight / 3;
+      still = there && scrollY === last ? still + 1 : 0;
+      if (!still) found = [...unpacked];
+      last = scrollY;
+      if (still < 5) requestAnimationFrame(look); else done(found);
+    })();
+  }), goal);
+  expect(onTheWay, 'on the way').toEqual([]);
+  const whileTyping = await page.evaluate(() => new Promise(done => {
+    const field = document.querySelector('[data-order-form] [name=item]'), before = unpacked.length;
+    let letters = 0;
+    field.focus({ preventScroll: true });
+    (function type() {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      if (++letters < 40) setTimeout(type, 50); else done(unpacked.slice(before));
+    })();
+  }));
+  expect(whileTyping, 'while somebody types').toEqual([]);
+});
+
+// The map had waited for a calm moment, and then for its pictures. Whoever began to type in between got them in the middle of a word.
+test('a picture that is ready while somebody types waits until they pause', async ({ page }) => {
+  test.slow();
+  await page.addInitScript(() => {
+    const { decode } = HTMLImageElement.prototype, { texImage2D } = WebGL2RenderingContext.prototype;
+    window.unpacks = 0;
+    HTMLImageElement.prototype.decode = async function () {
+      const slow = /lakes-/.test(this.src);
+      if (slow) window.unpacks++;
+      await decode.call(this);
+      if (slow) await new Promise(done => setTimeout(done, 800));   // as on a slow phone
+    };
+    WebGL2RenderingContext.prototype.texImage2D = function (...all) {
+      if (window.typing && all.at(-1) instanceof HTMLImageElement) window.typing.push(all.at(-1).src.split('/').at(-1));
+      return texImage2D.apply(this, all);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
+  await page.getByRole('link', { name: 'Start a custom order' }).click();
+  // It went wrong while its two pictures were unpacked once more. Without that, after a look at the form.
+  await page.waitForFunction(() => window.unpacks > 2, null, { timeout: 4000 }).catch(() => {});
+  const disturbed = await page.evaluate(() => new Promise(done => {
+    const field = document.querySelector('[data-order-form] [name=item]');
+    let letters = 0;
+    window.typing = [];
+    field.focus({ preventScroll: true });
+    (function type() {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      if (++letters < 50) return setTimeout(type, 50);
+      done(window.typing);
+      window.typing = null;
+    })();
+  }));
+  expect(disturbed).toEqual([]);
+  await expect(page.locator('.lakes-board'), 'afterwards the map gets ready').toHaveClass(/is-live/, { timeout: 30_000 });
+});
+
+// A very slow computer needs longer for one picture than the pause after which the page counts as landed. It took the middle of the
+// glide for its end, and the bar, which was in sight just then, unpacked its pictures on the way.
+// On the way up it took the last step for somebody who moves away, and the page froze for up to a second right before the form.
+for (const [way, from, link, slow] of [['down, also on a very slow computer', '#top', '.launch a', 380], ['up', '#visit', '.lakes a[href="#pickup-request"]', 0]]) test(`a glide ends where the link leads, ${way}`, async ({ page }) => {
+  test.slow();
+  await page.goto('/');
+  await playSection(page, from, 0);
+  await noticed(page);
+  await page.evaluate(async slow => {
+    const { calm, glidesTo } = await import('./voyage.js'), seen = [];
+    const hold = () => { for (const end = performance.now() + slow; performance.now() < end;); requestAnimationFrame(hold); };
+    if (slow) hold();
+    // Like the scenes on the way it waits for a calm moment, and is asked again and again whether it is in a hurry. And at every step.
+    const look = () => { seen.push([glidesTo(), Math.round(scrollY)]); return false; };
+    window.early = new Promise(done => addEventListener('click', done, { once: true }))
+      .then(() => { addEventListener('scroll', look); return calm(look); })
+      .then(() => seen.filter(([goal, at]) => !goal && Math.abs(at - scrollY) > 2).map(([, at]) => at));
+  }, slow);
+  await page.locator(link).first().click();
+  expect(await page.evaluate(() => window.early), 'counts as landed at').toEqual([]);
+  await expect(page.locator('#pickup-request')).toBeInViewport();
+});
+
+// The map lies just below the order form. On these windows its wooden edge is already in sight there. It gets ready after the glide, and
+// has to begin with empty lakes, or nobody would see the whiskey run into them.
+for (const [width, height] of [[1440, 900], [412, 839]]) test(`the lakes still fill for whoever comes by Start a custom order, ${width} pixels wide`, async ({ page }) => {
+  test.slow();   // three scenes get ready one after the other
+  await page.setViewportSize({ width, height });
+  await page.goto('/');
+  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
+  await page.getByRole('link', { name: 'Start a custom order' }).click();
+  const board = page.locator('.lakes-board');
+  await expect(board).toHaveClass(/is-live/, { timeout: 30_000 });
+  expect(await board.evaluate(map => innerHeight - map.getBoundingClientRect().top), 'its edge is in sight').toBeGreaterThan(0);
+  await expect(board).toHaveClass(/is-dry/);
+  await playSection(page, '#visit', 0);
+  await expect(board, 'full after a while').not.toHaveClass(/is-dry/, { timeout: 20_000 });
+});
+
+test('a glide that stalls half-way has not landed', async ({ page }) => {
+  await page.goto('/');
+  const told = await page.evaluate(async () => {
+    const { calm, glidesTo } = await import('./voyage.js'), link = document.querySelector('.launch a'), goal = document.querySelector(link.hash);
+    const pause = time => new Promise(done => setTimeout(done, time)), go = share => scrollBy({ top: (goal.getBoundingClientRect().top - lands) * share, behavior: 'instant' });
+    const lands = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + parseFloat(getComputedStyle(goal).scrollMarginTop);
+    // The test glides itself: half of the way, a stall, and the rest.
+    link.addEventListener('click', event => event.preventDefault(), { once: true });
+    link.click();
+    calm();
+    const from = performance.now();
+    let lost = 0;
+    go(.5);
+    // By the time that has really passed, because every pause can take longer.
+    for (let time = 0; time < 1300; time = performance.now() - from) {
+      if (glidesTo() !== goal) lost++;
+      await pause(20);
+    }
+    go(1);
+    // A busy machine needs seconds for the few frames in which nothing moves any more.
+    for (const end = performance.now() + 20_000; performance.now() < end && glidesTo() === goal;) await pause(50);
+    return { lost, end: glidesTo() === goal };
+  });
+  expect(told).toEqual({ lost: 0, end: false });
 });
 
 test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
@@ -301,7 +454,7 @@ const limits = {
 for (const [version, address, pour] of [
   ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
 ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
-  test.slow();   // it visits every part of the page and lets it come to rest
+  test.setTimeout(480_000);   // it visits every part of the page and lets it come to rest: more than three minutes on GitHub's slower machines
   await page.addInitScript(() => {
     window.drawings = new Map();
     for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
@@ -384,7 +537,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
   for (const [index, share] of [.1, .9].entries()) {
     await playSection(page, '#shelves', share);
     await expect(picks.nth(index)).toBeVisible();
-    await expect(picks.nth(1 - index)).toBeHidden();
+    await expect(picks.nth(1 - index)).toBeHidden({ timeout: 30_000 });   // it slides out first, slowly on a busy machine
     await picks.nth(index).click();
     await expect(form(page)).toBeInViewport();
   }

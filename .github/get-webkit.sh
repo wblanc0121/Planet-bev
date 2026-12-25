@@ -26,3 +26,16 @@ for part in install-deps install; do   # its system packages, then the engine it
   done
   if (( SECONDS > ${SLOW:-60} )); then echo "::notice::playwright $part webkit took $SECONDS seconds."; fi
 done
+
+# Until the site's own letters arrive, Arial Bold and Times New Roman Italic stand in for them. Every iPhone has both. On Linux this
+# engine looks for the names of whole families only and finds neither, so the page grew by 59 pixels when the letters came.
+mkdir -p ~/.config/fontconfig/conf.d
+cat > ~/.config/fontconfig/conf.d/60-iphone-letters.conf << 'END'
+<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <match target="pattern"><test name="family"><string>Arial Bold</string></test>
+    <edit name="family" mode="assign" binding="same"><string>Liberation Sans</string></edit><edit name="weight" mode="assign"><const>bold</const></edit></match>
+  <match target="pattern"><test name="family"><string>Times New Roman Italic</string></test>
+    <edit name="family" mode="assign" binding="same"><string>Liberation Serif</string></edit><edit name="slant" mode="assign"><const>italic</const></edit></match>
+</fontconfig>
+END

@@ -173,6 +173,7 @@ test('the button in the opening leads into the flight', async ({ page }) => {
 });
 
 test('the close-up is only for those who can use it', async ({ page, browser, baseURL }) => {
+  test.setTimeout(300_000);   // four visits, and on a slow machine the pour takes its time in each
   // The files of the flight that a page asks for until the pour moves.
   const loads = async (page, address, change) => {
     const names = [];
@@ -180,10 +181,11 @@ test('the close-up is only for those who can use it', async ({ page, browser, ba
     await change?.(page);
     await page.goto(address);
     await playSection(page, '#shelves', .9);
-    await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 30_000 });
+    await expect(page.locator('[data-stage]')).toHaveClass(/has-scene/, { timeout: 90_000 });
     return () => names.filter(name => /flight|order-pour-/.test(name)).sort();
   };
   await expect.poll(await loads(page, '/?drone')).toEqual(['flight.js', 'order-pour-behind.webp', 'order-pour-close.webp', 'order-pour-maps.webp']);
+  await page.goto('about:blank');   // while this page went on drawing, a slow machine never got to the next one
   // Where the whiskey ripples belongs to the pour itself, not to the flight.
   for (const [who, address, reducedMotion, files, change] of [
     ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],

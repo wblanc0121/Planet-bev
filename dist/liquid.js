@@ -341,7 +341,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
         gl.deleteTexture(texture);
         return both;
       };
-      const made = { parts, planet: images.map(() => ({})), things: [], lonelyBeer, untried: 6, since: Infinity };
+      const made = { parts, planet: images.map(() => ({})), things: [], tall: 0, lonelyBeer, untried: 6, since: Infinity };
       for (const step of [
         () => { made.flow = drawInto(once[0], 1280, 1280, {}, fine ? [fine.HALF_FLOAT_OES, gl.UNSIGNED_BYTE] : [gl.UNSIGNED_BYTE]); },
         () => { made.dye = alsoSmall(drawInto(once[1], 1024, 512)); },
@@ -350,7 +350,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
           if (i === 1) one.bare = withBubbles(one.bare);
           one.ring = cut(once[3], 1024, 256, i);
         }),
-        () => { made.things = floating.map(({ planet, box, shape }) => cut(once[4], Math.round(box[2] * 420), Math.round(box[3] * 420), planet, { uBox: box, uShape: shape })); },
+        () => { made.things = floating.map(({ planet, box, shape }) => cut(once[4], Math.round(box[2] * 420), Math.round(box[3] * 420), planet, { uBox: box, uShape: shape })); made.tall = view.uMobile; },
         () => {
           gl.deleteTexture(planets[3].texture);
           planets[3].texture = null;
@@ -438,8 +438,8 @@ export function startPlanets({ visual, canvas, images, moving }) {
   function whereThings(time) {
     const seen = [];
     floating.forEach(({ planet, box, path, when, front, rides, behind }, i) => {
-      // The phone's picture ends before the two at the left.
-      if (planet !== from && planet !== from + 1 || rides && !from || view.uMobile && box[0] < -1.2) return;
+      // The phone's picture ends before the two at the left. What was cut out of it lacks them, too, after the phone was turned.
+      if (planet !== from && planet !== from + 1 || rides && !from || (view.uMobile || stir.tall) && box[0] < -1.2) return;
       let at, end, size, turn, hidden;
       if (path) {
         const [a, b, c, d] = when, there = from ? 1 - between(fade, c, d) : between(fade, a, b);

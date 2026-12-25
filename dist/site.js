@@ -20,6 +20,7 @@ const orderEmail = orderForm.querySelector('[data-order-email]');
 const emailAddress = orderEmail.href.slice('mailto:'.length);
 const pickup = orderForm.elements.pickup;
 let orderRevision = 0;
+let handedOver = false;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const mobileMenu = matchMedia('(max-width: 650px)');
@@ -134,8 +135,17 @@ function validateItem(event) {
   input.setCustomValidity(input.value && !input.value.trim() ? 'Enter the name of an item.' : '');
 }
 
+// The complete request has left this page, in a link to the mail app or copied. Then the browser need not remember it for this page
+// either: after Back, or when the phone has dropped the page, it would fill it in again as if nobody had sent it.
+function handOver(done) {
+  handedOver = done;
+  orderForm.autocomplete = done ? 'off' : 'on';
+  if (done) keepRequest();
+}
+
 function invalidateOrder() {
   orderRevision++;
+  handOver(false);
   orderSummary.hidden = true;
 }
 
@@ -195,6 +205,7 @@ async function handoffOrder(event) {
   orderEmail.hidden = !email;
   orderChat.hidden = email;
   orderSummary.hidden = false;
+  handOver(false);
   if (email) {
     const subject = encodeURIComponent('Custom pickup request | Planet Beverage');
     const body = encodeURIComponent(message.replaceAll('\n', '\r\n'));
@@ -203,6 +214,7 @@ async function handoffOrder(event) {
     // Long mailto URLs get truncated by some mail apps. Keep the complete request available to copy.
     const longOrder = fullLink.length > 1950;
     orderEmail.href = longOrder ? subjectLink : fullLink;
+    handOver(!longOrder);
     orderStatus.textContent = longOrder
       ? `Copy your complete list below and paste it into an email to ${emailAddress}.`
       : `Send the draft from your mail app. You can also copy this request and email it to ${emailAddress}.`;
@@ -212,6 +224,7 @@ async function handoffOrder(event) {
   }
   const copied = await copyRequest();
   if (revision !== orderRevision) return;
+  handOver(copied);
   orderStatus.textContent = copied
     ? 'Request copied. Paste it into Messenger and send it to the shop.'
     : 'Copy the request below, then paste it into Messenger and send it to the shop.';
@@ -266,39 +279,87 @@ orderForm.querySelector('[data-copy-request]').addEventListener('click', async (
   const revision = orderRevision;
   const copied = await copyRequest();
   if (revision !== orderRevision) return;
+  if (copied) handOver(true);
   orderStatus.textContent = copied ? 'Request copied.' : 'Select and copy your request below.';
   if (!copied) selectRequestText();
 });
+// Or by hand, all of it.
+orderPreview.addEventListener('copy', () => {
+  if (orderPreview.selectionEnd - orderPreview.selectionStart === orderPreview.value.length) handOver(true);
+});
 // The store pages lead away from here and back, and a phone may drop the page while somebody looks something up. A request
 // that is written but not handed over yet waits in this tab and nowhere else, as the privacy page says.
+let kept = null;   // what this page has left there or found there
 function keepRequest() {
   try {
     const fields = [...new FormData(orderForm)];
     const written = fields.some(([name, value]) => (name === 'item' || name === 'notes') && value.trim());
-    if (written && orderSummary.hidden) sessionStorage.setItem('planet-order', JSON.stringify(fields));
+    if (written && !handedOver) sessionStorage.setItem('planet-order', JSON.stringify(fields));
     else sessionStorage.removeItem('planet-order');
+    kept = sessionStorage.getItem('planet-order');
   } catch {}
 }
-addEventListener('pagehide', keepRequest);
-document.addEventListener('visibilitychange', keepRequest);   // the last thing a phone tells a page that it drops
+addEventListener('pagehide', event => {
+  keepRequest();
+  // Safari would show the page again with an empty form. Chrome does not, and has to go on leaving the form out.
+  if (event.persisted && !navigator.userAgentData) orderForm.autocomplete = 'on';
+});
+// The last thing a phone tells a page that it drops. In sight again, the page may be older than what waits.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepRequest(); });
+// Puts into the form what waits there, and nothing else. What is right already stays as it is, with the keyboard in it.
+function bringRequest() {
+  try {
+    const answers = {};
+    for (const [name, value] of JSON.parse(kept) || []) (answers[name] ||= []).push(value);
+    const rows = answers.item?.length || 1;
+    while (orderItems.children.length > rows) orderItems.lastElementChild.remove();
+    while (orderItems.children.length < rows) addItem(false);
+    invalidateOrder();
+    for (const field of orderForm.querySelectorAll('[name]:not(button)')) {
+      const value = answers[field.name]?.shift() ?? field.defaultValue ?? field.value;   // a list without an answer keeps its choice
+      if (field.value !== value) field.value = value;
+      if (field.name === 'item') validateItem({ target: field });
+      if (field.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
+    }
+    selectCategory(orderCategory.value);
+  } catch {}
+}
 const untouched = !pickup.selectedIndex;
-try {
-  const count = {};
-  for (const [name, value] of JSON.parse(sessionStorage.getItem('planet-order')) || []) {
-    count[name] = (count[name] || 0) + 1;
-    if (name === 'item' && count.item > 1) addItem(false);
-    const field = orderForm.querySelectorAll(`[name="${name}"]`)[count[name] - 1];
-    if (field) field.value = value;
-    if (field?.selectedIndex < 0) field.selectedIndex = 0;   // the page has changed since, and no longer has this answer
-  }
-  selectCategory(orderCategory.value);
-} catch {}
+// If nothing waits, the form stays as it is. A phone that closes the whole browser in the background forgets what waits in its tabs, and
+// what the browser fills in by itself is then all that is left. Only if Chrome says why it did not keep this page, it was open all the
+// time. Then the request was handed over or given up, and what it fills in is old.
+try { kept = sessionStorage.getItem('planet-order'); } catch {}
+if (kept) bringRequest();
 // A store page sends its customers here with their store chosen: /?pickup=walton-4289#pickup-request
 // That is only a start. After Back, the customer's own choice counts. Safari has put it in the form by now, Chrome does it later.
 const wanted = new URLSearchParams(location.search).get('pickup');
-const arrival = performance.getEntriesByType?.('navigation')[0]?.type;
-const cameBack = arrival === 'back_forward' || arrival === 'reload' && pickup.selectedIndex;
+const { type: arrival, notRestoredReasons: stayedOpen } = performance.getEntriesByType?.('navigation')[0] || {};
+const cameBack = arrival === 'back_forward' || arrival === 'reload' && (kept || pickup.selectedIndex);
 if (untouched && !cameBack && [...pickup.options].some(option => option.value === wanted)) pickup.value = wanted;
+// After Back a browser may show the page just as it was left. The request has gone on without it since then: it is newer by now, or it was
+// sent, and nothing waits any more. Chrome can get to know that a moment later than the page is in sight.
+function renewRequest() {
+  let waits;
+  try { waits = sessionStorage.getItem('planet-order'); } catch { return; }
+  if (waits === kept) return;
+  kept = waits;
+  bringRequest();
+}
+addEventListener('storage', renewRequest);
+// Or it loads the page anew, and Chrome fills in its own older answers: soon after this script, or at the latest when all pictures are
+// here. What somebody has typed in the meantime stays.
+let filled = orderRevision;
+function correctRequest() {
+  if (!kept && !stayedOpen || arrival !== 'back_forward' || orderRevision !== filled || JSON.stringify([...new FormData(orderForm)]) === kept) return;
+  bringRequest();
+  filled = orderRevision;
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => setTimeout(correctRequest)));
+addEventListener('pageshow', event => {
+  if (!event.persisted) return correctRequest();
+  handOver(handedOver);
+  renewRequest();
+});
 // Only now: shown before it can send, a script that stops half-way would leave a form that loses the customer's words.
 orderForm.hidden = false;
 for (const link of document.querySelectorAll('a[data-category], a[data-pickup]')) {

@@ -86,3 +86,9 @@ main ~ .site-footer .text-link::after { bottom: .75rem; }
 @media (min-width: 721px) and (max-width: 1240px), (min-width: 721px) and (max-aspect-ratio: 7/5), (max-width: 720px) and (orientation: landscape) {
   .arrival { --low: 4.6rem; }
 }
+/* A page made three or four times as large: the two texts would stand on each other. */
+@media (max-width: 479px) and (orientation: landscape) {
+  .arrival-shop figcaption { display: none; }
+  .arrival-note { left: var(--gutter); }
+  .arrival-note p { max-width: none; }
+}

@@ -225,6 +225,7 @@ export async function createWater(board, level, calm, near) {
   async function fill() {
     const name = layout();
     const images = await Promise.all(files(name).map(picture));
+    await calm();   // only now: while they were unpacked, somebody may have begun to type
     if (gl.isContextLost() || name !== layout()) return false;
     for (const [unit, image] of images.entries()) {
       for (let tries = 0; !upload(image, unit); tries++) {
@@ -359,8 +360,6 @@ export async function createWater(board, level, calm, near) {
   await calm();
   if (!await setup()) return null;
   await near;
-  await Promise.all(files().map(picture));   // once they have arrived, only the graphics chip has work to do
-  await calm();
   if (!await fill()) return null;
   canvas.setAttribute('aria-hidden', 'true');
   dry.after(canvas);
