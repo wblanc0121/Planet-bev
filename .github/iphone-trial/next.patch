@@ -505,7 +505,7 @@ index 2baa850..18ce29a 100644
  }
  
 diff --git a/dist/voyage.js b/dist/voyage.js
-index ba03df9..83aa9c8 100644
+index ba03df9..16eca65 100644
 --- a/dist/voyage.js
 +++ b/dist/voyage.js
 @@ -53,12 +53,21 @@ for (const sign of ['load', 'scroll', 'wheel', 'touchmove', 'pointerdown', 'keyd
@@ -533,7 +533,7 @@ index ba03df9..83aa9c8 100644
  export const addScene = scene => { scenes.add(scene); };
  
  // Each calm moment belongs to one step of one scene, with a frame in between.
-@@ -67,38 +76,47 @@ export async function calm(hurry = () => false, still = 350) {
+@@ -67,38 +76,48 @@ export async function calm(hurry = () => false, still = 350) {
    const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
    const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || busy() || changing();
    waiting++;
@@ -575,7 +575,8 @@ index ba03df9..83aa9c8 100644
 +  const far = Math.abs(goal.getBoundingClientRect().top - lands);
 +  // Later, or away from it, only the visitor moves the page, by the scroll bar for example.
 +  if (!glides() || far > left) goal = null;
-+  else [until, left, step] = [performance.now() + 300, far, frames];
++  // Where it is not there yet, it only stalls.
++  else [until, left, step] = [performance.now() + (far > 2 ? 1500 : 300), far, frames];
  }, { passive: true });
 -for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, () => { until = 0; }, { passive: true, capture: true });
 +for (const sign of ['wheel', 'touchmove', 'keydown']) addEventListener(sign, ({ type, target }) => {
@@ -625,7 +626,7 @@ index 54124c9..6f33c2f 100644
    for (const [who, address, reducedMotion, files, change] of [
      ['less motion', '/?drone', 'reduce', []], ['not approved yet', '/', 'no-preference', ['order-pour-maps.webp']],
 diff --git a/tests/motion.spec.mjs b/tests/motion.spec.mjs
-index 6f4d63f..c384fe8 100644
+index 6f4d63f..3c97be9 100644
 --- a/tests/motion.spec.mjs
 +++ b/tests/motion.spec.mjs
 @@ -48,6 +48,9 @@ const still = async page => {
@@ -668,7 +669,7 @@ index 6f4d63f..c384fe8 100644
  });
  
  // The first swipe already comes close to the bar. Words and planet stood still for a second and more while it prepared itself.
-@@ -192,6 +200,87 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
+@@ -192,6 +200,112 @@ test('a swipe does not wait for the first drawing of the bar', async ({ page })
    expect(await page.evaluate(() => window.drawn), 'the opening when the bar draws for the first time').toEqual({ world: 'beer', ways: 0 });
  });
  
@@ -753,10 +754,35 @@ index 6f4d63f..c384fe8 100644
 +  await expect(board, 'full after a while').not.toHaveClass(/is-dry/, { timeout: 20_000 });
 +});
 +
++test('a glide that stalls half-way has not landed', async ({ page }) => {
++  await page.goto('/');
++  const told = await page.evaluate(async () => {
++    const { calm, glidesTo } = await import('./voyage.js'), link = document.querySelector('.launch a'), goal = document.querySelector(link.hash);
++    const pause = time => new Promise(done => setTimeout(done, time)), go = share => scrollBy({ top: (goal.getBoundingClientRect().top - lands) * share, behavior: 'instant' });
++    const lands = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + parseFloat(getComputedStyle(goal).scrollMarginTop);
++    // The test glides itself: half of the way, a stall, and the rest.
++    link.addEventListener('click', event => event.preventDefault(), { once: true });
++    link.click();
++    calm();
++    const from = performance.now();
++    let lost = 0;
++    go(.5);
++    // By the time that has really passed, because every pause can take longer.
++    for (let time = 0; time < 1300; time = performance.now() - from) {
++      if (glidesTo() !== goal) lost++;
++      await pause(20);
++    }
++    go(1);
++    await pause(2500);
++    return { lost, end: glidesTo() === goal };
++  });
++  expect(told).toEqual({ lost: 0, end: false });
++});
++
  test('the words follow the planets in both directions, after a jump and when paused', async ({ page }) => {
    // The narrowest phones break the lines differently, and the buttons below must still not move.
    await page.setViewportSize({ width: 320, height: 640 });
-@@ -301,7 +390,7 @@ const limits = {
+@@ -301,7 +415,7 @@ const limits = {
  for (const [version, address, pour] of [
    ['', '/', 'has-scene'], [', also with the camera flight', '/?drone', 'has-flight'],
  ]) test(`at rest every scene draws little, and not where nobody sees it${version}`, async ({ page }) => {
@@ -765,7 +791,7 @@ index 6f4d63f..c384fe8 100644
    await page.addInitScript(() => {
      window.drawings = new Map();
      for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ['drawArrays', 'drawElements']) {
-@@ -384,7 +473,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
+@@ -384,7 +498,7 @@ test('scrolling moves from the first cooler pick to the second', async ({ page }
    for (const [index, share] of [.1, .9].entries()) {
      await playSection(page, '#shelves', share);
      await expect(picks.nth(index)).toBeVisible();
