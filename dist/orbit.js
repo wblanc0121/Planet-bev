@@ -1,6 +1,6 @@
 // The pour behind the order form. The photograph lies on a net that comes forward where the glass, the bottle and the counter
 // stand, so they shift a little against the shelves as the pointer and the page move. The stream and the drink ripple.
-import { addScene, between, calm, clamp, createLoop, glidesTo, refused } from './voyage.js';
+import { addScene, between, calm, clamp, createLoop, glidesTo, machine, refused, unpack } from './voyage.js';
 
 const lighting = {
   beer: [1.06, 1.12, .89],
@@ -183,11 +183,13 @@ function readShade(element) {
   return shade;
 }
 
-export async function picture(name) {
-  const image = new Image();
-  image.src = new URL(`./assets/${name}.webp`, import.meta.url);
-  await image.decode();
-  return image;
+export const picture = name => unpack(new URL(`./assets/${name}.webp`, import.meta.url).href);
+// Browsers that can, translate programs beside the page. Asking for the result too early would hold it up.
+export async function translated(gl, programs) {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  while (parallel && !gl.isContextLost() && programs.some(one => !gl.getProgramParameter(one, parallel.COMPLETION_STATUS_KHR))) {
+    await new Promise(done => setTimeout(done, 30));
+  }
 }
 
 // Without WebGL 2 there is no scene, and the still picture stays.
@@ -212,6 +214,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
   let before = scrollY, now = before;        // where the page stood one step ago, and where it stands
   let spot = [.5, .5], words = [0, false];   // where the flight begins in the picture, and how far the words reach over it
   let pace = 0, dense = true, fine = 1;      // seconds between two drawings of the flight, whether every frame gets one, how fine they are
+  let every = false, whole = false;          // the last drawing was one of a row without a gap, and no pause came after it
+  let still = 0;                             // seconds since something moved here
 
   function translate(source) {
     const program = gl.createProgram();
@@ -297,21 +301,29 @@ export function startOrbit({ stage, canvas, category, moving }) {
     const width = stage.clientWidth, height = stage.clientHeight;
     if (!ready || !width || !height || gl.isContextLost()) return;
     aspect = width / height;
-    const ratio = Math.min(devicePixelRatio || 1, width > 720 ? 1.4 : 2, Math.sqrt(PIXELS / (width * height))) * fine;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    measure();
     weave();
     gl.activeTexture(gl.TEXTURE1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, STEPS, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, readShade(stage));
     words = spell();
-    // The canvas is empty now, so all of it is filled at once.
-    stale = true;
-    render([0, 0, canvas.width, canvas.height]);
+    fill();
     stage.classList.add('has-scene');
     // Another window shows another part of the picture, also while nobody scrolls.
     fresh = true;
     loop.queue();
+  }
+
+  function measure() {
+    const width = stage.clientWidth, height = stage.clientHeight;
+    const ratio = Math.min(devicePixelRatio || 1, width > 720 ? 1.4 : 2, Math.sqrt(PIXELS / (width * height))) * fine;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  // A canvas with a new size is empty, so all of it is drawn at once.
+  function fill() {
+    stale = true;
+    return render([0, 0, canvas.width, canvas.height]);
   }
 
   // How far the words of this part of the page reach over the picture: from the left, or from above on phones.
@@ -422,11 +434,19 @@ export function startOrbit({ stage, canvas, category, moving }) {
     if (top < 0 && free < innerHeight * .2) flight.jump(1);
     else flight.move(clamp(Math.max((.88 - middle) / .22, (.26 - start / innerHeight) / .15)), time);
     if (flight.at < 1) aim = [0, 0];
-    // A computer that cannot keep up draws fewer pictures, and then a coarser flight, not a jerky one. Once the camera stands still,
-    // all is as fine as ever.
+    // A computer that cannot keep up draws fewer pictures, and then a coarser flight, not a jerky one.
     pace = flight.at < 1 && flight.moves ? pace + (time - pace) * .2 : 0;
     if (pace > .024) dense = false;
-    refine(pace > .05 ? .6 : flight.at < 1 ? fine : 1);
+  }
+  // How fine a drawing has to be. A slow computer gets fewer dots while something moves, from the first step on, and all of them
+  // again once it stands still, also where the camera waits half-way because nobody scrolls on.
+  function enough() {
+    if (flight?.at < 1 && flight.moves) {
+      still = 0;
+      return pace > .05 || machine.slow ? .6 : fine;
+    }
+    // What was coarser stays so until then, so that the picture changes only once.
+    return still > .2 ? 1 : machine.slow ? Math.min(fine, .7) : fine;
   }
   // Close up, the whiskey stands where the words and the ticket leave room, in the middle of what the window shows of the picture.
   // Says how high that is.
@@ -436,10 +456,13 @@ export function startOrbit({ stage, canvas, category, moving }) {
     spot = [(innerWidth * across - left) / width, clamp(((upper + lower) / 2 - top) / height, .1, .9)];
     return lower - upper;
   }
-  function refine(enough) {
-    if (enough === fine) return;
-    fine = enough;
-    resize();
+  // Says whether everything had to be drawn for that. The net stays as it is.
+  function refine(share) {
+    if (share === fine || !ready || gl.isContextLost()) return false;
+    fine = share;
+    measure();
+    fill();
+    return true;
   }
 
   const loop = createLoop(stage, step => {
@@ -455,16 +478,26 @@ export function startOrbit({ stage, canvas, category, moving }) {
     // While less than a tenth of the window shows the pour, the last drawing stays, as long as it was made for about this place.
     if (seen <= 0 || seen < innerHeight / 10 && way < .05 && !fresh) return false;
     waited += step;
+    still += step;
+    whole &&= step > 0;
     const goal = [...aim, scroll, ...light];
     const arrived = () => goal.every((value, i) => value === shown[i]);
-    stale ||= !arrived();
+    if (!arrived()) {
+      stale = true;
+      still = 0;
+    }
     // 30 drawings a second are plenty for the whiskey, also while the camera waits on its way for the next step of the page.
     // While one scrolls, all of the page has to be drawn anew, so the pour takes part in every second frame at most, also where
     // frames come slowly. The pointer moves nothing but this picture, so it gets every frame of an ordinary screen.
     passed++;
     // The camera in flight gets every frame, too, as long as the computer keeps up. A screen may have only 30 frames a second.
-    const flying = flight?.at < 1, quick = flying ? flight.moves && dense : stale && !way;
-    if (moving && step && (waited < (quick ? .012 : .031) || way && !quick && passed < 2 && !(flying && pace < .04))) return true;
+    // On a computer that has proven itself the whiskey and the scroll get every frame as well, up to about 100 a second. Faster screens
+    // get every second one.
+    const flying = flight?.at < 1, quick = machine.quick || (flying ? flight.moves && dense : stale && !way);
+    if (moving && step && (waited < (machine.quick ? .0095 : quick ? .012 : .031) || way && !quick && passed < 2 && !(flying && pace < .04))) return true;
+    // A drawing that was held back says nothing about the computer.
+    if (every && quick && whole) machine.tell(waited * 1000);
+    [every, whole] = [quick, true];
     const share = moving ? 1 - Math.exp(-waited * 7) : 1;
     shown = shown.map((value, i) => i === 2 || Math.abs(goal[i] - value) < .002 ? goal[i] : value + (goal[i] - value) * share);
     if (moving) {
@@ -473,6 +506,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
     }
     waited = passed = 0;
     fresh = false;
+    if (moving && refine(enough())) return true;
     // Only what is in the window, and a little more: the browser scrolls ahead of the script, and the stage moves in its section.
     const wide = canvas.width / box.width, high = canvas.height / box.height;
     return render(moving ? [
@@ -480,7 +514,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
       Math.floor(Math.max(0, box.bottom - Math.min(bottom + 15, innerHeight + 120)) * high),
       flying ? canvas.width : Math.ceil((Math.min(box.right, innerWidth) - box.left) * wide),
       Math.ceil((box.bottom - Math.max(box.top, top - 15, -120)) * high),
-    ] : [0, 0, canvas.width, canvas.height]) || !arrived();
+    ] : [0, 0, canvas.width, canvas.height]) || !arrived() || fine < 1;
   });
   const above = () => stage.getBoundingClientRect().top > 0;
   new IntersectionObserver(entries => {
@@ -533,13 +567,15 @@ export function startOrbit({ stage, canvas, category, moving }) {
     try {
       const mine = programs = [plain, liquid, pack].map(translate);
       const isGone = async () => { await calm(); return mine !== programs || gl.isContextLost(); };
+      await translated(gl, mine.map(one => one.program));
       if (await isGone()) return;
       setup();
       photo.loading = 'eager';
       if (!photo.complete || !photo.naturalWidth) await new Promise(done => photo.addEventListener('load', done, { once: true }));
+      const seen = await unpack(photo.currentSrc, photo);
       for (let tries = 0; ; tries++) {
         if (await isGone() || tries > 50) return;
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seen);
         if (!refused(gl)) break;
         await new Promise(done => setTimeout(done, 60));
       }
@@ -573,7 +609,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   }
   async function mark(isGone) {
     maps ||= picture('order-pour-maps');
-    const image = await maps, { naturalWidth: wide, naturalHeight: high } = image, target = gl.createFramebuffer(), raw = gl.createTexture();
+    const image = await maps, { width: wide, height: high } = image, target = gl.createFramebuffer(), raw = gl.createTexture();
     for (let tries = 0; ; tries++) {
       if (await isGone() || tries > 50) return false;
       gl.activeTexture(gl.TEXTURE4);

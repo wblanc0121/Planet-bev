@@ -43,6 +43,46 @@ export function createLoop(target, draw) {
   };
 }
 
+// How fast this computer draws, learned by all scenes together, so that the second one need not find out anew. A scene tells the
+// milliseconds between two pictures while it draws every one of them, never across a pause or a rest.
+// quick: proven by a second without delay, so whatever moves may have every picture. slow: fewer dots while something moves.
+// Neither holds until it is shown, and both can change.
+const gaps = [];
+let calmFrom = Infinity;
+const loaded = () => { calmFrom = performance.now() + 1500; };
+if (document.readyState === 'complete') loaded(); else addEventListener('load', loaded, { once: true });
+export const machine = {
+  quick: false,
+  slow: false,
+  tell(gap) {
+    // While the page is still loading, every computer is late.
+    if (!(gap > 0 && gap < 400) || performance.now() < calmFrom) return;
+    gaps.push(gap);
+    if (gaps.length > 60) gaps.shift();
+    const lately = gaps.slice(-12), late = lately.filter(one => one > 24).length;
+    if (late > 4) this.quick = false;
+    if (lately.length === 12 && late > 8) this.slow = true;
+    if (gaps.length === 60 && gaps.filter(one => one > 19).length < 4) [this.quick, this.slow] = [true, false];
+  },
+};
+
+// A picture for the graphics chip, unpacked beside the page. An image element is unpacked once more, on the page's own time, when it
+// is handed over, also after decode(). For a large picture that takes longer than a frame. A bitmap only has to be copied. The dots are
+// the same. WebKit keeps the way that was tried on real phones. shown: the element that shows it already, if there is one.
+// alpha: 'premultiply' for a picture whose clear places the drawing program expects to be dark.
+const beside = globalThis.createImageBitmap && !(/AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)/.test(navigator.userAgent));
+export async function unpack(address, shown, alpha = 'none') {
+  if (beside) try {
+    const answer = await fetch(address, { cache: 'force-cache' });
+    if (answer.ok) return await createImageBitmap(await answer.blob(), { premultiplyAlpha: alpha, colorSpaceConversion: 'none' });
+  } catch {}
+  if (shown) return shown;
+  const image = new Image();
+  image.src = address;
+  await image.decode();
+  return image;
+}
+
 // The first use of a scene holds up the page: its program, its pictures, its first frame. So these preparations wait for
 // a calm moment, in which nobody scrolls, taps or types and nothing on the screen is on its way.
 // A slow computer reports a movement late, together with its next frame, so some frames have to pass in quiet as well.

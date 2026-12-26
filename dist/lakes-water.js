@@ -1,4 +1,5 @@
-import { clamp, createLoop, refused } from './voyage.js';
+import { clamp, createLoop, machine, refused, unpack } from './voyage.js';
+import { translated } from './orbit.js';
 
 // Living whiskey on the still picture of the store map. The empty lakes are a picture of carved oak, and a second one holds
 // how deep the whiskey is. Whiskey is clear: the wood below shows through, golden at the shore and red-brown where it is deep,
@@ -167,9 +168,9 @@ function pool([x, y, wide, high]) {
 }
 // Low strips over the lakes, found in the picture itself. They reach a little over the shore, where the picture blends.
 function strips(image) {
-  const width = image.naturalWidth >> 1, height = Math.round(image.naturalHeight / 6), found = [];
+  const width = image.width >> 1, height = Math.round(image.height / 6), found = [];
   const pen = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d', { willReadFrequently: true });
-  pen.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight / 3, 0, 0, width, height);
+  pen.drawImage(image, 0, 0, image.width, image.height / 3, 0, 0, width, height);
   const { data } = pen.getImageData(0, 0, width, height);
   for (let top = 0; top < height; top += 2) {
     const bottom = Math.min(top + 2, height);
@@ -201,6 +202,7 @@ export async function createWater(board, level, calm, near) {
 
   let mark, ground, lakes, counts, textures = [], dry, across, shape = '', shown = -1, lit = [0, 0, 0], goal = [0, 0, 0], scroll = .5;
   let time = 0, since = 0, drew = false, toll = 0, scrolled = 0;
+  let fine = 1, every = false;   // how fine a drawing is, and whether the last one was one of a row without a gap
 
   function texture(unit, ...content) {
     const made = gl.createTexture();
@@ -224,7 +226,8 @@ export async function createWater(board, level, calm, near) {
   const files = (name = layout()) => [`lakes-${name}-dry.webp`, `lakes-${name}-data.webp`];
   async function fill() {
     const name = layout();
-    const images = await Promise.all(files(name).map(picture));
+    // The first one goes on the page as well.
+    const [plain, ...images] = await Promise.all([picture(files(name)[0]), ...files(name).map(file => unpack(new URL(`./assets/${file}`, import.meta.url).href))]);
     await calm();   // only now: while they were unpacked, somebody may have begun to type
     if (gl.isContextLost() || name !== layout()) return false;
     for (const [unit, image] of images.entries()) {
@@ -233,7 +236,7 @@ export async function createWater(board, level, calm, near) {
         await new Promise(done => setTimeout(done, 60));
       }
     }
-    const [width, height] = [images[1].naturalWidth, images[1].naturalHeight / 3], frame = gl.createFramebuffer();
+    const [width, height] = [images[1].width, images[1].height / 3], frame = gl.createFramebuffer();
     own(2, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[2], 0);
@@ -256,18 +259,16 @@ export async function createWater(board, level, calm, near) {
     // They hang 14 kilometers above the board, in its own measure.
     gl.uniform4fv(lakes['uLights[0]'], lights.flatMap(([x, y, ...half]) => [x + (x - cam[0]) / cam[2] * 14, y + (y - cam[1]) / cam[2] * 14, ...half]));
     dry?.remove();
-    dry = Object.assign(images[0], { className: 'lakes-dry', alt: '' });
+    dry = Object.assign(plain, { className: 'lakes-dry', alt: '' });
     still.closest('picture').after(dry);
-    across = images[0].naturalWidth;
+    across = images[0].width;
     shape = name;
     return true;
   }
   async function setup() {
     const made = [marking, oak, whiskey].map(source => translate(gl, source));
     shape = '';
-    // Browsers that can, translate beside the page. Asking too early would hold it up.
-    const beside = gl.getExtension('KHR_parallel_shader_compile');
-    while (beside && !gl.isContextLost() && made.some(one => !gl.getProgramParameter(one.program, beside.COMPLETION_STATUS_KHR))) await new Promise(done => setTimeout(done, 30));
+    await translated(gl, made.map(one => one.program));
     await calm();
     for (const one of made) {
       if (!gl.getProgramParameter(one.program, gl.LINK_STATUS)) return false;
@@ -296,11 +297,11 @@ export async function createWater(board, level, calm, near) {
     }
     return true;
   }
-  function size() {
+  function size(anew = true) {
     const box = canvas.getBoundingClientRect(), whole = board.getBoundingClientRect();
     if (!box.width) return;
     // More dots than the picture has would show nothing more.
-    const ratio = Math.min(devicePixelRatio || 1, 2, across / whole.width, 1500 / whole.height);
+    const ratio = Math.min(devicePixelRatio || 1, 2, across / whole.width, 1500 / whole.height) * fine;
     const [width, height, all] = [box.width, box.height, whole.width].map(length => Math.round(length * ratio));
     const changed = canvas.width !== width || canvas.height !== height;
     if (changed) {
@@ -309,25 +310,37 @@ export async function createWater(board, level, calm, near) {
     }
     // The canvas ends where the board ends on the right, and leaves out the dark left side of the wide one.
     gl.viewport(width - all, 0, all, height);
-    if (changed) draw(0);   // a canvas forgets its picture with its size
+    if (changed && anew) draw(0);   // a canvas forgets its picture with its size
+    return changed;
   }
   function draw(step) {
     if (shape !== layout() || gl.isContextLost()) return false;
     const { top, height } = canvas.getBoundingClientRect();
     const from = Math.max(0, -top), until = Math.min(height, innerHeight - top);
     // The last drawing stays while only an edge of the board is in the window.
-    if (step && until - from < innerHeight * .1) return drew = false;
+    if (step && until - from < innerHeight * .1) return drew = every = false;
     const aim = level();
     const moving = Math.abs(aim - shown) > .002 || lit.some((value, i) => Math.abs(value - goal[i]) > .01);
     time += step;
     since += step;
     if (drew) toll += (step - toll) * .2;
     drew = false;
+    // On a computer that has proven itself everything gets every picture. A slow one draws fewer dots while the lakes fill or the page
+    // moves, from the first step on, and all of them again afterwards.
     // Water this slow needs no more than twenty drawings a second, whatever the screen can do, and the breath of the lamps ten.
     // Lakes that fill and lamps that change get sixty, unless the page moves too. On a computer that takes long for a
     // drawing, the page gets as much time for itself.
-    const pace = toll > .036 ? Math.min(toll * 2, .12) : !moving ? shown ? .045 : .095 : performance.now() - scrolled > 150 ? .015 : .045;
+    const pace = machine.quick ? .0095 : toll > .036 ? Math.min(toll * 2, .12) : !moving ? shown ? .045 : .095 : performance.now() - scrolled > 150 ? .015 : .045;
     if (step && since < pace) return true;
+    const row = step > 0 && pace < .02;
+    if (every && row) machine.tell(since * 1000);
+    every = row;
+    const enough = machine.slow && (moving || performance.now() - scrolled < 200) ? .7 : 1;
+    let whole = !step;
+    if (step && enough !== fine) {
+      fine = enough;
+      whole = size(false);   // empty now, so nothing may be left out
+    }
     shown = shown < 0 || !step ? aim : shown + (aim - shown) * (1 - Math.exp(-since * 2.6));
     if (Math.abs(aim - shown) < .002 || shown > .95 && aim === 1) shown = aim;   // the last lake is full by then
     lit = lit.map((value, i) => value + (goal[i] - value) * (1 - Math.exp(-Math.min(since, .1) * 10)));
@@ -338,7 +351,7 @@ export async function createWater(board, level, calm, near) {
 
     gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    if (step) {
+    if (!whole) {
       // Only the rows in the window, and some more for a scroll that runs ahead of the drawing.
       const spare = innerHeight * .3, row = place => Math.round(clamp((height - place) / height) * canvas.height);
       gl.enable(gl.SCISSOR_TEST);

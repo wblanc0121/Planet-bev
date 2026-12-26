@@ -62,7 +62,8 @@ export const outside = /* glsl */ `
     share = mix(share, ringed, near);
     if (share > 0.) next = texture2D(uAfter, uDiscs[1].xy + b * uDiscs[1].z / vec2(uAspect, 1.)).rgb;
     // Colours are mixed as light, or red and gold turn to mud where they meet.
-    gl_FragColor = vec4(sqrt(mix(last * last, next * next, share)), 1.) * max(uShow, uHere * near * (uFade < .5 ? ringed : 1. - ringed));
+    vec3 color = share <= 0. ? last : share >= 1. ? next : sqrt(mix(last * last, next * next, share));
+    gl_FragColor = vec4(color, 1.) * max(uShow, uHere * near * (uFade < .5 ? ringed : 1. - ringed));
   }`;
 
 // What the stirring does to a place in the glass.
@@ -348,3 +349,11 @@ export const cutout = pieces + /* glsl */ `
     float beer = uPlanet < 1.5 ? smoothstep(.15, .3, color.r - color.g) : 0.;
     gl_FragColor = vec4(color, 1.) * smoothstep(.15, .85, piece(uShape, vScreen).r) * (1. - beer);
   }`;
+
+// A picture with fewer dots goes onto the canvas.
+export const copy = /* glsl */ `
+  precision highp float;
+  varying vec2 vScreen;
+  uniform sampler2D uSmall;
+  uniform vec2 uShare, uDot;   // the corner that it fills, and the size of one of its dots
+  void main() { gl_FragColor = vec4(texture2D(uSmall, min(vScreen * uShare, uShare - .5 * uDot)).rgb, 1.); }`;

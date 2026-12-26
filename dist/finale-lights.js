@@ -1,6 +1,7 @@
 // Draws the shop at night with its lights on or off, on a transparent canvas above the finished picture. A light that is off
 // is covered by the dark shop. With all of them on nothing lies on the picture, and only what still moves is drawn.
-import { between, clamp, createLoop, refused } from './voyage.js';
+import { between, clamp, createLoop, machine, refused, unpack } from './voyage.js';
+import { picture, translated } from './orbit.js';
 
 // The two pictures: their edges in widths of the shop (roof line at 0), how the planet sits in them, and the part that changes.
 const FRAMES = {
@@ -160,27 +161,30 @@ export async function startLights(section, photo, calm, near) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
   if (!gl) return null;
   canvas.setAttribute('aria-hidden', 'true');
-  const shares = new Image();
+  let shares, look = {};   // the picture that says what each light reaches, and the one of the shop with its address
 
   let programs = {}, table, drawn = '', ready = false, on = false, far = false;
   // Rows of the canvas from its foot: up to the roof, up to the windows, below the screen. Then the columns beside the windows.
   let roof = 0, glass = 0, hidden = 0, side = 0, rows = () => 0;
   let shown = SHOW, goal = SHOW, painted = NaN, life = 0, clock = 0, before = 0, swayed = 0, even = false, timer = 0;
-  let steady = true, slow = 0, fresh = false, held = 0, tries = 0, late = false;
+  let steady = true, slow = 0, fresh = false, held = 0, tries = 0, late = false, every = false;
 
   function compile(type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
     return shader;
   }
-  function build(source) {
+  // Asked for all at once and used later, so that browsers can translate them beside the page.
+  const order = () => [plan, planet, lights].map(source => {
     const program = gl.createProgram();
     gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, common + source));
     gl.bindAttribLocation(program, 0, 'aPoint');
     gl.linkProgram(program);
+    return program;
+  });
+  function build(program) {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const at = { program };
@@ -191,7 +195,7 @@ export async function startLights(section, photo, calm, near) {
   // The first use of a program takes many times longer than every other one, even for a single dot. So each one is used at once,
   // with a pause in between. Empty pictures of the same kind take the places of the real ones, otherwise WebKit translates
   // the programs once more.
-  function* prepare() {
+  function* prepare(ordered) {
     drawn = '';
     gl.enable(gl.SCISSOR_TEST);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -215,13 +219,13 @@ export async function startLights(section, photo, calm, near) {
     spread(new ImageData(3, 3));
     canvas.width = canvas.height = 1;
     gl.viewport(0, 0, 1, 1);
-    programs.plan = build(plan);
+    programs.plan = build(ordered[0]);
     workOut();
     yield;
-    programs.planet = build(planet);
+    programs.planet = build(ordered[1]);
     paint(programs.planet, 0, 0, 1, 1);
     yield;
-    programs.lights = build(lights);
+    programs.lights = build(ordered[2]);
     paint(programs.lights, 0, 0, 1, 1);
   }
   function upload(unit, image, format, kind) {
@@ -268,13 +272,24 @@ export async function startLights(section, photo, calm, near) {
     if (top - foot === roof) painted = shown;
   }
 
+  async function unpackPhoto() {
+    const { currentSrc } = photo, image = await unpack(currentSrc, photo);
+    look = { currentSrc, image };
+  }
+
   function fit() {
     if (gl.isContextLost()) return;
     // Turned from upright to wide the page picks its other picture. Until that is here, the page shows it by itself.
     if (!photo.complete || !photo.naturalWidth) { drawn = ''; hide(); return; }
     if (drawn !== photo.currentSrc) {
+      if (look.currentSrc !== photo.currentSrc) {
+        drawn = '';
+        hide();
+        unpackPhoto().then(fit);
+        return;
+      }
       drawn = photo.currentSrc;
-      dress(photo);
+      dress(look.image);
       if (refused(gl) && tries++ < 50) {
         drawn = '';
         hide();
@@ -354,7 +369,11 @@ export async function startLights(section, photo, calm, near) {
     // However long a drawing holds up the page, the page gets as much time for itself afterwards.
     if (fresh) held = Math.min(passed, .1);
     fresh = false;
-    if (passed >= (shown === goal ? SLOW : Math.max(QUICK, 1.9 * held))) {
+    // On a computer that has proven itself all that moves gets every picture.
+    const { quick } = machine;
+    if (passed >= (quick ? .0095 : shown === goal ? SLOW : Math.max(QUICK, 1.9 * held))) {
+      if (quick && every) machine.tell(passed * 1000);
+      every = quick;
       before = now;
       clock += passed;
       life = Math.min(1, life + passed / 1.5);
@@ -362,9 +381,9 @@ export async function startLights(section, photo, calm, near) {
         shown += clamp(goal - shown, -PACE * passed, PACE * passed);
         // A device that cannot keep up gets fewer pixels, not a slower show.
         slow = passed > .055 ? slow + 1 : Math.max(0, slow - 1);
-        if (steady && slow > 24) { steady = false; if (devicePixelRatio > 1) fit(); }
+        if (steady && slow > (machine.slow ? 3 : 24)) { steady = false; if (devicePixelRatio > 1) fit(); }
       }
-      const sways = now - swayed > SLOW - .01;
+      const sways = quick || now - swayed > SLOW - .01;
       if (sways) {
         swayed = now;
         even = !even;
@@ -372,10 +391,11 @@ export async function startLights(section, photo, calm, near) {
       }
       // Rows well below the screen wait for the end of the show.
       if (painted !== shown) drawLights(0, shown === goal ? 0 : hidden);
-      else if (sways && even && shown) drawLights(side, 0, glass);
+      else if (sways && (quick || even) && shown) drawLights(side, 0, glass);
       fresh = shown !== goal;
     }
-    if (shown !== goal) return;
+    if (shown !== goal || quick) return;
+    every = false;
     // Until the next picture the page has nothing to do.
     clearTimeout(timer);
     timer = setTimeout(loop.queue, (before + SLOW - .012 - now) * 1000);
@@ -383,17 +403,20 @@ export async function startLights(section, photo, calm, near) {
   }
 
   await calm();
-  for (const step of prepare()) {
+  const ordered = order();
+  await translated(gl, ordered);
+  await calm();
+  for (const step of prepare(ordered)) {
     await calm();
     if (gl.isContextLost()) return null;
   }
   await near;
-  shares.src = './assets/finale-lights.webp';
   photo.loading = 'eager';
-  await Promise.all([shares.decode(), photo.complete && photo.naturalWidth ? null : new Promise((done, fail) => {
+  const arrived = photo.complete && photo.naturalWidth ? Promise.resolve() : new Promise((done, fail) => {
     photo.addEventListener('load', done, { once: true });
     photo.addEventListener('error', fail, { once: true });
-  })]);
+  });
+  await Promise.all([picture('finale-lights').then(image => { shares = image; }), arrived.then(unpackPhoto)]);
   await calm();
   if (gl.isContextLost()) return null;
   spread();
@@ -401,12 +424,19 @@ export async function startLights(section, photo, calm, near) {
     await new Promise(done => setTimeout(done, 60));
     spread();
   }
+  // The shop itself is far larger, so it gets a moment of its own.
+  await calm();
+  if (gl.isContextLost()) return null;
   photo.closest('picture').after(canvas);
+  if (look.currentSrc === photo.currentSrc) {
+    dress(look.image);
+    if (!refused(gl)) drawn = look.currentSrc;
+  }
   const loop = createLoop(canvas, draw);
   photo.addEventListener('load', fit);
   new ResizeObserver(fit).observe(section);   // its first report comes at once
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); hide(); });
-  canvas.addEventListener('webglcontextrestored', () => { Array.from(prepare()); spread(); fit(); loop.queue(); });
+  canvas.addEventListener('webglcontextrestored', () => { Array.from(prepare(order())); spread(); fit(); loop.queue(); });
 
   return {
     // 0 is the dark shop, 1 has every light on. The picture stands between top and bottom on a screen of this height.

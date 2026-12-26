@@ -62,7 +62,7 @@ export function createLakes() {
   let arrive;
   const near = new Promise(done => { arrive = done; });
   whenNear(section, () => { ahead = true; pour(); }, '3800px');
-  whenNear(section, () => arrive());
+  whenNear(section, () => arrive(), '2400px');
   async function pour() {
     if (!ahead || !enabled || fetched) return;
     fetched = true;

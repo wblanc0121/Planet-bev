@@ -211,7 +211,8 @@ test('nothing is unpacked out of sight while the page glides to the order form, 
     for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) {
       const { texImage2D } = prototype;
       prototype.texImage2D = function (...all) {
-        if (all.at(-1) instanceof HTMLImageElement && this.canvas.id !== 'order-canvas') unpacked.push(all.at(-1).src.split('/').at(-1));
+        const picture = all.at(-1);
+        if ((picture instanceof HTMLImageElement || picture instanceof ImageBitmap) && this.canvas.id !== 'order-canvas') unpacked.push(picture.src?.split('/').at(-1) || `${picture.width} x ${picture.height}`);
         return texImage2D.apply(this, all);
       };
     }
@@ -254,8 +255,22 @@ test('a picture that is ready while somebody types waits until they pause', asyn
       await decode.call(this);
       if (slow) await new Promise(done => setTimeout(done, 800));   // as on a slow phone
     };
+    // The same where the browser unpacks the map's pictures beside the page.
+    const { fetch, createImageBitmap } = window, maps = new WeakSet();
+    window.fetch = async (...all) => {
+      const answer = await fetch(...all), { blob } = answer;
+      if (/lakes-/.test(all[0])) answer.blob = async () => { const file = await blob.call(answer); maps.add(file); return file; };
+      return answer;
+    };
+    window.createImageBitmap = async (file, ...rest) => {
+      if (maps.has(file)) window.unpacks++;
+      const picture = await createImageBitmap(file, ...rest);
+      if (maps.has(file)) await new Promise(done => setTimeout(done, 800));
+      return picture;
+    };
     WebGL2RenderingContext.prototype.texImage2D = function (...all) {
-      if (window.typing && all.at(-1) instanceof HTMLImageElement) window.typing.push(all.at(-1).src.split('/').at(-1));
+      const picture = all.at(-1);
+      if (window.typing && (picture instanceof HTMLImageElement || picture instanceof ImageBitmap)) window.typing.push(picture.src?.split('/').at(-1) || `${picture.width} x ${picture.height}`);
       return texImage2D.apply(this, all);
     };
   });
@@ -555,4 +570,95 @@ test('a phone customer can send a complete order while everything moves', async 
   await fillOrder(page);
   await form(page).getByRole('button', { name: 'Email request' }).click();
   await expectOrderEmail(page);
+});
+
+// Writes down every picture of the planets: how far the change is, and how many dots it is drawn with.
+const watched = async page => {
+  await page.addInitScript(() => {
+    window.seen = [];
+    const { drawArrays, uniform1f, getUniformLocation, viewport } = WebGLRenderingContext.prototype, names = new WeakMap();
+    const ours = gl => gl.canvas.className === 'hero-liquid';
+    let fade = 0, width = 0;
+    Object.assign(WebGLRenderingContext.prototype, {
+      getUniformLocation(program, name) {
+        const place = getUniformLocation.call(this, program, name);
+        if (place) names.set(place, name);
+        return place;
+      },
+      uniform1f(place, value) {
+        if (ours(this) && names.get(place) === 'uFade') fade = value;
+        uniform1f.call(this, place, value);
+      },
+      viewport(x, y, wide, high) {
+        if (ours(this)) width = wide;
+        viewport.call(this, x, y, wide, high);
+      },
+      drawArrays(...all) {
+        const now = performance.now();
+        if (ours(this)) {
+          if (seen.at(-1)?.now !== now) seen.push({ now, fade, share: 1 });
+          Object.assign(seen.at(-1), { fade, share: Math.min(seen.at(-1).share, width / this.canvas.width) });
+        }
+        drawArrays.apply(this, all);
+      },
+    });
+  });
+  await openPaused(page, 1000, 700);
+  await playUntil(page, '.hero-visual', 'has-swirl');
+  await play(page, 0);
+};
+// Scrolls at once to this share of the opening, and gives all pictures of the time after it.
+const after = async (page, share, time = 1000) => {
+  await playSection(page, '#top', share);
+  await noticed(page);
+  await page.evaluate(() => { seen.length = 0; });
+  await page.clock.runFor(time);
+  return page.evaluate(() => seen);
+};
+
+test('the swirl follows the scroll softly and arrives at the same place from above and from below', async ({ page }) => {
+  await watched(page);
+  const goal = async share => (await after(page, share)).at(-1).fade, jumps = all => all.slice(1).map((one, i) => one.fade - all[i].fade);
+  await goal(0);
+  const start = await goal(.31), seen = await after(page, .36), end = seen.at(-1).fade;
+  expect(end - start, 'a notch turns the mouse wheel on').toBeGreaterThan(.1);
+  expect(Math.max(...jumps(seen)), 'no jerk').toBeLessThan((end - start) * .2);
+  expect(Math.min(...jumps(seen)), 'never back').toBeGreaterThan(-1e-6);
+  await goal(.41);
+  expect(await goal(.36), 'from below').toBe(end);
+  await goal(1);
+  const far = await after(page, .36);
+  expect(far.at(-1).fade, 'after a jump').toBe(end);
+  expect(far[1].fade, 'a jump does not play the whole journey').toBe(end);
+});
+
+test('after the window has changed its size the swirl is at its new place at once', async ({ page }) => {
+  await watched(page);
+  await after(page, .4, 3000);
+  await page.evaluate(() => { seen.length = 0; });
+  await page.setViewportSize({ width: 700, height: 1000 });
+  await noticed(page);
+  await page.clock.runFor(1000);
+  const seen = await page.evaluate(() => window.seen), end = seen.at(-1).fade;
+  expect(end, 'the same scroll is another place now').toBeLessThan(.3);
+  expect(seen.filter(({ fade }) => fade > end + .001 && fade < .7).length, 'it does not play the way').toBe(0);
+});
+
+test('a fast computer sees every picture of the planets, a slow one fewer dots while they change', async ({ page }) => {
+  await watched(page);
+  const is = (quick, slow) => page.evaluate(async state => Object.assign((await import('./voyage.js')).machine, state, { tell() {} }), { quick, slow });
+  await is(true, false);
+  await after(page, 0, 3000);
+  expect((await after(page, 0)).length, 'at rest').toBeGreaterThan(55);
+  await after(page, .335, 3000);
+  const quick = await after(page, .335);
+  expect(quick.length, 'the drift in a change').toBeGreaterThan(55);
+  expect(Math.min(...quick.map(({ share }) => share)), 'always sharp').toBe(1);
+  await is(false, true);
+  const slow = await after(page, .36, 3000);
+  expect(Math.min(...slow.map(({ share }) => share)), 'fewer dots on the way').toBeLessThan(.8);
+  expect(slow.at(-1).share, 'sharp again').toBe(1);
+  expect((await after(page, .36)).length, 'few pictures at rest').toBeLessThanOrEqual(34);
+  await after(page, 0, 3000);
+  expect(Math.min(...(await after(page, .1)).map(({ share }) => share)), 'a planet at rest').toBe(1);
 });

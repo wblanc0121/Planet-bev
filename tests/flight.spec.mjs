@@ -163,7 +163,8 @@ test('the button in the opening leads into the flight', async ({ page }) => {
     const { texImage2D } = WebGL2RenderingContext.prototype;
     window.unpacked = [];
     WebGL2RenderingContext.prototype.texImage2D = function (...all) {
-      if (all.at(-1) instanceof HTMLImageElement && this.canvas.id !== 'order-canvas') window.unpacked.push(all.at(-1).src);
+      const picture = all.at(-1);
+      if ((picture instanceof HTMLImageElement || picture instanceof ImageBitmap) && this.canvas.id !== 'order-canvas') window.unpacked.push(picture.src || `${picture.width} x ${picture.height}`);
       return texImage2D.apply(this, all);
     };
   });

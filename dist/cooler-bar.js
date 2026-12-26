@@ -1,7 +1,7 @@
 // The sliding bar: a drink comes down the rails, stops in the ring, and leaves past the visitor.
 // The finished pictures are the source. With a drink at rest the drawing equals their sum.
 // 1 unit is 10 cm. Page coordinates start at the vanishing point, y runs down, 1 is the foot of a standing drink.
-import { clamp, createLoop, ease, refused } from './voyage.js';
+import { calm as quiet, clamp, createLoop, ease, machine, refused, unpack } from './voyage.js';
 
 // Where each picture lies and which frames it holds. The camera itself (6.2 away, 1.6 up, .25 aside) also stands as plain
 // numbers in the shader below and in cooler.css.
@@ -9,20 +9,18 @@ const BAR = {"hc": 1.6, "rest": 6.2, "x0": 0.25, "plates": {"tall": {"view": [-1
 // How the first drink fills its glass: half its width, its lowest point, its surface, the rim of the glass.
 const [WIDTH, BOTTOM, SURFACE, RIM] = [.225, .085, .625, .91];
 const float = n => n.toFixed(5);    // the drawing program takes no whole numbers
+// Outside of these edges the light of the ring is black in its picture.
+const GLOW = [-.76, -.93, .78, .66];
 const FILES = {
   tall: ['./assets/cooler-bar-tall.webp', './assets/cooler-cold-tall.webp'],
   wide: ['./assets/cooler-bar-wide.webp', './assets/cooler-cold-wide.webp'],
   glass: ['./assets/cooler-glass.webp', './assets/cooler-glass-floor.webp', './assets/cooler-glass-glow.webp', './assets/cooler-glass-run.webp'],
   can: ['./assets/cooler-can.webp', './assets/cooler-can-floor.webp', './assets/cooler-can-glow.webp', './assets/cooler-can-run.webp'],
 };
-// Loads a group of pictures once and keeps them at hand, in case the graphics context gets lost.
+// Loads a group of pictures once. fill() lets go of them when the graphics chip has them; if it loses them they come from the cache.
 const pictures = {};
-const load = name => pictures[name] ||= Promise.all(FILES[name].map(async source => {
-  const image = new Image();
-  image.src = source;
-  await image.decode();
-  return image;
-})).catch(error => { delete pictures[name]; throw error; });
+const load = name => pictures[name] ||= Promise.all(FILES[name].map(source => unpack(source, undefined, 'premultiply')))
+  .catch(error => { delete pictures[name]; throw error; });
 // What the first drink needs, long before the scene asks for it.
 export const travel = tall => [tall ? 'tall' : 'wide', 'glass'].forEach(name => load(name).catch(() => {}));
 
@@ -79,9 +77,12 @@ void main() {
       vec2 at = vec2((q.x * d / 6.2 - uEye.x) * 1.6 - .25, 6.2 - d);
       float r = length(at), way = log(r) * .3183;
       if (r > 2.3 || r < .1) continue;
+      // Above the sheet there is nothing to look up.
+      float thin = exp(-1.1 * max(r - .3, 0.));
+      if (z >= .46 * thin) continue;
       // Round the foot and outward: this way the pattern grows as it drifts.
       vec2 flow = vec2(atan(at.x, at.y) * .3183 + way * .3 + uTime * .004, way - uTime * .04 - z * .2) + (wisp.gb - .5) * .12;
-      float puff = textureLod(uNoise, flow, 2.5).g, thin = exp(-1.1 * max(r - .3, 0.));
+      float puff = textureLod(uNoise, flow, 2.5).g;
       float high = .46 * thin * smoothstep(.55 - .5 * thin, .85 - .2 * thin, puff + (wisp.r - .5) * .4);
       float air = smoothstep(0., .2, high - z) * (1. - smoothstep(1., 2.3, r)) * smoothstep(.1, .3, r) * thick;
       // The can stands between the coolers and the mist before it. The lit ring warms what lies on it.
@@ -96,9 +97,21 @@ void main() {
   behind = vec4(sqrt(back), 1.);
   before = vec4(sqrt(front), 1.);
 }`;
-const fragment = `#version 300 es
+// The two plates as they look with one drink, in one picture. So every place of the bar needs one look instead of two.
+const blendShader = `#version 300 es
 precision highp float;
-uniform sampler2D ${SAMPLERS.join(', ')}, uBehind, uBefore;
+uniform sampler2D uBar, uCold;
+uniform vec2 uLook;
+out vec4 color;
+void main() {
+  vec2 at = gl_FragCoord.xy / vec2(textureSize(uBar, 0));
+  color = vec4(min(textureLod(uBar, at, 0.).rgb * uLook.x + textureLod(uCold, at, 0.).rgb * uLook.y, 1.), 1.);
+}`;
+// One text, three programs: DRINKS and MIST are left out where the picture has none of them. Each place of the window gets the
+// cheapest one that shows all of it (see parts), and the seams cannot be seen, because what is left out would add nothing there.
+const scene = (...parts) => `#version 300 es
+${parts.map(part => `#define ${part}\n`).join('')}precision highp float;
+uniform sampler2D ${SAMPLERS.join(', ')}, uBehind, uBefore, uWhole;
 uniform vec4 uStage, uView;           // page coordinates: corner and size of a pixel, edges of the picture
 uniform vec4 uBodyBox[2], uFloorBox[2], uRunBox[2];
 uniform vec3 uFrom[2], uTo[2];        // foot and size of a drink when the shutter opens and closes
@@ -108,10 +121,12 @@ uniform vec4 uSoft[2];                // detail to read: frames, body, floor. Th
 uniform vec4 uLean[2];                // liquid forward and sideways, rocking, light of the ring
 uniform vec4 uLight;                  // coolers on, second drink, mist, life
 uniform float uLit;                   // for how many seconds the first drink has stood in the lit ring
+uniform int uLooks[2];                // through the shutter
 uniform vec4 uNative[2];              // size of the drink in both frames, detail of the plate under frames and floor
-uniform vec4 uReach[2], uShape[2];    // outside of these edges nothing of a drink can be seen: with its mirror image, and alone
-uniform vec2 uEye, uPlate;            // step of the eye, detail of the plates
+uniform vec4 uReach[2], uShape[2];    // outside of these edges nothing of a drink can be seen: of its mirror image, and of itself
+uniform vec2 uEye, uPlate, uDrift;    // step of the eye, detail of the plates, step of the eye since the mist was drawn
 uniform float uCall;                  // how near the light on the rails is
+uniform bool uReady;                  // the plates lie ready in one picture, see blend
 uniform bool uFilm;                   // something is wet
 uniform float uTime, uSide, uWet[48]; // the bend of the way out, how wet the lane is
 const vec2 FOOT = vec2(${float(BAR.x0 / BAR.hc)}, 1.);
@@ -135,8 +150,10 @@ vec2 lean(vec2 w, vec4 by) {
 vec3 plate(vec2 p, float detail, vec2 share) {
   vec2 at = (p - uView.xy) / (uView.zw - uView.xy);
   if (at != clamp(at, 0., 1.)) return vec3(.043, .016, .008);
+  if (uReady) return textureLod(uWhole, at, uPlate.x + detail).rgb;
   return min(textureLod(uBar, at, uPlate.x + detail).rgb * share.x + textureLod(uCold, at, uPlate.y + detail).rgb * share.y, 1.);
 }
+#ifdef DRINKS
 // Every picture of a drink brings the piece of bar around it. Away from its own place only what
 // the drink does to the bar may move: its mirror image and its shadow, not the brass under them.
 vec4 trace(sampler2D picture, vec4 map, float detail, vec2 from, vec2 own, vec2 look) {
@@ -175,39 +192,39 @@ vec2 turned(vec2 w, float size, float now) {
   return w;
 }
 
-vec3 drink(int n, sampler2D body, sampler2D under, sampler2D run, vec2 q, vec2 p, vec2 dice, vec2 look, vec3 here, out float solid) {
+vec3 drink(int n, sampler2D body, sampler2D wood, sampler2D run, vec2 q, vec2 p, vec2 dice, vec2 look, vec3 here, out float solid) {
   vec4 share = uShare[n], soft = uSoft[n];
   solid = 0.;
-  if (share.w <= 0. || beyond(q, uReach[n])) return here;
+  bool under = !beyond(q, uReach[n]), itself = !beyond(q, uShape[n]);
+  if (share.w <= 0. || !(under || itself)) return here;
   vec2 on, w = lean((q - .5 * (uFrom[n].xy + uTo[n].xy)) * 2. / (uFrom[n].z + uTo[n].z), uLean[n]);
   // First what it does to the bar.
   vec3 far = here, rest = here;
   float blur = soft.w / uTo[n].z, rough = max(soft.x, 0.) + 1.5 * smoothstep(.2, .6, uTo[n].z);
-  if (share.y < 1. && within(w, uRunBox[n], on)) {
+  if (under && share.y < 1. && within(w, uRunBox[n], on)) {
     far = moved(run, uFar[n], rough, w, uNative[n].xz, look, blur, here);
     if (share.x > 0.) far = mix(far, moved(run, uNear[n], rough, w, uNative[n].yz, look, blur, here), share.x);
   }
-  if (share.y > 0. && within(w, uFloorBox[n], on)) {
+  if (under && share.y > 0. && within(w, uFloorBox[n], on)) {
     vec2 size = 1. / (uFloorBox[n].zw - uFloorBox[n].xy), own = vec2(1., uNative[n].w);
     vec4 map = vec4(size, -uFloorBox[n].xy * size);
     float away = smoothstep(.002, .012, distance(p, FOOT + w) + .5 * abs(uTo[n].z - 1.));
     if (away < 1.) {
-      vec4 cut = trace(under, map, soft.z, FOOT + w, own, look);
+      vec4 cut = trace(wood, map, soft.z, FOOT + w, own, look);
       rest = cut.rgb + here * (1. - cut.a);
     }
-    if (away > 0.) rest = mix(rest, moved(under, map, soft.z, w, own, look, blur, here), away);
+    if (away > 0.) rest = mix(rest, moved(wood, map, soft.z, w, own, look, blur, here), away);
     rest = mix(here, rest, share.z);
   }
   vec3 c = mix(here, mix(far, rest, share.y), share.w);
-  if (beyond(q, uShape[n])) return c;
+  if (!itself) return c;
   // Then the drink itself, several times while the shutter is open.
-  bool still = uFrom[n] == uTo[n] && soft.w <= 0.;
-  int looks = still ? 1 : 8;
+  int looks = uLooks[n];
   vec4 sum = vec4(0.);
   for (int i = 0; i < looks; i++) {
-    vec3 at = mix(uFrom[n], uTo[n], (float(i) + dice.x) / 8.);
+    vec3 at = mix(uFrom[n], uTo[n], (float(i) + dice.x) / float(looks));
     float turn = (float(i) + dice.y) * 2.4;
-    vec2 lens = soft.w * sqrt((mod(float(i) * 5., 8.) + .5) / 8.) * vec2(cos(turn), sin(turn));
+    vec2 lens = soft.w * sqrt((mod(float(i) * 5., float(looks)) + .5) / float(looks)) * vec2(cos(turn), sin(turn));
     w = lean((q + lens - at.xy) / at.z, uLean[n]);
     // The picture at rest has the outline. The front of the foot is rounder in the near and flatter in the distance.
     vec2 now = vec2(w.x, w.y > 0. ? w.y / at.z : w.y);
@@ -234,10 +251,13 @@ vec3 drink(int n, sampler2D body, sampler2D under, sampler2D run, vec2 q, vec2 p
   solid = sum.a;
   return c * (1. - sum.a) + sum.rgb;
 }
+#endif
+#ifdef MIST
 vec3 ring(int n, sampler2D glow, vec2 p) {
   vec2 on;
-  return uLean[n].w > 0. && within(p - FOOT, uFloorBox[n], on) ? textureLod(glow, on, 0.).rgb * uLean[n].w : vec3(0.);
+  return uLean[n].w > 0. && !beyond(p - FOOT, vec4(${GLOW.map(float)})) && within(p - FOOT, uFloorBox[n], on) ? textureLod(glow, on, 0.).rgb * uLean[n].w : vec3(0.);
 }
+#endif
 
 // The coolers come on door by door, first the one behind the rails. Some starters flicker before they catch.
 float lamp(float door) {
@@ -290,21 +310,31 @@ void main() {
 
   // Another grain in every frame, so the eye sees none.
   vec2 dice = fract(52.9829189 * fract(vec2(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)), dot(gl_FragCoord.xy, vec2(.00583715, .06711056)))) + uTime * 37.08);
-  float solid, more;
+  float solid = 0., more;
   vec3 back = vec3(0.), front = back;
+#ifdef MIST
   if (uLight.z > 0.) {
-    vec2 at = gl_FragCoord.xy / vec2(textureSize(uBehind, 0) * ${FOG});
+    vec2 at = (gl_FragCoord.xy - uDrift * q.y / uStage.zw) / vec2(textureSize(uBehind, 0) * ${FOG});
     back = textureLod(uBehind, at, 0.).rgb;
     front = textureLod(uBefore, at, 0.).rgb;
     back *= back;
     front *= front;
   }
+#endif
+#ifdef DRINKS
   // The can is always the one farther away.
   c = drink(1, uBody1, uFloor1, uRun1, q, p, dice, vec2(.92, 1.25), c, solid);
+#endif
+#ifdef MIST
   c = min(c + ring(1, uGlow1, p), 1.);
+#endif
   c += (back * (1. - solid) + front) * (1. - c);
+#ifdef DRINKS
   c = drink(0, uBody0, uFloor0, uRun0, q, p, dice, vec2(1.), c, more);
+#endif
+#ifdef MIST
   c = min(c + ring(0, uGlow0, p), 1.);
+#endif
 
   // Dark gradients would show steps without a little noise.
   vec2 noise = fract(sin(vec2(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)), dot(gl_FragCoord.xy, vec2(39.346, 11.135)))) * 43758.5453);
@@ -320,21 +350,32 @@ const OUT = 4.1, BACK = .75;          // where it is past the visitor, and how l
 const PUSH = 140, CRUISE = 14;        // the hand that sends it on: its strength, well above DRAG, and how fast it gets
 const HALT = 240;                     // and the hand that stops a drink nobody waits for any more
 
+// Rectangles of the window, in pixels: left, low, right, high. What two share, and what is left of one around the other.
+const shared = ([a, b, c, d], [e, f, g, h]) => { const box = [Math.max(a, e), Math.max(b, f), Math.min(c, g), Math.min(d, h)]; return box[0] < box[2] && box[1] < box[3] ? box : null; };
+const around = (one, other) => {
+  const hole = other && shared(one, other), [a, b, c, d] = one;
+  if (!hole) return [one];
+  const [e, f, g, h] = hole;
+  return [[a, h, c, d], [a, b, c, f], [a, f, e, h], [g, f, c, h]].filter(box => box[0] < box[2] && box[1] < box[3]);
+};
+const both = (one, other) => one && other ? [...[0, 1].map(i => Math.min(one[i], other[i])), ...[2, 3].map(i => Math.max(one[i], other[i]))] : one || other;
+
 export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
   if (!gl) return null;
   const wet = new Float32Array(48), light = { coolers: 0, second: 0, mist: 0, life: 0 };
-  const eye = { x: 0, y: 0, goalX: 0, goalY: 0, speed: 0 };
+  const eye = { x: 0, y: 0, wasX: 0, wasY: 0, goalX: 0, goalY: 0, speed: 0 };
   const drinks = ['glass', 'can'].map(name => {
     const { run, frames } = BAR[name];
     // Pixels per unit of the frames, from all of them, because every one is rounded.
     const fine = frames.reduce((sum, f) => sum + f[3] + f[4], 0) / frames.reduce((sum, f) => sum + f[0] * (run[2] - run[0] + run[3] - run[1]), 0);
     return { name, fine, here: false };
   });
-  let at = {}, fog = null, textures = [], broad = [], due = [], stage = null, shape = '', side = .3, unit = 1;
+  let layers = [], fog = null, last = null, sight = [0, 1], place = 0, textures = [], broad = [], due = [], stage = null, shape = '', side = .3, unit = 1;
   let want = 0, before = 0, drawn = 0, owed = 0, time = 0;
   let call = 9, lead = 1;              // seconds since a drink set off, and how long the light ahead of it takes to the ring
-  let share = 1, gap = 0, late = 0;    // how many pixels a slow device gets, seconds between two pictures, how long it has been behind
+  let share = 1, gap = 0, late = 0, tired = false, lifts = 2;    // how many pixels a slow device gets, seconds between two pictures, how long it has been behind, whether it fell behind for good, how often it may get them back
+  let stirred = 0, soft = null, blend = null;        // when something was last on its way, and the picture with fewer dots while it fades
   let on = false, awake = false, shown = false, queued = false, resting = false, final = 0;
 
   function compile(type, source) {
@@ -358,7 +399,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   }
   // Until a picture is here, an empty one of the same kind takes its place: its sides are no powers of two either. In
   // WebKit another kind of picture means that the program is translated once more, in the middle of the scene.
-  const EMPTY = 3;
+  const EMPTY = 3, WHOLE = SAMPLERS.length + 2, STRIPS = 10;
   function texture(slot, image, size = EMPTY) {
     gl.deleteTexture(textures[slot] || null);
     gl.activeTexture(gl.TEXTURE0 + slot);
@@ -370,11 +411,45 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, size > EMPTY ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-    broad[slot] = image?.naturalWidth || size;
+    broad[slot] = image?.naturalWidth || image?.width || size;
     return true;
   }
+  const places = of => Object.fromEntries(Array.from({ length: gl.getProgramParameter(of, gl.ACTIVE_UNIFORMS) }, (_, i) => {
+    const name = gl.getActiveUniform(of, i).name.replace('[0]', '');
+    return [name, gl.getUniformLocation(of, name)];
+  }));
+  function layer(index, program) {
+    gl.useProgram(program);
+    const at = places(program);
+    [...SAMPLERS, 'uBehind', 'uBefore', 'uWhole'].forEach((name, slot) => gl.uniform1i(at[name] ?? null, slot));
+    for (const [name, box] of [['uBodyBox', 'body'], ['uFloorBox', 'floor'], ['uRunBox', 'run']]) gl.uniform4fv(at[name] ?? null, drinks.flatMap(drink => BAR[drink.name][box]));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    layers[index] = { program, at };
+  }
+  // One program shows everything, so the bar begins with that one. The cheaper ones follow while the visitor looks at something
+  // and nothing is on its way, all at once in the end, so that the bar is drawn only once for them.
+  async function spare() {
+    const mine = fog, current = () => fog === mine && !gl.isContextLost(), programs = [];
+    for (const source of [scene(), scene('MIST'), blendShader]) {
+      await quiet(undefined, 1000);
+      if (!current()) return;
+      programs.push(await link(source));
+    }
+    await quiet(undefined, 1000);
+    if (!current()) return;
+    const mixer = programs.pop();
+    gl.viewport(0, 0, 1, 1);
+    programs.forEach((program, index) => layer(index, program));
+    gl.useProgram(mixer);
+    blend = { program: mixer, at: places(mixer), frame: gl.createFramebuffer(), low: 0, look: -1, of: '', ready: false };
+    gl.uniform1i(blend.at.uCold, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    // The first runs left a dot in the corner.
+    if (shown) paint();
+  }
   async function prepare() {
-    const clouds = await link(cloudShader), air = await link(mistShader), program = await link(fragment);
+    const clouds = await link(cloudShader), air = await link(mistShader), all = await link(scene('MIST', 'DRINKS'));
     // From here on the page is held up, and by now somebody may be swiping.
     await pause();
     const buffer = gl.createBuffer(), frame = gl.createFramebuffer();
@@ -393,27 +468,22 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     gl.deleteProgram(clouds);
     gl.activeTexture(gl.TEXTURE2);
     gl.generateMipmap(gl.TEXTURE_2D);
-    const places = of => Object.fromEntries(Array.from({ length: gl.getProgramParameter(of, gl.ACTIVE_UNIFORMS) }, (_, i) => {
-      const name = gl.getActiveUniform(of, i).name.replace('[0]', '');
-      return [name, gl.getUniformLocation(of, name)];
-    }));
     gl.useProgram(air);
-    fog = { program, air, at: places(air), frame: gl.createFramebuffer(), size: '' };
+    texture(WHOLE, null);
+    fog = { air, at: places(air), frame: gl.createFramebuffer(), size: '', time: -1, x: 0, y: 0 };
     gl.uniform1i(fog.at.uNoise, 2);
     veil();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.useProgram(program);
-    at = places(program);
-    [...SAMPLERS, 'uBehind', 'uBefore'].forEach((name, slot) => gl.uniform1i(at[name], slot));
-    for (const [name, box] of [['uBodyBox', 'body'], ['uFloorBox', 'floor'], ['uRunBox', 'run']]) gl.uniform4fv(at[name], drinks.flatMap(drink => BAR[drink.name][box]));
     // The first run of a program takes many times longer than every other one, even for a single dot.
     gl.viewport(0, 0, 1, 1);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    layers = [];
+    layer(2, all);
     gl.flush();
   }
 
   // From here on the drawing goes to the layer of the mist.
+  const veilSize = () => String([canvas.width, canvas.height].map(length => Math.ceil(length / FOG)));
   function veil() {
     const size = [canvas.width, canvas.height].map(length => Math.ceil(length / FOG));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fog.frame);
@@ -432,6 +502,41 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
 
+  // It is mixed in strips, one for every picture, once all lamps are on and the change to the other drink is over.
+  const settled = () => light.coolers === 1 && [0, 1].includes(light.second) && drinks[1 - light.second].away;
+  function mixPlates() {
+    // It waits until no drink is on its way, because it takes a few milliseconds.
+    if (!blend || !settled() || drinks.some(drink => drink.speed) || (blend.ready && blend.look === light.second && blend.of === shape)) return;
+    const [wide, high] = BAR.plates[shape].px;
+    gl.activeTexture(gl.TEXTURE0 + WHOLE);
+    if (blend.of !== shape) {
+      gl.deleteTexture(textures[WHOLE] || null);
+      gl.bindTexture(gl.TEXTURE_2D, textures[WHOLE] = gl.createTexture());
+      gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(wide, high))) + 1, gl.RGB10_A2, wide, high);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, gl.CLAMP_TO_EDGE);
+    }
+    if (blend.of !== shape || blend.look !== light.second) Object.assign(blend, { of: shape, look: light.second, low: 0, ready: false });
+    gl.useProgram(blend.program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, blend.frame);
+    // A picture that is being drawn must not be at hand for reading.
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[WHOLE], 0);
+    gl.viewport(0, 0, wide, high);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, blend.low, wide, Math.ceil(high / STRIPS));
+    gl.uniform2f(blend.at.uLook, ...(light.second ? [.92, 1.25] : [1, 1]));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.bindTexture(gl.TEXTURE_2D, textures[WHOLE]);
+    blend.low += Math.ceil(high / STRIPS);
+    if (blend.low < high) return;
+    gl.generateMipmap(gl.TEXTURE_2D);
+    blend.ready = true;
+  }
+
   const plates = () => (stage?.tall ?? tall()) ? 'tall' : 'wide';
   // Hands a group to the graphics chip, one picture at a time, so that the page keeps moving. Whoever only glides past the bar on the
   // way to another part is not disturbed there.
@@ -445,6 +550,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
         if (i < images.length - 1) return;
         if (slot) drinks.find(drink => drink.name === name).here = true;
         else shape = name;
+        delete pictures[name];
       };
     }));
     while (due.length && (!gently || !on)) {
@@ -457,9 +563,9 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   }
 
   // Where a drink is after u units on its way: straight down the rails, then past the visitor and out to the right.
-  function spot(u) {
+  function spot(u, { x: aside, y: up } = eye) {
     const near = BAR.rest / (BAR.rest - u), x = BAR.x0 + (u > 0 ? side * (Math.hypot(u, .8) - .8) : 0);
-    return [(x / BAR.hc + eye.x) * near, near * (1 + eye.y), near];
+    return [(x / BAR.hc + aside) * near, near * (1 + up), near];
   }
   const cell = u => clamp(Math.floor(Math.log(BAR.rest / (BAR.rest - u) / .13) * 15), 0, 47);
 
@@ -503,13 +609,17 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     // All slow drifts repeat after this time.
     time = (time + dt) % 1000;
     // The head follows a pointer slowly, and the scroll closely.
+    [eye.wasX, eye.wasY] = [eye.x, eye.y];
     eye.speed += (9 * (eye.goalX - eye.x) - 6 * eye.speed) * dt;
     eye.x += eye.speed * dt;
     eye.y += (eye.goalY - eye.y) * Math.min(1, 14 * dt);
+    // It really arrives, a tenth of a pixel before its goal.
+    if (Math.abs(eye.goalY - eye.y) < 1e-4) eye.y = eye.goalY;
+    if (Math.abs(eye.goalX - eye.x) < 1e-4 && Math.abs(eye.speed) < 1e-4) [eye.x, eye.speed] = [eye.goalX, 0];
     light.coolers = clamp(light.coolers + (want || awake || !drinks.every(drink => drink.away) ? dt : -2 * dt));
     light.second = clamp(light.second + (want === 2 ? dt : -dt) / .8);
-    // A device with fewer pixels shows the drink sharp only when all is at rest. So there everything calms down sooner.
-    const soon = share < 1 && drinks.some(drink => drink.lit > .3);
+    // A device that fell behind shows the drink sharp only when all is at rest. So there everything calms down sooner.
+    const soon = tired && drinks.some(drink => drink.lit > .3);
     light.mist += clamp(mist() - light.mist, -2 * dt, soon ? 4 * dt : dt);
     light.life = clamp(light.life + dt / 2);
     call = Math.min(9, call + dt);
@@ -536,7 +646,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   function settle() {
     finish();
     Object.assign(light, { coolers: want ? 1 : 0, second: want === 2 ? 1 : 0, mist: 0, life: 0 });
-    Object.assign(eye, { x: 0, y: on ? eye.goalY : 0, speed: 0 });
+    Object.assign(eye, { x: 0, y: on ? eye.goalY : 0, wasX: 0, wasY: on ? eye.goalY : 0, speed: 0 });
     wet.fill(0);
     drinks.forEach((drink, index) => {
       const home = want === index + 1 && drink.here, place = home ? 0 : want > index + 1 ? OUT : -FROM[index];
@@ -545,59 +655,101 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   }
 
   function render() {
-    const part = owed / STEP, { view } = BAR.plates[shape], dense = slot => broad[slot] / (view[2] - view[0]);
-    const each = { uFrom: [], uTo: [], uFar: [], uNear: [], uShare: [], uSoft: [], uLean: [], uNative: [], uReach: [], uShape: [] };
+    const part = owed / STEP, between = (was, is) => was + (is - was) * part, look = { x: between(eye.wasX, eye.x), y: between(eye.wasY, eye.y) }, { view } = BAR.plates[shape], dense = slot => broad[slot] / (view[2] - view[0]);
+    const each = { uFrom: [], uTo: [], uFar: [], uNear: [], uShare: [], uSoft: [], uLean: [], uNative: [], uReach: [], uShape: [] }, looks = [], boxes = [], rings = [];
     drinks.forEach((drink, index) => {
       const { run, atlas, frames, body, floor } = BAR[drink.name], { fine } = drink, last = frames.length - 1, end = frames[last][0];
-      const u = drink.was + (drink.place - drink.was) * part, to = spot(u), from = spot(u - drink.speed / 60), near = to[2];
+      const u = between(drink.was, drink.place), to = spot(u, look), from = spot(u - drink.speed / 60, look), near = to[2];
       const next = frames.findIndex(frame => frame[0] > near), b = frames[next < 0 ? last : next], a = frames[next < 0 ? last : Math.max(0, next - 1)];
       const inAtlas = ([size, x, y]) => [size * fine / atlas[0], size * fine / atlas[1], (x - run[0] * size * fine) / atlas[0], (y - run[1] * size * fine) / atlas[1]];
       // The eye follows a drink on its way here, so it is only a little out of focus. Once past the ring it blurs fast.
       // A blurred picture needs less detail.
-      const lens = near < 1 ? .0085 * (1 - near) : .025 * (near - 1), blur = Math.max(1, Math.hypot(to[0] - from[0], to[1] - from[1]) * unit / 8, lens * unit * 1.5);
+      const lens = near < 1 ? .0085 * (1 - near) : .025 * (near - 1), way = Math.hypot(to[0] - from[0], to[1] - from[1]) * unit, blur = Math.max(1, way / 8, lens * unit * 1.5);
+      // A short way and a small blur need fewer looks: they lie a pixel apart at most.
+      looks.push([1, 2, 3, 4, 6].find(n => (way + Math.abs(to[2] - from[2]) * unit) <= n - 1 && (lens <= .001 || lens * unit < .3 * n)) ?? 8);
       const detail = density => Math.log2(density / near / unit * blur), rest = [body, floor].map((box, i) => broad[(index ? 7 : 3) + i] / (box[2] - box[0]));
       // With room for the lens, for a drink that leans and for a can that turns.
       const edges = (side, up, down) => [[-side, 0], [-up, 1], [side, 0], [down, 1]].map(([way, axis], i) =>
         (i < 2 ? Math.min : Math.max)(from[axis] + way * from[2], to[axis] + way * to[2]) + (i < 2 ? -1 : 1) * (lens + .01));
-      each.uReach.push(...edges(1, 1.25, 1.25));
-      each.uShape.push(...edges(.55, 1.25, .25));
+      const home = ease((near - end) / (1 - end)), reach = edges(Math.abs(near - 1) < .03 ? .63 : .4, .36, 1.16), shape = edges(.3, 1.08, .1 * Math.max(1, near));
+      each.uReach.push(...reach);
+      each.uShape.push(...shape);
       each.uFrom.push(...from);
       each.uTo.push(...to);
       each.uFar.push(...inAtlas(a));
       each.uNear.push(...inAtlas(b));
       // The clear part of the glass does not show what is behind it. So the can stays unseen until the glass has made room.
       const free = index && !drinks[0].away ? ease((drinks[0].place - .8) / .6) : 1;
-      each.uShare.push(a === b ? 0 : (near - a[0]) / (b[0] - a[0]), ease((near - end) / (1 - end)), 1 - ease((near - 1.5) / .7), drink.away ? 0 : ease((near - BAR.rest / (BAR.rest + FROM[index])) / .025) * free);
+      each.uShare.push(a === b ? 0 : (near - a[0]) / (b[0] - a[0]), home, 1 - ease((near - 1.5) / .7), drink.away ? 0 : ease((near - BAR.rest / (BAR.rest + FROM[index])) / .025) * free);
       each.uSoft.push(detail(a[0] * fine), detail(rest[0]) - .4, detail(rest[1]) - .4, lens > .001 ? lens : 0);
       each.uNative.push(a[0], b[0], Math.max(0, Math.log2(dense(0) / fine)), Math.max(0, Math.log2(dense(0) / rest[1])));
       each.uLean.push(drink.lean[0] * .21, drink.lean[1] * .21, drink.lean[2], drink.glow * (1 - ease(Math.abs(u) / .4)) * (1 + .045 * light.life * Math.sin(time * Math.PI / 4)));
+      if (each.uShare[index * 4 + 3] > 0) boxes.push(reach, shape);
+      if (each.uLean[index * 4 + 3] > 0) rings.push(GLOW.map((edge, i) => edge + [BAR.x0 / BAR.hc, 1][i % 2] + (i < 2 ? -1.8 : 1.8) * Math.abs(i % 2 ? look.y : look.x)));
     });
-    const { wide, high, x, y, s } = stage, corner = [-x / s, (high - y) / s], pixel = [wide / canvas.width / s, -high / canvas.height / s];
-    if (light.mist > 0) {
+    const gone = Math.max(0, call - STEP + owed), { wide, high, x, y, s } = stage, corner = [-x / s, (high - y) / s], pixel = [wide / canvas.width / s, -high / canvas.height / s];
+    // From edges in page coordinates to pixels, with a little room.
+    const inPixels = ([left, top, right, foot], room = 2) => shared([0, 0, canvas.width, canvas.height], [
+      Math.floor((left - corner[0]) / pixel[0]) - room, Math.floor((foot - corner[1]) / pixel[1]) - room, Math.ceil((right - corner[0]) / pixel[0]) + room, Math.ceil((top - corner[1]) / pixel[1]) + room]);
+    const moist = light.mist > 0 ? inPixels([-1.194, .61, 1.506, 1.45], 2 * FOG) : null, soft = rings.map(box => inPixels(box)).reduce(both, moist);
+    // Soft and slow as it is, the mist may skip a picture. Then it only goes along with the eye.
+    const age = Math.abs(time - fog.time);
+    if (moist && (fog.size !== veilSize() || age > (machine.quick ? 0 : machine.slow ? .045 : .024))) {
+      Object.assign(fog, look, { time });
       gl.useProgram(fog.air);
       veil();
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(...moist.slice(0, 2).map(edge => Math.floor(edge / FOG)), Math.ceil((moist[2] - moist[0]) / FOG) + 1, Math.ceil((moist[3] - moist[1]) / FOG) + 1);
       gl.uniform4f(fog.at.uStage, ...corner, ...pixel.map(length => length * FOG));
-      gl.uniform2f(fog.at.uEye, eye.x, eye.y);
+      gl.uniform2f(fog.at.uEye, look.x, look.y);
       gl.uniform2f(fog.at.uAir, light.mist, Math.max(each.uLean[3], each.uLean[7]));
       gl.uniform1f(fog.at.uTime, time);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.useProgram(fog.program);
     }
-    gl.uniform4f(at.uStage, ...corner, ...pixel);
-    for (const [name, values] of Object.entries(each)) gl[`uniform${values.length / 2}fv`](at[name], values);
-    gl.uniform4f(at.uLight, light.coolers, ease(light.second), light.mist, light.life);
-    gl.uniform2f(at.uEye, eye.x, eye.y);
-    gl.uniform1f(at.uLit, drinks[0].lit);
-    gl.uniform4fv(at.uView, view);
-    gl.uniform2f(at.uPlate, Math.log2(dense(0) / unit) - .4, Math.log2(dense(1) / unit) - .4);
-    gl.uniform1f(at.uTime, time);
-    gl.uniform1f(at.uCall, call < 1.6 * lead ? .12 + .88 * Math.pow(call / lead, 1.7) : 0);
-    gl.uniform1i(at.uFilm, wet.some(n => n >= .01));
-    gl.uniform1f(at.uSide, side);
-    gl.uniform1fv(at.uWet, wet);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Only what is in the window, or soon will be. The canvas keeps what it showed before.
+    const rows = sight.map(edge => Math.round(canvas.height * (1 - edge))), drink = boxes.map(box => inPixels(box)).reduce(both, null);
+    let open = [0, clamp(rows[1], 0, canvas.height), canvas.width, clamp(rows[0], 0, canvas.height)];
+    // After a new start or a new size it shows nothing yet, and before a rest nobody draws the remainder. So then all of it.
+    if (!last || resting) open = [0, 0, canvas.width, canvas.height];
+    const ready = !!blend?.ready && blend.look === light.second && blend.of === shape && settled();
+    // Above the bar everything stands as long as the eye and the lamps do. Only where a drink is or was it has to be drawn again.
+    const state = [canvas.width, canvas.height, ...corner, look.x, look.y, light.coolers, light.second, shape, ready].join();
+    const same = last?.state === state && last.low <= open[1] && last.high >= open[3], shows = both(drink, soft), changed = both(shows, last?.shows);
+    const stands = same && String(shows) === String(last.shows), low = stands ? Math.min(last.low, open[1]) : open[1], top = stands ? Math.max(last.high, open[3]) : open[3];
+    last = { state, shows, low, high: top };
+    if (same) open = shared(open, both(inPixels([corner[0], .05, corner[0] + canvas.width * pixel[0], corner[1]]), changed));
+    if (!open) return;
+    const inside = drink && shared(open, drink), rest = around(open, inside), areas = [rest, [], inside ? [inside] : []];
+    if (soft) [areas[0], areas[1]] = [rest.flatMap(box => around(box, soft)), rest.map(box => shared(box, soft)).filter(Boolean)];
+    gl.enable(gl.SCISSOR_TEST);
+    areas.forEach((area, index) => {
+      if (!area.length) return;
+      const { program, at } = layers[index] ?? layers[2];
+      gl.useProgram(program);
+      gl.uniform4f(at.uStage, ...corner, ...pixel);
+      for (const [name, values] of Object.entries(each)) gl[`uniform${values.length / 2}fv`](at[name] ?? null, values);
+      gl.uniform1iv(at.uLooks ?? null, looks);
+      gl.uniform4f(at.uLight, light.coolers, ease(light.second), light.mist, light.life);
+      gl.uniform2f(at.uEye, look.x, look.y);
+      gl.uniform2f(at.uDrift ?? null, look.x - fog.x, look.y - fog.y);
+      gl.uniform1f(at.uLit ?? null, drinks[0].lit);
+      gl.uniform4fv(at.uView, view);
+      gl.uniform2f(at.uPlate, Math.log2(dense(0) / unit) - .4, Math.log2(dense(1) / unit) - .4);
+      gl.uniform1f(at.uTime, time);
+      gl.uniform1f(at.uCall, gone < 1.6 * lead ? .12 + .88 * Math.pow(gone / lead, 1.7) : 0);
+      gl.uniform1i(at.uReady, ready);
+      gl.uniform1i(at.uFilm, wet.some(n => n >= .01));
+      gl.uniform1f(at.uSide, side);
+      gl.uniform1fv(at.uWet, wet);
+      for (const [left, low, right, high] of area) {
+        gl.scissor(left, low, right - left, high - low);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    });
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   function fit() {
@@ -605,6 +757,8 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     const { wide, high, dpr, x, s } = stage;
     // Never more than four million pixels, and fewer in motion on a device that cannot keep up.
     const scale = Math.min(dpr, Math.sqrt(4e6 / wide / high)) * (resting ? 1 : share), size = [wide, high].map(length => Math.max(1, Math.round(length * scale)));
+    last = null;
+    if (fog) fog.size = '';
     if (canvas.width !== size[0]) canvas.width = size[0];
     if (canvas.height !== size[1]) canvas.height = size[1];
     gl.viewport(0, 0, ...size);
@@ -621,6 +775,8 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
       queued = false;
       // It never begins without the drink that should stand there.
       if (!stage || !shape || (!shown && want && !drinks[want - 1].here) || gl.isContextLost()) return;
+      // All of it: nobody knows which part will be in the window when it comes into sight.
+      last = null;
       render();
       if (!shown) { shown = true; ready?.(); }
     });
@@ -632,33 +788,73 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   function draw(step, now) {
     if (!stage || !shape || gl.isContextLost()) return false;
     // Real time, so a drink takes as long on a slow phone as on a fast one.
-    const passed = on && step && before ? Math.min(now - before, 5) : 0;
+    const passed = on && step && before ? Math.min(now - before, 5) : 0, every = drawn === before;
+    // Whoever comes back into sight gets all of it first.
+    if (!step) last = null;
     before = now;
     for (owed += passed; owed >= STEP; owed -= STEP) advance(STEP);
     const calm = drinks.every((drink, index) => drink.away ? want !== index + 1 : !drink.speed && !drink.place) && Math.abs(eye.speed) < .001 && Math.abs(eye.goalY - eye.y) < .001;
+    // The drink stands, but it still sways, or the light of the ring climbs through it.
+    const sways = drinks.some(drink => drink.lean.some(n => Math.abs(n) > .004) || Math.abs(drink.surge) > .3 || (drink.lit > 0 && drink.lit < 1.6));
+    if (!calm) stirred = now;
     if (due.length && (calm || want === 2)) due.shift()();
     // A device that cannot keep up gets fewer pixels. Once all has come to rest it draws one sharp picture and pauses.
+    // Where the slowness is known already, a slide or a scroll begins lighter. The pointer alone changes nothing.
     gap += (passed - gap) * .2;
     late = passed > .04 && passed < 3 ? late + passed : Math.max(0, late - passed);
-    if (late > .8) { share = Math.max(.35, share * Math.sqrt(Math.min(1, .03 / gap))); late = drawn = 0; fit(); }
-    const done = share < 1 && calm && !due.length && light.coolers === 1 && [0, 1].includes(light.second) && Math.abs(light.mist - mist()) < .001 && drinks.every(drink => drink.lean.every(n => !n));
-    if (done !== resting) { resting = done; drawn = 0; fit(); final = 2; }
+    const lighter = size => { share = size; late = drawn = 0; fit(); };
+    if (machine.slow && share > .7 && (drinks.some(drink => drink.speed) || Math.abs(eye.goalY - eye.y) > .001)) lighter(.7);
+    if (late > .6) { tired = true; lighter(Math.max(.35, share * Math.sqrt(Math.min(1, .03 / gap)))); }
+    // A phone that saves power shows thirty pictures a second, evenly. That is no reason to rest: it gets its dots back as soon as
+    // everything stands. So does a device that has proven fast since, for example because the page was only loading before.
+    // That one twice at most, so that one in between does not change to and fro.
+    if (share < 1 && calm && !resting && (machine.quick ? lifts : !tired && !sways)) {
+      if (machine.quick) lifts -= 1;
+      tired = false;
+      fade();
+      lighter(1);
+    }
+    const done = tired && calm && !due.length && light.coolers === 1 && [0, 1].includes(light.second) && Math.abs(light.mist - mist()) < .001 && drinks.every(drink => drink.lean.every(n => !n));
+    if (done !== resting) {
+      if (done) fade();
+      else soft?.remove();
+      resting = done;
+      drawn = 0;
+      fit();
+      final = 2;
+    }
     if (done) {
       // Some WebKit browsers show the first picture in a new size only together with the next one. So the last one is drawn twice.
       if (final) { final -= 1; render(); return; }
       before = 0;
       return false;
     }
-    // Thirty pictures a second are enough as long as everything stands.
-    if (calm && now - drawn < .03) return;
+    // Thirty pictures a second are enough as long as everything stands. A fast device draws all of them until a while after the
+    // last movement, when the mist has spread. It need not hum for somebody who only reads.
+    const pace = !calm || sways ? 0 : machine.quick && now - stirred < 2 ? .012 : .03;
+    if (now - drawn < pace) return;
+    if (every) machine.tell(passed * 1000);
     drawn = now;
+    mixPlates();
     render();
+  }
+  // The sharp picture comes up softly through the one with fewer dots.
+  function fade() {
+    soft?.remove();
+    if (!last) return;     // the canvas has just been emptied, and black must not show
+    soft = canvas.cloneNode();
+    const paper = soft.getContext('2d');
+    if (!paper) return;    // without memory for a second picture the sharp one comes at once
+    paper.drawImage(canvas, 0, 0);
+    canvas.after(soft);
+    const one = soft;
+    one.animate({ opacity: [1, 0] }, { duration: 350, easing: 'ease-out' }).finished.then(() => one.remove(), () => one.remove());
   }
   function onLost(event) {
     event.preventDefault();
     due = [];
-    at = {};
-    fog = null;
+    layers = [];
+    fog = last = blend = null;
     shape = '';
     drinks.forEach(drink => { drink.here = false; });
     hide();
@@ -672,6 +868,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
       settle();
       paint();
       second();
+      spare().catch(() => {});
     } catch { /* The page keeps its still pictures. */ }
   }
   // The other drink comes after everything the first one needs. Until then the page shows its still picture.
@@ -701,6 +898,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
   second();
+  spare().catch(() => {});    // without them everything only costs more
 
   return {
     // Is a drink on its way, and can it be seen?
@@ -724,7 +922,14 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
       loop.queue();
     },
     // The coolers at the far end go on when the stage comes into sight. Later the head sinks a little with the scroll.
-    enter(t, track = 0) { eye.goalY = .22 * (1 - ease(t)) - .08 * track; awake = t > .3; if (on) loop.queue(); },
+    enter(t, track = 0, from = 0, to = 1) {
+      // The faster the page runs, the farther it may be ahead of the next picture.
+      const far = 1.5 * Math.abs(from - place);
+      place = from;
+      sight = [from - far, to + far];
+      eye.goalY = .22 * (1 - ease(t)) - .08 * track; awake = t > .3;
+      if (on) loop.queue();
+    },
     // The picture moves against the pointer, as if one leaned over to look.
     point(x) { eye.goalX = x === null ? 0 : -.1 * clamp(x, -1, 1); if (on) loop.queue(); },
     tap(x, y) {

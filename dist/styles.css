@@ -544,6 +544,10 @@ body:has(#pair[open]){overflow:hidden}
   .horizon div{font-size:14vw}
 }
 @media (max-height: 550px) { :root { --nav: 3.75rem; } }
+/* What the scroll moves lies on layers of its own. Otherwise the shade over the whole planet, the words and the night above the bar
+   are painted anew for every frame of the scroll. */
+[data-motion=on] :is(.hero-visual,.hero-content){will-change:translate,scale,opacity}
+[data-motion=on] .cooler::before,.scroll-progress{will-change:transform}
 [data-motion=on] .hero-visual{scale:calc(1 + var(--leave,0)*.18);translate:0 calc(var(--leave,0)*18%)}
 [data-motion=on] .hero-content{translate:0 calc(var(--leave,0)*-12%);opacity:calc(1 - var(--leave,0)*.75)}
 [data-motion=on] .horizon img {translate:0 calc((1 - var(--rise,1))*36%);rotate:calc((1 - var(--rise,1))*-9deg);transform-origin:68% 50%}

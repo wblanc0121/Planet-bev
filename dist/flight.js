@@ -1,7 +1,7 @@
 // The camera's way through the pour: it begins close up at the mouth of the bottle, rides down with the whiskey, and flies out
 // to where the glass stands beside the order form. All of it is the photograph, cut into two layers: glass, stream and bottle
 // in front, the bar and the shelves far behind. How the pictures were made: art/pour.
-import { picture, SIDE, whiskey } from './orbit.js';
+import { picture, SIDE, translated, whiskey } from './orbit.js';
 import { between, calm, clamp, ease, refused } from './voyage.js';
 
 // Places are points of order-pour.webp, counted from the upper left. The glass is 494 of them wide, about 8 cm.
@@ -180,6 +180,7 @@ export async function loadFlight(small) {
     async prepare(chip, translate, isGone) {
       gl = chip;
       const mine = [behind, ahead].map(translate);
+      await translated(gl, mine.map(one => one.program));
       const ready = one => {
         if (!gl.getProgramParameter(one.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(one.program));
         const count = gl.getProgramParameter(one.program, gl.ACTIVE_UNIFORMS);
@@ -226,7 +227,7 @@ export async function loadFlight(small) {
       if (!names.uWindow) return;
       gl.uniform1f(names.uCut, Number(at < 1));
       gl.uniform2f(names.uFocus, x, y);
-      gl.uniform1f(names.uFine, Math.max(0, Math.log2(images[0].naturalWidth / WINDOW[2] / dots / zoom)));
+      gl.uniform1f(names.uFine, Math.max(0, Math.log2(images[0].width / WINDOW[2] / dots / zoom)));
     },
     look,
     // Draws both layers with paint(program, net, isAhead).

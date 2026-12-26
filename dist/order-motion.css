@@ -1,3 +1,9 @@
+/* What story.js writes for every step of the scroll belongs to one element alone. Inherited, the browser would work out the styles
+   of everything inside it as well. */
+@property --leave { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --enter { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --travel { syntax: "<number>"; inherits: false; initial-value: .5; }
+@property --ticket { syntax: "<number>"; inherits: false; initial-value: 0; }
 /* Keep the stage and the ticket's scroll measurements in document flow. */
 [data-motion=on] .custom-order .order-world {
   will-change: transform, translate, scale;
@@ -6,6 +12,7 @@
   scale: calc(1.13 + .14 * (1 - var(--enter, 1)));
 }
 [data-motion=on] .custom-order .order-heading em {
+  will-change: translate;
   translate: calc((1 - var(--enter, 1)) * 32%) 0;
 }
 /* The heading and the ticket hold links and buttons. Their place follows the scroll alone, never script or

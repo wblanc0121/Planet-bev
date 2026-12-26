@@ -1,6 +1,6 @@
 // One canvas draws all three planets, and how one turns into the next.
-import { between, calm, clamp } from './voyage.js';
-import { band, bare, bubbles, cutout, inside, lonely, outside, rings, round, slopes, thing, unpack, vertexBall, vertexBand, vertexRound, vertexThing } from './bloom.glsl.js';
+import { between, calm, clamp, machine } from './voyage.js';
+import { band, bare, bubbles, copy, cutout, inside, lonely, outside, rings, round, slopes, thing, unpack, vertexBall, vertexBand, vertexRound, vertexThing } from './bloom.glsl.js';
 
 const vertexSource = `
   attribute vec2 aPosition;
@@ -157,11 +157,24 @@ const bubble = `
     gl_FragColor = vec4(seen, 1.) * smoothstep(.3, .62, seen.r) * (1. - smoothstep(.85, 1., length(vCorner))) * (1. - max(foam, max(band, hop))) * uShow;
   }`;
 
+// On a slow computer a change has this share of the width and the height at first, and never less than the second. Below 440 dots
+// from top to bottom the bright edge of the planet would fall apart into beads.
+const FEWER = .6, LEAST = .5, ROWS = 440;
+
 // Drops and bubbles look like these two in the picture of the beer, and like these two in that of the wine: middle and radius.
 const roundOnes = { 1: [[-.099, .2744, .0335], [-.6448, .2345, .033]], 2: [[.801, -.923, .054], [-.628, .247, .03]] };
 const any = (i, k) => (i * k + .37) % 1;   // scattered, but always in the same way
 
 const swirl = './assets/planet-swirl.webp';   // art/planet-swirl
+
+// The drawing follows the scroll like something with a little weight: a notch of the mouse wheel is no jerk in the swirl. It never
+// swings over, and it arrives. This is the exact way of a damped spring, so it is the same at every frame rate.
+const FOLLOW = 20;   // per second. At a steady scroll the drawing is 2 / 20 of a second behind
+export function follow({ place, speed }, goal, seconds) {
+  const off = place - goal, pull = speed + FOLLOW * off, left = Math.exp(-FOLLOW * seconds);
+  const next = { place: goal + (off + pull * seconds) * left, speed: (speed - FOLLOW * pull * seconds) * left };
+  return Math.abs(next.place - goal) < 2e-4 && Math.abs(next.speed) < 4e-3 ? { place: goal, speed: 0 } : next;
+}
 
 export function startPlanets({ visual, canvas, images, moving }) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
@@ -169,7 +182,10 @@ export function startPlanets({ visual, canvas, images, moving }) {
 
   const pointer = { x: .75, y: .48 };
   let lastPointer = 0;
-  let scroll = 0;
+  let goal = 0;         // where the page is in the opening, from 0 to 1
+  let drawn = null;     // where the drawing is on its way there, and how fast. null: it starts at the goal
+  let turned = null;    // site.js: how far a drink has faded in at a place of the opening
+  let scroll = 0;       // the place that is drawn now, and what follows from it
   let from = 0;
   let fade = 0;
   let ahead = 0;        // how close a change is, from 0 to 1
@@ -186,13 +202,19 @@ export function startPlanets({ visual, canvas, images, moving }) {
   const since = images.map(() => performance.now());
   const shown = [true, true, true];
 
-  // The share of the full resolution in use now, and the share that fades use on this device.
-  let size = 1;
-  let fadeSize = 1;
+  // A change on a slow computer has fewer dots, down to LEAST of the width and the height. A planet at rest is always sharp.
+  let least = 1;        // the share that changes use on this computer
+  let size = 1;         // the share in use now
+  let good = 0;         // how many pictures in a row came without delay
+  let needed = 60;      // after so many of them this computer is given its full sharpness again
   let gaps = [];
-  let lastFrame = 0;
-  let lastScroll = 0;
+  let small = null;     // the picture that the fewer dots are drawn into
+  let aim = [null, 1, 1];   // where drawings go now, and how big that is
+  let lastTick = 0;     // the last frame in which something was drawn. 0: there was a pause after it
+  let lastMove = 0;     // when the drawing last was on its way
   let lastDrawn = 0;
+  let lastWalk = 0;
+  let resized = false;  // the page has not told its new place yet
 
   // Nothing here waits for the translation, so the browser can do it beside the page.
   function build(vertex, fragment) {
@@ -254,6 +276,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     planets = [...images, glass].map(() => ({ texture: createTexture(), uploaded: '', tries: 0 }));
     state = build(vertexSource, fragmentSource);
+    small = null;
   }
 
   function upload(planet, image) {
@@ -290,11 +313,40 @@ export function startPlanets({ visual, canvas, images, moving }) {
     if (values.uPlanet >= 0) show(planets[values.uPlanet].texture, 1);
     use(part, { uGlass: 0, uPicture: 1, ...values });
     drawShape('page');
-    // From here on, drawings go to the page again.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // From here on, drawings go where they went before.
     gl.deleteFramebuffer(target);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    aimAt(...aim);
     return texture;
+  }
+
+  function aimAt(target, width, height) {
+    aim = [target, width, height];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, width, height);
+  }
+
+  // Fewer dots go into a corner of a picture that is as big as the canvas, and from there onto the canvas. So the share can change in
+  // any frame, and nothing has to be set up anew. That would hold up the page.
+  function aimSmall() {
+    const { width, height } = canvas;
+    if (small?.width !== width || small.height !== height) {
+      if (small) {
+        gl.deleteFramebuffer(small.target);
+        gl.deleteTexture(small.texture);
+      }
+      small = { width, height, texture: createTexture(), target: gl.createFramebuffer(), part: small?.part || build(vertexSource, copy) };
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, small.target);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.texture, 0);
+    }
+    aimAt(small.target, Math.round(width * size), Math.round(height * size));
+  }
+  function showSmall() {
+    const [, width, height] = aim;
+    aimAt(null, canvas.width, canvas.height);
+    show(small.texture, 0);
+    use(small.part, { uSmall: 0, uShare: [width / small.width, height / small.height], uDot: [1 / small.width, 1 / small.height] });
+    drawShape('page', gl.TRIANGLES);
   }
 
   // Now the stirred glass. The first swipe comes about a second after the first planet, and the next one leads into a change. So as
@@ -302,7 +354,11 @@ export function startPlanets({ visual, canvas, images, moving }) {
   const soon = () => scroll < .75;
   async function fillGlass() {
     const mine = state;
-    mine.filled = true;
+    mine.filled = mine.filling = true;
+    await prepareGlass(mine);
+    mine.filling = false;
+  }
+  async function prepareGlass(mine) {
     if (!gl.getExtension('OES_standard_derivatives')) return;
     // Waits for its turn, and until all that is needed is there. False: it is not worth waiting any longer.
     const turn = async (...needed) => {
@@ -409,28 +465,59 @@ export function startPlanets({ visual, canvas, images, moving }) {
     // A phone has up to three dots for each point of the page. It gets a few more than the 800 of its picture: a liquid that moves is
     // read between them, and would look softer than the still picture.
     const most = phone.matches ? Math.max(1.2, Math.min(2, 900 / Math.max(width, height, 1))) : Math.min(1.2, 1500 / (width || 1));
-    const scale = Math.min(devicePixelRatio || 1, most) * size;
+    const scale = Math.min(devicePixelRatio || 1, most);
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    aimAt(null, canvas.width, canvas.height);
     syncImages();
   }
 
-  // Where fades run slowly, draw the next ones with fewer pixels. Planets at rest always stay sharp.
-  function pace(now, still) {
-    const gap = now - lastFrame;
-    lastFrame = now;
-    const fading = fade > 0 && fade < 1;
-    // A gap of 400 or more is a pause, not a slow frame.
-    if (fading && gap < 400 && gaps.push(gap - (still ? 70 : 0)) === 24) {
-      const manyLate = gaps.sort((a, b) => a - b)[17] > 20;
-      if (manyLate) fadeSize = Math.max(.7, fadeSize * .85);
-      gaps = [];
+  // Everything that is drawn follows from this one place. So the same place always shows the same picture, from above and from below.
+  function placeAt(place) {
+    scroll = place;
+    ahead = 1 - between(Math.min(Math.abs(place - 1 / 3), Math.abs(place - 2 / 3)), .125, .16);   // site.js says where each change is
+    const beer = turned(1 / 3, place), wine = turned(2 / 3, place);
+    from = Number(wine > 0);
+    fade = wine || beer;
+    [1 - beer, beer - wine, wine].forEach((weight, index) => {
+      if (weight > 0 && !shown[index]) since[index] = performance.now();
+      shown[index] = weight > 0;
+    });
+  }
+
+  // One step towards the page. Over a far jump, as by a link, it does not play the whole journey, and it never stays far behind.
+  function walk(now) {
+    if (!turned) return;
+    if (!drawn) drawn = { place: goal, speed: 0 };
+    else if (drawn.place !== goal || drawn.speed) {
+      drawn = follow(drawn, goal, Math.max(0, now - lastWalk) / 1000);
+      drawn.place = clamp(drawn.place, goal - .3, goal + .3);
+      lastMove = now;
     }
-    const next = fading ? fadeSize : 1;
-    if (next !== size) {
-      size = next;
-      resize();
+    lastWalk = now;
+    placeAt(drawn.place);
+  }
+
+  // Learns from the milliseconds since the last picture how many dots a change may have here. A change costs about three times as much
+  // as a planet at rest. So a computer that is late now and then on the way to one starts it with fewer dots at once.
+  function pace(gap) {
+    machine.tell(gap);
+    if (gap >= 400) return;   // a pause
+    good = gap > 24 ? 0 : good + 1;
+    gaps.push(gap);
+    if (gaps.length > 8) gaps.shift();
+    if (least === 1) {
+      if (!machine.slow && gaps.filter(one => one > 24).length < 4) return;
+      least = FEWER;
+      gaps = [];
+    } else if (ahead === 1 && gaps.length > 5) {
+      const middle = gaps.sort((a, b) => a - b)[gaps.length >> 1];
+      if (middle > 20) least = Math.max(LEAST, least * Math.sqrt(17 / middle));
+      gaps = [];
+    } else if (machine.quick && !ahead && good > needed) {
+      // A second without delay: perhaps it was something else that was slow. So this computer gets another chance, and each time it
+      // has to wait twice as long for the next one. It begins where a planet is at rest, so that nobody sees it.
+      [least, needed, gaps] = [1, needed * 2, []];
     }
   }
 
@@ -607,33 +694,50 @@ export function startPlanets({ visual, canvas, images, moving }) {
 
   function draw(now, atOnce) {
     frame = 0;
-    // Where nobody scrolls, 30 pictures a second are enough, and for the slow drift in the middle of a change 16.
-    const still = now - lastScroll > 250;
-    if (still && !atOnce && !stir?.untried && now - lastDrawn < (fade % 1 ? 60 : 30)) return schedule();
+    walk(now);
+    // Where nobody scrolls, a fast computer still draws every picture. For others 30 a second have to be enough, and for the slow drift
+    // in the middle of a change 16. One that is not known yet goes on for a moment after the scroll, to show what it can do.
+    const quick = machine.quick && least === 1, still = now - lastMove > (quick || machine.slow ? 400 : 1100);
+    if (still && !quick && !atOnce && !stir?.untried && now - lastDrawn < (fade % 1 ? 60 : 30)) {
+      lastTick = 0;
+      return schedule();
+    }
     const [before, after] = [planets[from], planets[from + 1]];
     // Until a picture has arrived, the page shows its own still pictures.
     if (fade < 1 && !before.uploaded || fade > 0 && !after.uploaded) {
       visual.classList.remove('has-liquid');
+      lastTick = 0;
       return;
     }
     // Before a change the liquid settles with the scroll, and after it, it wakes up slowly.
     calmed = Math.max(ahead, calmed - (now - lastDrawn) / 900);
+    // Only pictures one right after the other tell how fast this computer is, and only while nothing is being prepared beside them.
+    if (lastTick && !state.filling && !stir?.untried && (quick || !still)) pace(now - lastTick);
+    lastTick = now;
     lastDrawn = now;
-    pace(now, still);
     // The first drawing with a program takes long. So each step of the change is drawn once where nobody sees it: the planets cover it.
     if (stir?.untried) {
       const real = fade;
       fade = .5;
       drawChange(now, 1, 1, --stir.untried);
+      if (!small) {
+        size = FEWER;
+        aimSmall();
+        showSmall();
+      }
       fade = real;
       if (!stir.untried) {
         stir.since = now;
         visual.classList.add('has-swirl');   // the checks wait for it
       }
     }
+    // Fewer dots come and go with the place of the scroll, and after it the planet gets sharp within a quarter of a second.
+    const share = 1 - (1 - Math.min(1, Math.max(least, ROWS / canvas.height))) * ahead * (1 - between(now - lastMove, 120, 370));
+    size = atOnce || share > .98 ? 1 : share;
     // The swirl begins and ends as the planet at rest. Where it arrives late, it comes in over the plain fade.
     const here = stir ? between(now - stir.since, 0, 600) : 0;
     const edge = Math.min(fade, 1 - fade), shown = here * between(edge, 0, .045);
+    if (size < 1) aimSmall();
     if (shown < 1) {
       const rest = here < 1 ? fade : Math.round(fade);
       if (rest < 1) drawRest(now, from, 1, here * calmed);
@@ -641,6 +745,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
     }
     if (here > 0 && fade % 1) drawChange(now, here, shown);
     if (here > 0 && !(fade % 1) && from + fade === 1) drawBubbles(now / 1000, here * (1 - calmed));
+    if (size < 1) showSmall();
     visual.classList.add('has-liquid');
     glass.src ||= swirl;
     if (!state.filled) fillGlass();
@@ -655,7 +760,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
 
   function stop() {
     cancelAnimationFrame(frame);
-    frame = 0;
+    frame = lastTick = 0;
   }
 
   for (const image of images) image.addEventListener('load', syncImages);
@@ -672,6 +777,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
   // A new size empties the canvas, so it is filled again before anybody sees that, also behind the open guide.
   new ResizeObserver(() => {
     resize();
+    resized = true;
     if (!state || !moving || !lastDrawn) return;
     stop();
     draw(performance.now(), true);
@@ -694,17 +800,13 @@ export function startPlanets({ visual, canvas, images, moving }) {
       pointer.y = (1 - y) * .5;
       lastPointer = performance.now();
     },
-    // beer and wine say how far each has faded in, from 0 to 1.
-    setScroll(progress, beer, wine) {
-      if (scroll !== progress) lastScroll = performance.now();
-      scroll = progress;
-      ahead = 1 - between(Math.min(Math.abs(progress - 1 / 3), Math.abs(progress - 2 / 3)), .125, .16);   // site.js says where each change is
-      from = Number(wine > 0);
-      fade = wine || beer;
-      [1 - beer, beer - wine, wine].forEach((weight, index) => {
-        if (weight > 0 && !shown[index]) since[index] = performance.now();
-        shown[index] = weight > 0;
-      });
+    // progress: from 0 to 1. fadedIn(edge, progress): how far the drink whose change is at this edge has faded in there.
+    setScroll(progress, fadedIn) {
+      turned = fadedIn;
+      // Out of sight, and over a far jump, it is there at once. So it is in a window of a new size, where the same scroll is another place.
+      if (!visible || !lastDrawn || resized || Math.abs(progress - goal) > .3) drawn = null;
+      resized = false;
+      goal = progress;
       schedule();
     },
     // At rest behind something, so that the browser works out the blur in front of them only once.
@@ -718,6 +820,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
       moving = enabled;
       if (enabled) {
         since.fill(performance.now());
+        drawn = null;
         schedule();
       } else {
         stop();

@@ -559,16 +559,16 @@ function paintJourney(scroll){
   const extent = Math.max(1,journey.offsetHeight-hero.offsetHeight);
   const progress = Math.min(1,Math.max(0,scroll/extent));
   const step = Math.min(2,Math.floor(progress*3));
-  const blend = edge=>{
+  const blend = (edge,progress)=>{
     if(!moving) return Number(progress>=edge);
     // Slow at both ends, but without a rush through the middle, where the two liquids look best.
     const t = Math.min(1,Math.max(0,(progress-edge)*4+.5));
     return t*(.4+.6*t*(3-2*t));
   };
-  const beer = blend(1/3), wine = blend(2/3);
+  const beer = blend(1/3,progress), wine = blend(2/3,progress);
   frames[1].style.opacity = beer;
   frames[2].style.opacity = wine;
-  liquidBackdrop?.setScroll(progress,beer,wine);
+  liquidBackdrop?.setScroll(progress,blend);
   chapters.style.setProperty('--progress',(progress*100)+'%');
   if(chapter===step)return;
   chapter = step;
