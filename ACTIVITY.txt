@@ -2171,3 +2171,26 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
   https://github.com/wblanc0121/Planet-bev/commit/4f8f8f968123d5f99669752e328acabfd07bc47f
     M checks/home.spec.mjs
     M dist/styles.css
+
+[2026-12-26T04:02:02Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51893965344
+  4f8f8f968123d5f99669752e328acabfd07bc47f -> a0833a01a25ac69df9da8c9a5d1a5897524f4212
+  2026-12-26T04:01:48Z | Claude | Make every scene move more smoothly, on fast and on slow computers
+  https://github.com/wblanc0121/Planet-bev/commit/a0833a01a25ac69df9da8c9a5d1a5897524f4212
+    M PROJECT-MEMORY.md
+    M dist/bloom.glsl.js
+    M dist/cooler-bar.js
+    M dist/cooler.js
+    M dist/finale-lights.js
+    M dist/flight.js
+    M dist/lakes-water.js
+    M dist/lakes.js
+    M dist/liquid.js
+    M dist/orbit.js
+    M dist/order-motion.css
+    M dist/site.js
+    M dist/story.js
+    M dist/styles.css
+    M dist/voyage.js
+    M tests/flight.spec.mjs
+    M tests/motion.spec.mjs
+    A tests/smooth.spec.mjs
