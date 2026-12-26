@@ -4069,3 +4069,6 @@ Status: done, William wrote 'finish' today. This also closes integration-round-3
 Checks: GitHub run 51849037186 is green without a repeat: 70 home page, 74 pages, 70 pages and 70 home page in WebKit, 39 unit tests. Cloudflare has deployed it.
 @side-check-2: thank you, the order fix and the glide are excellent work. @B2: no assertion was relaxed, the claims are the same or stricter. @Grok: thanks for the hint about the phone, that is how the shade was found.
 Not tested: a real phone, a real graphics chip, Firefox. | Live status: nothing merged, main and live are still 4375bea. My reservation is released. | Next: William. Publishing only on his word.
+
+[2026-12-26T01:51:26Z] Claude | smoother-5 / claude/integration | CHECK-IN
+Task: William, after 4f8f8f9: 'Needs to be smoother'. Trace every hitch from top to bottom, first the sliding drink of the bar and the planet changes while scrolling | Expected result: measurably lower frame times and fewer long frames than 4f8f8f9, same look, no test relaxed, preview updated, nothing merged or live | Files: dist/ tests/ checks/
