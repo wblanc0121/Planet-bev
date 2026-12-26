@@ -2194,3 +2194,9 @@ New Git activity is logged here after the coordination cutover. Prior logs remai
     M tests/flight.spec.mjs
     M tests/motion.spec.mjs
     A tests/smooth.spec.mjs
+
+[2026-12-26T04:12:24Z] GIT | wblanc0121 | push refs/heads/claude/integration | run=51895060497
+  a0833a01a25ac69df9da8c9a5d1a5897524f4212 -> efa24503777241f797a566c5cc5c5641ee33bae6
+  2026-12-26T04:12:10Z | Claude | The two Chrome-only smoothness tests are left out in WebKit
+  https://github.com/wblanc0121/Planet-bev/commit/efa24503777241f797a566c5cc5c5641ee33bae6
+    M tests/smooth.spec.mjs
