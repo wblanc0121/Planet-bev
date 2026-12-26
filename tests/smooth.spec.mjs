@@ -18,7 +18,8 @@ const goTo = (page, place) => page.evaluate(place => scrollTo({ top: document.qu
 
 // An image element is unpacked on the page's own time when it is handed over, also after decode(). For a large one that is longer
 // than a frame, in the middle of the scroll.
-test('the bar, the pour, the map and the shop at night get their pictures already unpacked', async ({ page }) => {
+test('the bar, the pour, the map and the shop at night get their pictures already unpacked', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'WebKit keeps the image elements on purpose, see unpack in voyage.js');
   await page.addInitScript(() => {
     window.handed = [];
     const { texImage2D } = WebGL2RenderingContext.prototype;
@@ -40,7 +41,8 @@ test('the bar, the pour, the map and the shop at night get their pictures alread
 });
 
 // The shade over the planet, the words and the night above the bar were painted anew for every frame, each as large as the window.
-test('scrolling through the opening paints next to nothing again', async ({ page, browser }) => {
+test('scrolling through the opening paints next to nothing again', async ({ page, browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chrome counts what it paints');
   await freeDrawing(page);
   await page.goto('/');
   await expect(page.locator('.hero-visual')).toHaveClass(/has-liquid/, { timeout: 30_000 });
