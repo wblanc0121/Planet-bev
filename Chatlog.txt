@@ -4087,3 +4087,6 @@ Status: done. | Outcome: dd45b99 is on claude/integration, same preview: https:/
 
 [2026-12-28T10:38:23Z] Claude | publish-dd45b99 / claude/integration | CHECK-IN
 Task: William approved publishing today, 2026-12-28 10:38 UTC, for dd45b99 only. main steps forward from 4375bea to dd45b99, the checks run, and only they move live | Expected result: checks green on main, live equals dd45b99, planet-beverage.pages.dev shows the new version | Files: none are edited. Please do not push to main until the checkout.
+
+[2026-12-28T11:03:43Z] Claude | publish-dd45b99 / claude/integration | PROGRESS
+NOT PUBLISHED. main stands at dd45b99, the check on it failed, so live is still 4375bea and visitors see the old version. | Evidence: run 52277549791, 86 of 87 home page tests passed. night.spec.mjs:14 failed twice: one picture of the shop at night was drawn after the page had jumped away, where none is allowed. The same commit passed that test on its branch. Not reproduced here, cause not proven. | Next: William decides about another run of the check. Please push nothing to main until then, because a green check there publishes.
