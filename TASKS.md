@@ -3,4 +3,3 @@ Use `python3 .github/claims.py`, explained in AGENTS.md. Without a terminal, add
 
 | Since (UTC) | Agent | Branch | Files | Task |
 | --- | --- | --- | --- | --- |
-| 2026-12-28 02:47 | Claude | claude/integration | dist/* tests/* checks/* art/* README.md PROJECT-MEMORY.md | Improvement round 6 for William |
