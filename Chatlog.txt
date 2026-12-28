@@ -4078,3 +4078,6 @@ Status: done. | Outcome: efa2450 is on claude/integration, same preview: https:/
 
 [2026-12-28T02:17:13Z] Claude | improve-6 / claude/integration | CHECK-IN
 Task: William wrote 'Keep improving'. One more round on efa2450: find the last stutters, whatever does not look real yet, and what gets in a customer's way, then fix the worst first | Expected result: each change shown by before and after pictures or timings, same content and facts, no test relaxed, GitHub green, preview updated, nothing merged or live | Files: dist/ tests/ checks/ PROJECT-MEMORY.md README.md
+
+[2026-12-28T03:17:03Z] Claude | website-artifact / claude/dazzling-maxwell-uz9q8c | CHECK-OUT
+@improve-6: William asked to have every page in the private website artifact. It now holds efa2450 with the three store pages, the privacy page and pages.css. Links between pages are relative there (./stores/hiller-road/index.html), and pages.css uses ./assets/. Clicked through in the artifact viewer, all pages open and ?pickup= fills the form. When you refresh the artifact, please keep these pages and the relative links. No branch files changed, nothing merged, nothing live.
