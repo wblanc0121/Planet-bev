@@ -631,7 +631,7 @@ test('a phone customer can send a complete order while everything moves', async 
 const watched = async page => {
   await page.addInitScript(() => {
     window.seen = [];
-    const { drawArrays, uniform1f, getUniformLocation, viewport } = WebGLRenderingContext.prototype, names = new WeakMap();
+    const { uniform1f, getUniformLocation, viewport } = WebGLRenderingContext.prototype, names = new WeakMap();
     const ours = gl => gl.canvas.className === 'hero-liquid';
     let fade = 0, width = 0;
     Object.assign(WebGLRenderingContext.prototype, {
@@ -648,16 +648,17 @@ const watched = async page => {
         if (ours(this)) width = wide;
         viewport.call(this, x, y, wide, high);
       },
-      drawArrays(...all) {
+      drawArrays() {
         const now = performance.now();
         if (ours(this)) {
           if (seen.at(-1)?.now !== now) seen.push({ now, fade, share: 1 });
           Object.assign(seen.at(-1), { fade, share: Math.min(seen.at(-1).share, width / this.canvas.width) });
         }
-        drawArrays.apply(this, all);
+        // Nothing is drawn: only what is asked for counts here, and without a graphics chip the dots took most of the time.
       },
     });
   });
+  await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });   // the other scenes
   await openPaused(page, 1000, 700);
   await playUntil(page, '.hero-visual', 'has-swirl');
   await play(page, 0);
@@ -720,7 +721,8 @@ test('a fast computer sees every picture of the planets, a slow one fewer dots w
 
 // The glints of the stream used to tremble in place. In a real pour they travel down with it.
 test('the whiskey falls', async ({ page }) => {
-  await openPaused(page, 1440, 900);
+  test.slow();   // these pictures are really drawn
+  await openPaused(page, 1100, 700);
   await playSection(page, '#custom-order', 0);
   await playUntil(page, '[data-stage]', 'has-scene');
   const upper = () => page.locator('#order-canvas').evaluate(canvas => {
