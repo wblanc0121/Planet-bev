@@ -144,7 +144,7 @@ main:has(> .store) { overflow-x: hidden; overflow-x: clip; }
   /* Wide screens: one picture, the words before its dark left side, as on the first screen of the home page. */
   .store { display: grid; align-items: center; min-height: max(100svh - var(--nav), 26rem); padding-block: 1rem 4rem; }
   .store .actions { max-width: max(38vw, 21rem); }
-  .store .number { font-size: min(15.8rem, 29.6svh, max(35.2vw - 27svh, 15.6vw)); }   /* it ends before the splashes of the planet */
+  .store .number { font-size: min(15.4rem, 29.6svh, max(34vw - 27.5svh, 15.2vw)); }   /* it ends before the splashes of the planet */
   .store .street { font-size: min(5.2vw, 4.75rem, 10svh); }
   .scene { position: absolute; inset: calc(-1 * var(--nav)) 0 0; }
   .scene::after { background: linear-gradient(90deg, var(--night), #0b060400 45%), linear-gradient(#0b060400 76%, var(--night)); }

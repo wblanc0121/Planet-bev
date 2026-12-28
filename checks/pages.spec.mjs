@@ -290,7 +290,7 @@ for (const [slug, value, words] of [['hiller-road', 'hiller', '2065 Hiller Rd ·
 // readable on the picture.
 test('a store page opens with its scenery, its buttons and readable words', async ({ page }) => {
   test.slow();
-  for (const [width, height] of [[360, 640], [390, 664], [412, 915], [667, 375], [820, 1180], [1024, 768], [1100, 1000], [1440, 900], [1920, 1080]]) for (const address of added.filter(address => address.startsWith('/stores/'))) {
+  for (const [width, height] of [[360, 640], [390, 664], [412, 915], [667, 375], [820, 1180], [1024, 768], [1100, 1000], [1180, 820], [1280, 800], [1440, 900], [1920, 1080]]) for (const address of added.filter(address => address.startsWith('/stores/'))) {
     const where = `${address} at ${width}x${height}`;
     await page.setViewportSize({ width, height });
     await page.goto(address);
