@@ -111,6 +111,59 @@ test('the planet keeps its place and size while its colours are stirred', async 
   }
 });
 
+// The beer came as a blunt white stump, as thick as the ring. Now golden tongues run ahead, and the foam follows on the upper side.
+test('beer runs into the whiskey ahead of its foam, the same from above and from below', async ({ page }) => {
+  test.slow();
+  await openPaused(page, 1200, 640);
+  await playUntil(page, '.hero-visual', 'has-swirl');
+  await page.addStyleTag({ content: `.site-header, .hero-layout { visibility: hidden } .hero-visual::after { display: none !important }
+    .hero-visual, .hero-art { transform: none !important; scale: none !important; translate: none !important }` });
+  const go = async share => {
+    await playSection(page, '#top', share);
+    await play(page, 0);
+    await playUntil(page, '.hero-visual', 'has-liquid');
+    // Around the front, how much of the thickness of the ring is white at most, and how much is golden.
+    return page.evaluate(async shot => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${shot}`;
+      await image.decode();
+      const pen = new OffscreenCanvas(innerWidth, innerHeight).getContext('2d');
+      pen.drawImage(image, 0, 0);
+      const box = document.querySelector('.hero-liquid').getBoundingClientRect(), art = document.querySelectorAll('.hero-art img')[1];
+      const fade = Number(document.querySelectorAll('.hero-art')[1].style.opacity), wide = art.naturalWidth, high = art.naturalHeight;
+      const scale = Math.max(box.width / wide, box.height / high), [left, top] = getComputedStyle(art).objectPosition.split(' ').map(part => parseFloat(part) / 100);
+      const x0 = box.left + (box.width - wide * scale) * left + .6787 * wide * scale, y0 = box.top + (box.height - high * scale) * top + (1 - .5058) * high * scale, r = .4087 * high * scale;
+      const t = Math.min(1, Math.max(0, (fade - .08) / .28)), sag = .3 * t * t * (3 - 2 * t), front = 1.05 - 2.1 * (fade - .1) / .32;
+      let white = 0, gold = 0;
+      for (let off = -.12; off < .2; off += .01) {
+        const x = front + off, y = -.13 + .36 * x + .045 * x * x - sag * Math.exp(-(((x - .22) / .5) ** 2)) * Math.max(0, 1 - x * x);
+        const { data } = pen.getImageData(Math.round(x0 + x * r), Math.round(y0 - (y + .11) * r), 1, Math.round(.2 * r)), all = data.length / 4;
+        let pale = 0, golden = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          pale += Math.min(data[i], data[i + 1], data[i + 2]) > 150;
+          golden += data[i] > 130 && data[i + 1] > .55 * data[i] && data[i + 2] < .5 * data[i];
+        }
+        white = Math.max(white, pale / all);
+        gold = Math.max(gold, golden / all);
+      }
+      return { fade, white, gold };
+    }, (await picture(page)).toString('base64'));
+  };
+  const down = [];
+  for (const share of [.28, .295, .31]) {
+    const seen = await go(share);
+    down.push(seen);
+    expect(seen.fade, 'the front is on the planet').toBeGreaterThan(.14);
+    expect(seen.fade, 'the front is on the planet').toBeLessThan(.4);
+    expect(seen.white, `white across the ring, ${Math.round(seen.fade * 100)}% into the change`).toBeLessThan(.5);
+    expect(seen.gold, 'golden across the ring').toBeGreaterThan(.4);
+  }
+  await go(.5);
+  const again = await go(.295);
+  expect(again.fade).toBe(down[1].fade);
+  expect(Math.abs(again.white - down[1].white), 'from below').toBeLessThan(.08);
+});
+
 // A preparation holds up the page for a moment. In the middle of a change everybody would see it.
 // Unless they are out of sight: after a glide the pour waited until the headline of the opening, a page above, had faded in.
 test('no scene prepares itself while words are on their way', async ({ page }) => {
@@ -216,6 +269,8 @@ test('nothing is unpacked out of sight while the page glides to the order form, 
         return texImage2D.apply(this, all);
       };
     }
+    // The bar gets its pictures in the first calm moments of the opening. What counts here comes after the click.
+    addEventListener('click', () => { unpacked.length = 0; }, { capture: true, once: true });
   });
   const link = page.getByRole('link', { name: 'Start a custom order' }), goal = await link.getAttribute('href');
   await link.click();
@@ -661,4 +716,50 @@ test('a fast computer sees every picture of the planets, a slow one fewer dots w
   expect((await after(page, .36)).length, 'few pictures at rest').toBeLessThanOrEqual(34);
   await after(page, 0, 3000);
   expect(Math.min(...(await after(page, .1)).map(({ share }) => share)), 'a planet at rest').toBe(1);
+});
+
+// The glints of the stream used to tremble in place. In a real pour they travel down with it.
+test('the whiskey falls', async ({ page }) => {
+  await openPaused(page, 1440, 900);
+  await playSection(page, '#custom-order', 0);
+  await playUntil(page, '[data-stage]', 'has-scene');
+  const upper = () => page.locator('#order-canvas').evaluate(canvas => {
+    const width = 720, height = Math.round(width * canvas.height / canvas.width), pen = new OffscreenCanvas(width, height).getContext('2d');
+    pen.drawImage(canvas, 0, 0, width, height);
+    const { data } = pen.getImageData(0, 0, width, Math.round(height * .45));
+    return { width, light: Array.from({ length: data.length / 4 }, (_, i) => data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) };
+  });
+  // The whiskey moves a moment later than the rest, when the scene knows where it is, and it begins gently.
+  await expect.poll(async () => {
+    const { light } = await upper();
+    await page.clock.fastForward(100);
+    const { light: later } = await upper();
+    return later.filter((value, i) => value !== light[i]).length;
+  }, { message: 'dots that change', intervals: [20], timeout: 30_000 }).toBeGreaterThan(3000);
+  for (let i = 0; i < 20; i++) await page.clock.fastForward(100);
+  const seen = [];
+  for (let i = 0; i < 16; i++) {
+    seen.push(await upper());
+    await page.clock.fastForward(70);
+  }
+  // Only what changes counts, not the light that stays. How far down, and a little aside, does it lie in the next picture?
+  const { width } = seen[0], mean = seen[0].light.map((_, i) => seen.reduce((sum, { light }) => sum + light[i], 0) / seen.length);
+  const moving = mean.flatMap((value, i) => seen.some(({ light }) => Math.abs(light[i] - value) > 24) ? [i] : []);
+  expect(moving.length, 'dots of the stream that change').toBeGreaterThan(300);
+  let best = [0];
+  for (let down = -14; down <= 14; down++) for (let aside = -3; aside <= 3; aside++) {
+    let both = 0, one = 0, other = 0;
+    for (let k = 1; k < seen.length; k++) for (const i of moving) {
+      const from = i - down * width - aside;
+      if (from < 0 || from >= mean.length) continue;
+      const now = seen[k].light[i] - mean[i], before = seen[k - 1].light[from] - mean[from];
+      both += now * before;
+      one += now * now;
+      other += before * before;
+    }
+    const alike = both / Math.sqrt(one * other);
+    if (alike > best[0]) best = [alike, down];
+  }
+  expect(best[0], 'how alike the two are').toBeGreaterThan(.6);
+  expect(best[1], 'dots further down in the next picture').toBeGreaterThan(1);
 });

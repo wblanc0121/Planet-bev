@@ -162,6 +162,7 @@ test('the button in the opening leads into the flight', async ({ page }) => {
   await page.evaluate(() => {
     const { texImage2D } = WebGL2RenderingContext.prototype;
     window.unpacked = [];
+    addEventListener('click', () => { unpacked.length = 0; }, { capture: true, once: true });   // before it, the bar may get its own
     WebGL2RenderingContext.prototype.texImage2D = function (...all) {
       const picture = all.at(-1);
       if ((picture instanceof HTMLImageElement || picture instanceof ImageBitmap) && this.canvas.id !== 'order-canvas') window.unpacked.push(picture.src || `${picture.width} x ${picture.height}`);

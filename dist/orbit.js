@@ -87,10 +87,12 @@ function waves() {
 
 // Ripples run down the stream and through the drink, and light glints in them. What is solid stays where it is: the ice, the cut
 // glass, and the rim in front of the stream.
+const BUBBLES = 9;
 export const whiskey = `
-uniform sampler2D uPlaces, uWaves;
+uniform vec4 uBubbles[${BUBBLES}];
+uniform sampler2D uPlaces, uWaves, uStream;
 uniform vec3 uTint, uDeep;
-uniform float uTime, uMotion, uPointer;
+uniform float uTime, uFallen, uMotion, uPointer;
 const vec2 PHOTO = vec2(1900., 828.);
 vec3 toLight(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 vec3 toScreen(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
@@ -102,36 +104,104 @@ float falling(float y) {
 vec4 waves(vec2 place) { return textureLod(uWaves, place, 0.) - .5; }
 // They bend what one sees through them, as real ones do: how far across and down, and how much brighter it gets.
 // here: how much of the whiskey falls and how much stands at this place.
+float falls = 0.;   // the first of them, which is needed again below
 vec3 ripples(vec2 at, vec2 here) {
+  falls = here.x * uMotion;
   vec2 point = at * PHOTO;
   vec3 bent = vec3(0.);
-  if (here.x * uMotion > .004) {
+  if (falls > .004) {
     vec2 down = vec2(point.x - falling(at.y) * PHOTO.x, point.y);
-    vec4 both = waves(vec2(down.x / 170., (down.y - uTime * 340.) / 640.)) + waves(vec2(down.x / 104. + .4, (down.y - uTime * 265.) / 370.));
-    bent += here.x * smoothstep(2., 15., abs(point.y - 232.5)) * both.rgb * vec3(4., 9., .8);
+    bent += here.x * smoothstep(2., 6., abs(point.y - 232.5)) * waves(vec2(down.x / 120., (down.y - uTime * 265.) / 420.)).rgb * vec3(2., 8., .8);
   }
   if (here.y * uMotion > .004) {
     vec4 both = waves((point + vec2(16., -10.) * uTime) / 430.) + waves((point + vec2(-13., 18.) * uTime) / 270.);
-    vec2 away = (point - vec2(616., 500.)) * vec2(1., 1.5);
+    // Rings run out from where the stream lands. One looks at them from low down, so they are flat.
+    vec2 away = (point - vec2(618., 505.)) * vec2(1., 2.2);
     float far = length(away);
-    bent += here.y * vec3(both.rg * 5. + away / (far + 1.) * sin(far * .15 - uTime * 8.) * exp(-far / 75.) * 2.5, both.b * .45);
+    bent += here.y * vec3(both.rg * 5., both.b * .45);
+    if (far < 260.) {
+      float ring = here.y * sin(far * .18 - uTime * 9. + both.r * 2.) * exp(-far / 80.) * min(far / 26., 1.);
+      bent += ring * vec3(away / (far + 1.) * vec2(3., 2.2), .35);
+    }
   }
   return bent * uMotion / vec3(PHOTO, 1.);
 }
+// What falls: the whiskey of the photograph itself, laid out straight, see art/pour/stream.py. Down that picture goes by the time
+// it takes to fall, so everything in it grows faster and longer on its way. Both edges of the stream, the rim in front of it, and
+// what the bottle and the drink hide stay as they are.
+vec3 fall(vec3 seen) {
+  vec2 point = vec2(vPhoto.x, 1. - vPhoto.y) * PHOTO;
+  float fine = length(vec2(dFdx(point.x), dFdy(point.x)));
+  if (falls < .02) return seen;
+  // The mouth of the bottle and the drink take over softly.
+  vec2 ends = smoothstep(vec2(78., -506.), vec2(118., -480.), vec2(point.y, -point.y));
+  float there = min(uFallen * 25., 1.) * smoothstep(.45, .92, falls / max(ends.x * ends.y, .05))
+    * smoothstep(2.2, 4.2, abs(point.y - 232.6)) * smoothstep(82., 122., point.y) * (1. - smoothstep(482., 507., point.y));
+  if (there < .004) return seen;
+  float up = (500. - point.y) / 400.;
+  float middle = 615.31 + up * (59.8 + up * (107.94 + up * (91.08 * up - 153.44))), wide = 17.91 + up * (4.83 + up * (19.48 * up - 8.85));
+  vec2 at = vec2((point.x - middle) / wide * .5 + .5, (sqrt(max(11025. + 147.32 * (point.y - 80.), 1.)) - 105.) / 73.66 - .278);
+  float body = max(at.x - at.x * at.x, 0.);
+  // On its way it still turns and bends a little.
+  at += waves(vec2(at.x * .14, (at.y - uFallen * .84) * .3)).rg * vec2(.9 * body, .07) * min(uFallen, 1.);
+  vec3 falling = textureLod(uStream, vec2(at.x, (at.y - uFallen) / 9.16), max(log2(fine * 2.1), 0.)).rgb;
+  // Low down the light of the ice and of the drink shines through it, in the middle more than at its round edges.
+  falling += smoothstep(360., 450., point.y) * 4. * body * vec3(.36, .145, .004) * (1. - falling);
+  return mix(seen, falling, there);
+}
+// Bubbles that the stream brings along: a thin shell, bright where the light leaves it, and a small lamp in it.
+vec4 nearer(vec4 near, vec2 point, vec4 one) {
+  vec2 from = (point - one.xy) / one.z;
+  float far = dot(from, from);
+  return far < near.z ? vec4(from, far, one.w) : near;
+}
+vec3 foam(vec3 seen) {
+  vec2 point = vec2(vPhoto.x, 1. - vPhoto.y) * PHOTO;
+  // They keep to the edge of the drink and a little below it.
+  if (uMotion == 0. || abs(point.x - 636.) > 109. || abs(point.y + .24 * point.x - 685.5) > 39.) return seen;
+  vec4 near = vec4(0., 0., 1.8, 0.);
+  ${Array.from({ length: BUBBLES }, (_, i) => `near = nearer(near, point, uBubbles[${i}]);`).join(' ')}
+  if (near.w == 0.) return seen;
+  float far = sqrt(near.z);
+  float shell = smoothstep(.55, .9, far) * (1. - smoothstep(.95, 1.35, far)) * (.12 + .88 * smoothstep(-.2, 1., dot(near.xy, vec2(.45, .85))));
+  float lamp = exp(-dot(near.xy + vec2(.35, .4), near.xy + vec2(.35, .4)) * 9.);
+  return mix(seen, seen * (.75 + .3 * far) + shell * vec3(.68, .4, .14) + lamp * vec3(.95, .85, .66), near.w);
+}
 // The light of the category, and glints. Whiskey turns to amber where it darkens, not to green.
 vec3 shine(vec3 seen, float gleam) {
+  seen = foam(fall(seen));
   gleam *= smoothstep(.1, .7, seen.r);
   seen *= 1. + max(gleam, 0.) + min(gleam, 0.) * vec3(.5, .85, 1.2);
   vec2 p = vPhoto;
-  float stream = (1. - smoothstep(.006, .019, abs(p.x - falling(1. - p.y)))) * smoothstep(.37, .40, p.y) * (1. - smoothstep(.894, .925, p.y));
-  float glass = smoothstep(.236, .252, p.x) * (1. - smoothstep(.461, .475, p.x)) * smoothstep(.14, .185, p.y) * (1. - smoothstep(.454, .497, p.y));
-  float wet = max(glass, stream);
+  float wet = smoothstep(.236, .252, p.x) * (1. - smoothstep(.461, .475, p.x)) * smoothstep(.14, .185, p.y) * (1. - smoothstep(.454, .497, p.y));
+  if (wet < 1.) wet = max(wet, (1. - smoothstep(.006, .019, abs(p.x - falling(1. - p.y)))) * smoothstep(.37, .40, p.y) * (1. - smoothstep(.894, .925, p.y)));
   seen = (seen + .055) * mix(uTint, uDeep, wet) - .055;
-  if (wet * uMotion == 0.) return seen;
-  float glint = uMotion * wet * pow(.5 + .5 * sin(p.x * 66. - p.y * 34. + uTime * 1.4 + uPointer * .75), 7.);
+  // The dark places of the glass get no glint, and most others none that one could see. The way to light and back takes time.
+  if (wet * uMotion == 0. || seen.r < .247) return seen;
+  float glint = .5 + .5 * sin(p.x * 66. - p.y * 34. + uTime * 1.4 + uPointer * .75);
+  float square = glint * glint;
+  glint *= uMotion * wet * square * square * square;
+  if (glint < .003) return seen;
   vec3 light = toLight(max(seen, 0.));
   return toScreen(light + vec3(.068, .031, .009) * glint * smoothstep(.05, .65, light.r));
 }`;
+
+// Where the bubbles are after so many seconds, in points of the photograph: across, down, how large, and how clearly one sees them.
+// Most drift away from the stream along the edge of the drink and burst. The others were dragged under and come up again.
+function bubbles(seconds) {
+  const all = new Float32Array(BUBBLES * 4), begun = clamp(seconds / 1.5);
+  for (let i = 0; i < BUBBLES; i++) {
+    const lasts = 2 + 2.4 * (i * .618 % 1), count = seconds / lasts + i * .377, turn = Math.floor(count), way = count - turn;
+    const chance = k => { const value = Math.sin((turn * 7.13 + i) * 12.9898 + k * 78.233) * 43758.5453; return value - Math.floor(value); };
+    const under = i % 5 > 2, shown = between(way, 0, .08) * (1 - between(way, .93, 1));
+    const drift = (1 - Math.exp(-2.2 * way)) * (30 + 95 * chance(1)), side = chance(2) > .42 ? 1 : -.7;
+    const x = under ? 600 + 50 * chance(3) + 4 * Math.sin(seconds * 3 + i) + 14 * way * side : 618 + side * (9 + drift);
+    const edge = 514 - .15 * (x - 600 + 2 * Math.max(0, x - 700) - Math.max(0, 600 - x));
+    const y = under ? edge + 13 + (22 + 24 * chance(4)) * (1 - way) ** 1.6 : edge - 5 + 9 * chance(4) + Math.sin(seconds * 2.3 + i * 2) * .8;
+    all.set([x, y, (under ? 1.3 : 1.7) + 1.9 * chance(5) ** 2 + .5 * way, begun * shown * (under ? .55 : .9)], i * 4);
+  }
+  return all;
+}
 
 // Only these parts are drawn again while the page stands still.
 const liquid = `#version 300 es
@@ -162,7 +232,7 @@ function middle(y) {
   return .319 + .073 * (.63 * height + .37 * height * height);
 }
 const isWet = (left, right, low, high) => right > .236 && left < .475 && high > .14 && low < .497
-  || high > .37 && low < .925 && right > middle(low) - .019 && left < middle(high) + .019;
+  || high > .37 && low < .925 && right > middle(low) - .022 && left < middle(high) + .022;
 
 // The shade over the picture is written in the styles: one gradient from top to bottom, and below it one from left to right.
 // As a layer of its own it costs the browser as much as the whole picture, drawn along with the picture next to nothing.
@@ -204,7 +274,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   let ready = false;       // the photograph is on the graphics chip
   let marked = false;      // and so is where the whiskey is
   let stale = true;        // everything has to be drawn, not only what ripples
-  let aspect = 1, time = 0, waited = 0, passed = 0;   // passed: the frames since the last drawing
+  let aspect = 1, time = 0, fallen = 0, waited = 0, passed = 0;   // passed: the frames since the last drawing
   let aim = [0, 0], light = lighting[category] || lighting.spirits;
   let shown = [0, 0, 0, ...light];   // the pointer across and up, the scroll and the light, as they are drawn now
   let trip = null, flight = null;    // the camera's way down to the glass, see flight.js, and the same once the chip has it
@@ -242,12 +312,12 @@ export function startOrbit({ stage, canvas, category, moving }) {
     return made;
   }
   function setup() {
-    for (const unit of [gl.TEXTURE6, gl.TEXTURE5, gl.TEXTURE1, gl.TEXTURE0]) {
+    for (const unit of [gl.TEXTURE7, gl.TEXTURE6, gl.TEXTURE5, gl.TEXTURE1, gl.TEXTURE0]) {
       gl.activeTexture(unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       if (unit === gl.TEXTURE6) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIDE, SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, waves());
       else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, unit === gl.TEXTURE6 ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+      for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, unit === gl.TEXTURE6 || unit === gl.TEXTURE7 && name === gl.TEXTURE_WRAP_T ? gl.REPEAT : gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     }
     buffer = pin(ALL);
@@ -256,7 +326,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
     for (const one of programs) {
       if (!gl.getProgramParameter(one.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(one.program));
       gl.useProgram(one.program);
-      one.at = Object.fromEntries(['uCamera', 'uShade', 'uMaps', 'uPlaces', 'uWaves', 'uTint', 'uDeep', 'uTime', 'uMotion', 'uPointer']
+      one.at = Object.fromEntries(['uCamera', 'uShade', 'uMaps', 'uPlaces', 'uWaves', 'uStream', 'uBubbles[0]', 'uTint', 'uDeep', 'uTime', 'uFallen', 'uMotion', 'uPointer']
         .map(name => [name, gl.getUniformLocation(one.program, name)]));
       for (const [name, unit] of [['uShade', 1], ['uMaps', 4], ['uPlaces', 5], ['uWaves', 6]]) gl.uniform1i(one.at[name], unit);
       gl.uniformMatrix4fv(one.at.uCamera, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -382,6 +452,11 @@ export function startOrbit({ stage, canvas, category, moving }) {
       gl.uniform3fv(at.uTint, tint(.24));
       gl.uniform3fv(at.uDeep, tint(.79));
       gl.uniform1f(at.uTime, time);
+      gl.uniform1f(at.uFallen, fallen);
+      if (at.uStream) {   // here, so that the flight has them as well
+        gl.uniform1i(at.uStream, 7);
+        gl.uniform4fv(at['uBubbles[0]'], bubbles(fallen));
+      }
       gl.uniform1f(at.uMotion, Number(moving));
       gl.uniform1f(at.uPointer, across);
       if (at.uNear) flight.tell(at, canvas.width / net.frame.wide / photo.naturalWidth, words);
@@ -502,6 +577,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
     shown = shown.map((value, i) => i === 2 || Math.abs(goal[i] - value) < .002 ? goal[i] : value + (goal[i] - value) * share);
     if (moving) {
       time += waited;
+      if (marked) fallen += waited * Math.min(1, .15 + fallen * 2);   // from the photograph it gets going gently
       fly(box, frame.top, waited);
     }
     waited = passed = 0;
@@ -608,8 +684,8 @@ export function startOrbit({ stage, canvas, category, moving }) {
     if (mine === enlivening) enlivening = null;
   }
   async function mark(isGone) {
-    maps ||= picture('order-pour-maps');
-    const image = await maps, { width: wide, height: high } = image, target = gl.createFramebuffer(), raw = gl.createTexture();
+    maps ||= Promise.all(['order-pour-maps', 'order-stream'].map(picture));
+    const [image, stream] = await maps, { width: wide, height: high } = image, target = gl.createFramebuffer(), raw = gl.createTexture();
     for (let tries = 0; ; tries++) {
       if (await isGone() || tries > 50) return false;
       gl.activeTexture(gl.TEXTURE4);
@@ -619,6 +695,16 @@ export function startOrbit({ stage, canvas, category, moving }) {
       if (!refused(gl)) break;
       await new Promise(done => setTimeout(done, 60));
     }
+    for (let tries = 0; ; tries++) {
+      if (await isGone() || tries > 50) return false;
+      gl.activeTexture(gl.TEXTURE7);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, stream);
+      if (!refused(gl)) break;
+      await new Promise(done => setTimeout(done, 60));
+    }
+    gl.generateMipmap(gl.TEXTURE_2D);
+    fallen = 0;
     // The net of the scene lies in the same buffer, so the picture for the places is drawn from one of its own.
     const places = [wide, Math.round(high * .4)], sheet = gl.createVertexArray();
     gl.activeTexture(gl.TEXTURE5);
@@ -653,6 +739,7 @@ export function startOrbit({ stage, canvas, category, moving }) {
   return {
     setMotion(enabled) {
       moving = enabled;
+      fallen = 0;   // the whiskey falls on from where it stands in the photograph
       takeOff(away && above());
       flies &&= away;
       refine(1);

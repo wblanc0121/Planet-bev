@@ -255,7 +255,7 @@ h2 em { display: inline-block; color: #8a4125; }
 .ticket-heading { display: flex; align-items: center; justify-content: space-between; padding-bottom: .58rem; border-bottom: 1px dashed #b69979; gap: 1rem; }
 .ticket-heading > span { font: 800 clamp(1.7rem, 2.3vw, 2.25rem)/.95 var(--display); }
 .ticket-heading img { width: 2.7rem; height: auto; }
-.order-selects { display: grid; grid-template-columns: minmax(0,1.52fr) minmax(0,1fr); gap:.72rem; }
+.order-selects { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap:.72rem; }
 .order-items { display: grid; gap: .7rem; }
 .order-item { display: grid; grid-template-columns: minmax(0,1fr) 4.5rem; align-items: end; gap: .35rem .75rem; }
 .field { display: grid; gap: .32rem; min-width: 0; font-weight: 700; font-size: .88rem; }
@@ -266,7 +266,7 @@ h2 em { display: inline-block; color: #8a4125; }
 .field :is(input, textarea)::placeholder { color: #6f5c50; opacity: 1; }
 .field :is(input, select, textarea):focus-visible { outline-color: #843c1e; outline-offset: 2px; }
 .field select {
-  appearance: none; padding-right: 1.8rem;
+  appearance: none; padding-right: 1.8rem; text-overflow: ellipsis;
   background-image: linear-gradient(45deg,transparent 44%,#65442f 45% 61%,transparent 62%), linear-gradient(-45deg,transparent 44%,#65442f 45% 61%,transparent 62%);
   background-size: 7px 7px; background-position: calc(100% - 1.09rem) 54%, calc(100% - .82rem) 54%; background-repeat: no-repeat;
 }

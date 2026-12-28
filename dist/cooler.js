@@ -5,8 +5,10 @@ import { addScene, calm, clamp, ease, set, urgent, whenNear } from './voyage.js'
 const NUDGE = .1;         // the second drink comes once the visitor has looked at the first one and scrolls on by this much
 const NEXT = .48;         // or this far down the section at the latest
 const BACK = .46;         // and goes back a little higher up, or above the place where it came, so that a small move does not send it to and fro
-const STAY = 1650;        // a big swipe does not skip the first drink: it has this long to slide in and stand for a moment
-const QUICK = 1450;       // and this long when the visitor is on the way out of the section,
+const STAY = 1400;        // a big swipe does not skip the first drink: it has this long to slide in and stand for a moment
+const QUICK = 1250;       // and this long when the visitor is on the way out of the section,
+const STAND = .2;         // seconds that it stands at least. It sets off later where the lamps were still dark
+const LATEST = 1900;      // but nobody waits longer than this for that
 const HURRY = .6;         // which means moving, this far down it
 const RETURN = 1000;      // and this long when it comes back
 const PAUSE = 150;        // the visitor looks when the page has moved for this long
@@ -60,7 +62,8 @@ export function createCooler() {
     clearTimeout(later);
     if (fresh || !due()) return;
     const now = performance.now(), stay = along >= HURRY && now - moved < PAUSE ? QUICK : STAY;
-    const wait = Math.max(drink === 1 && drawn ? began + stay : 0, touched) - now;
+    let wait = Math.max(drink === 1 && drawn ? began + stay : 0, touched) - now;
+    if (wait <= 0 && drink === 1 && drawn && stay === STAY && now < began + LATEST && bar.stood < STAND) wait = 50;
     if (wait > 0) later = setTimeout(turn, wait);
     else serve(3 - drink);
   }
@@ -258,7 +261,11 @@ export function createCooler() {
   const ready = still => calm(hurry, still).then(() => {
     if (quiet) return;
     quiet = true;
-    if (held) load();
+    if (!held) return;
+    load();
+    // Its pictures are handed over while the visitor still looks at the opening. On the way to the bar that would stop the page.
+    // Whoever saves data gets them only there.
+    if (!navigator.connection?.saveData) calm(hurry).then(come);
   });
   addEventListener('scroll', () => ready(250), { once: true, passive: true });
   if (document.readyState === 'complete') ready(2500);

@@ -157,8 +157,18 @@ export const band = /* glsl */ `
   uniform float uFrom, uFade, uShow, uHere, uFront, uPour, uTip;
   vec2 strip(float x, float d) { return vec2(x / 2.08 + .5, (d + .24) / .52); }
   float bump(float x) { x = max(0., 1. - .3 * x * x); return x * x; }
+  // Bubbles of different sizes, one in each cell at most. The light comes from above on the right, so each has a glint there and a
+  // bright lower left. x: how bright it is, y: how dark, z: how much of the place it covers.
+  vec3 froth(vec2 p, float share) {
+    vec2 cell = floor(p), dice = fract(sin(vec2(dot(cell, vec2(12.71, 31.17)), dot(cell, vec2(26.95, 18.33)))) * 437.5);
+    float size = .14 + .32 * dice.x * dice.y;
+    vec2 at = (p - cell - .5 - (dice - .5) * (1. - 2. * size)) / size;
+    float far = length(at), rim = smoothstep(.4, .95, far), lit = dot(at, vec2(-.55, -.84));
+    return vec3(rim * max(lit, 0.) * .85 + smoothstep(.34, .12, length(at - vec2(.3, .42))), rim * max(-lit, 0.), (1. - smoothstep(.85, 1.1, far)) * step(fract(7.3 * (dice.x + dice.y)), share));
+  }
   void main() {
-    float x = vRing.x, d = vRing.y / (1. + .3 * uTip * bump((x - uFront - .03) / .11)), off = uFront - x;   // the front is a wave
+    // The front is a wave. The beer pushes whiskey along before it, so there the wave runs ahead.
+    float x = vRing.x, off = uFront - x, high = uFrom < .5 ? .34 * bump((off - .07) / .15) : .3 * bump((off + .03) / .11), d = vRing.y / (1. + uTip * high);
     // It ends in a round nose, at least where it comes from behind the planet and goes back there.
     vec2 nose = vec2(max(off + .1, 0.) / .15, (d + .012) / .125);
     float far = length(nose) + .0001, up = nose.y / far;   // 1 is its upper side, -1 its lower one
@@ -169,13 +179,38 @@ export const band = /* glsl */ `
     float share;
     if (off > -.25) last = texture2D(uRingBefore, strip(x, d));
     if (off < .4) next = texture2D(uRingAfter, strip(x, d));
-    if (uFrom < .5) {
-      // The beer has foam around its nose: its own crest goes on there.
-      float crest = smoothstep(-.9, .2, up), solid = 1. - smoothstep(.94, 1.02, far);
-      vec4 foam = vec4(0.);
-      if (ahead > 0. && far < 1.8) foam = texture2D(uRingBeer, strip(uFront + .1 + .19 * (up - 1.) + .05 * far, mix(.03 + .06 * far, .12 * far, crest)));
-      next = mix(next, foam, ahead * uTip * smoothstep(.1, .75, far + .4 * (crest - .5)) * max(solid, crest));
-      share = mix(1., max(solid, foam.a * step(far, mix(.9, 1.35, uTip)) * crest), ahead);
+    if (uFrom < .5 && (off > .47 || off < -.65 || off < -.12 && last.a + next.a <= 0.)) {
+      share = step(off, 0.);   // far from the front there is only one of the two, and beside the ring nothing
+      color = off < 0. ? next : last;
+    } else if (uFrom < .5) {
+      // The beer runs into the whiskey in golden tongues, some longer, some shorter. They find their way between the ripples of the
+      // whiskey. The foam comes behind them and is only single bubbles at first.
+      float over = max(d - .055, 0.), to = off + .06 * (last.g - .4) + over * (1.7 + .9 * sin(18. * d + 9. * x)), bent = d + .018 * sin(15. * to + 6. * uFront) + .3 * max(to, 0.) * (.02 - d);
+      vec4 aside = (bent - vec4(.075, .02, -.04, -.095)) / vec4(.03, .036, .026, .03);
+      vec4 tongues = vec4(.12, .3, .17, .26) * (1. + .28 * sin(vec4(0., 2.4, 4.1, 1.2) + 11. * uFront)) * max(vec4(0.), 1. - aside * aside);
+      float deep = max(max(tongues.x, tongues.y), max(tongues.z, tongues.w)) - to;
+      deep = mix(.15 * (1. - ahead * (.02 + far)), deep, uTip);
+      // What hangs loose above and below the ring goes as a whole. A sharp front would cut drops in two there.
+      float loose = smoothstep(.09, .13, d) + smoothstep(.115, .14, -d);
+      share = clamp(.5 + deep / (min(fwidth(deep), .2) + .003 + .07 * loose), 0., 1.);
+      float late = -off - .03 + .16 * (next.g - .8) + .3 * d, white = smoothstep(.12, .4, next.b), full = smoothstep(.02, .16, late);
+      if (uTip > 0. && share > 0. && full < 1. && (white > 0. || off > -.12)) {
+        // At the front there is no foam yet: the same beer, seen where it is golden from edge to edge.
+        vec4 gold = texture2D(uRingBeer, strip(x - .5 * uFront, -.02 - .85 * abs(d))) * mix(next.a, max(next.a, last.a), smoothstep(-.12, 0., off));
+        vec4 front = mix(gold, next, max(full, 1. - white));
+        // Out of its edge come single bubbles, the farther ahead the smaller and the fewer.
+        float fizz = smoothstep(-.17, .03, late) * (1. - full) * smoothstep(-.1, .02, d);
+        if (fizz > 0.) {
+          vec2 place = vec2(x - .5 * uFront, d);
+          vec3 one = froth(place * 15., .75 * fizz), two = froth(place * 30. + 7.3, fizz), seen = one.z > two.z ? one : two;
+          front.rgb = mix(front.rgb, mix(front.rgb * (1.12 - .5 * seen.y), vec3(1., .95, .8), min(seen.x, 1.)), seen.z * front.a);
+        }
+        next = mix(next, front, uTip);
+      }
+      // Where the beer is thin, whiskey lies over it: copper, then amber. The ripples of the whiskey run on through it.
+      float thin = uTip * exp(-max(deep, 0.) / .08);
+      vec3 layer = vec3(.33, 1.15, 3.2) * 1.2 * thin;
+      next.rgb *= mix(1., .5 + 1.2 * last.g, thin * last.a) / sqrt(1. + layer * (1. + .5 * layer));
       color = mix(last, next, share);
     } else {
       // The wine runs into the beer in tongues, some longer, some shorter, with drops before them. Bubbles stand in its way.
@@ -235,7 +270,8 @@ export const round = /* glsl */ `
   ${stirring}
   void main() {
     float share = smoothstep(-.02, .04, uFade - dye(stirred(vMiddle).xy).r);   // each as a whole
-    gl_FragColor = vec4(texture2D(uThing, vPiece).rgb, 1.) * (1. - smoothstep(.88, 1., length(vCorner))) * uHere * mix(1., uFrom < .5 ? share : 1. - share, uInside);
+    // A drop of beer in the air lets through what is behind it. Solid it looked like a dark pearl on the bright whiskey.
+    gl_FragColor = vec4(texture2D(uThing, vPiece).rgb, 1. - .5 * (1. - uInside) * step(uFrom, .5)) * (1. - smoothstep(.88, 1., length(vCorner))) * uHere * mix(1., uFrom < .5 ? share : 1. - share, uInside);
   }`;
 
 // The picture keeps every value in a grey tile of its own. Four of them become one tile with four channels, twice as fine and

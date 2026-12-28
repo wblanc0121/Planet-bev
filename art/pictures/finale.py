@@ -2,6 +2,9 @@
 # The roof used to cut the ring off with a straight line. Now the ring ends above the roof with the edge it has in the picture of
 # the opening. That edge is lifted, and both parts are joined where they look most alike, so no drop is bent or cut.
 # BEFORE is a folder with finale-wide and finale-tall as they were, best as .png from before they were made small for the page.
+# Then the planet lights the night around it: the wall, the edge of the roof, the haze, the wet ground. The photographed sign and
+# windows get none of it. finale-lights.webp in BEFORE (or, without one, the one of the page) learns where this light lies, because
+# it stays when the lights of the shop are off.
 import glob
 import os
 import sys
@@ -9,7 +12,7 @@ import numpy as np
 from PIL import Image
 import planet
 from planet import NIGHT
-from retouch import ASSETS, WEIGHT, lin, nd, rise, srgb
+from retouch import ASSETS, WEIGHT, lin, nd, rise, shape, srgb
 
 # Pixels to one width of the shop, the left and the upper edge in such widths, the row of the roof, how many rows above it may change,
 # how the planet is turned, its size and height, over how many pixels it and its sparks go dark, where the picture may change from
@@ -57,12 +60,115 @@ def seam(cost, low, high):
     return way
 
 
+# The sign and the front below the eaves, in widths of the shop. No light of the planet falls on them.
+SIGN = [(-.324, .087), (.355, .059), (.359, .236), (-.322, .257)]
+EAVES, KERB, WATER, FOOT = .345, .716, .742, 1.06
+MOST = .60     # the brightest amber that finale-lights can hold
+SPAN = {'tall': .5, 'wide': .9}   # how far to the side it knows the amber
+
+
+def cloud(u, v, seed):
+    """Soft noise around 0 that never ends, one hill about 1 wide."""
+    tile = nd.gaussian_filter(np.random.default_rng(seed).normal(size=(512, 512)), 1.3, mode='wrap')
+    return nd.map_coordinates(tile / tile.std(), [np.mod(v * 4, 512), np.mod(u * 4, 512)], order=1, mode='grid-wrap')
+
+
+def amber(light):
+    """Weak light is copper, strong light is gold, as in the whiskey itself. finale-lights.js does the same."""
+    gold = rise(.01, .25, light)[..., None]
+    return light[..., None] * (np.array([1., .30, .045]) * (1 - gold) + np.array([1., .42, .075]) * gold)
+
+
+def spill(frame, light):
+    """The photograph ends beside the shop. The light of its sign and windows runs on over wall and ground, and gets weaker."""
+    h, w = light.shape[:2]
+    unit, roof = frame['unit'], frame['roof']
+    x, y = place(frame, *np.meshgrid(np.arange(w), np.arange(h)))
+    wide = np.zeros_like(light)
+    for top, foot, strong in ((.02, EAVES - .015, .5), (EAVES + .012, KERB - .004, .10), (WATER, FOOT, .8)):
+        band = np.s_[round(roof + top * unit):round(roof + foot * unit)]
+        one = nd.gaussian_filter(np.minimum(light[band], .25), (.012 * unit, .13 * unit, 0), mode='nearest')
+        wide[band] = np.maximum(one - NIGHT, 0) * strong * rise(0, .02, y[band] - top)[..., None] * rise(0, .02, foot - y[band])[..., None]
+    return wide * (rise(.40, .54, np.abs(x)) * (1 - rise(.62, .84, np.abs(x))))[..., None]
+
+
+def planet_light(frame, light):
+    """What the planet throws on the night below and beside it, one brightness for every pixel."""
+    h, w = light.shape[:2]
+    unit, roof = frame['unit'], frame['roof']
+    x, y = place(frame, *np.meshgrid(np.arange(w), np.arange(h)))
+    tall = w < 1500
+    # The ends of the picture are night. The ring of the tall picture runs out of it, so its light does not end there.
+    ends = np.ones_like(x) if tall else np.exp(-np.abs(x / 1.02) ** 3.2) * (1 - rise(1.2, 1.44, np.abs(x)))
+    sky = light[:roof] @ np.array([.8, .2, 0])
+    over = nd.gaussian_filter1d(sky[-round(.13 * unit):].mean(0), .07 * unit, mode='nearest')   # the ring above every column
+    over = (over / over.max() * .8 + .2)[None] * ends
+
+    # Haze stands on the roof and hangs over its edge, in uneven swathes, least where the sign shines through it.
+    swathe = np.clip(1 + .28 * cloud(x * 2.1, y * 7, 1) + .16 * cloud(x * 5, y * 15, 2), .35, 1.8)
+    aside = .12 + .88 * rise(.36, .62, np.abs(x))
+    haze = np.where(y < 0, np.exp(y / .055), np.exp(-y / .042) * .8 + .2 * np.exp(-y / .12)) * swathe * aside * over * (.020 if tall else .026)
+
+    # The edge of the roof: the light stands on the wet metal, breaks at its joints, and creeps a little down its face.
+    along = np.clip(.62 + .30 * cloud(x * 6, 0 * y, 3) + .16 * cloud(x * 34, 0 * y, 4), .1, 1.4)
+    joint = 1 - .7 * np.exp(-((np.mod(x + .07, .31) - .155) / .0016) ** 2)
+    metal = np.exp(-((y - .0015) / .0016) ** 2) * .26 + np.where((y > 0) & (y < .017), .016 * (1 - y / .026), 0)
+    metal = metal * along * joint
+    # The wall below it, rough plaster in long boards.
+    board = 1 - .30 * np.exp(-((np.mod(y - .035, .0875) - .04375) / .0019) ** 2)
+    rough = np.clip(1 + .10 * cloud(x * 60, y * 60, 5) + .14 * cloud(x * 3, y * 9, 6), .4, 1.6)
+    wall = (.030 * np.exp(-np.maximum(y - .017, 0) / .05) + .009 * np.exp(-y / .20)) * rough * board
+    wall = np.where((y > .017) & (y < EAVES), wall, 0) * (1 - rise(EAVES - .012, EAVES, y))
+    # The eaves and the kerb catch a thread of it, also beside the photograph.
+    thread = np.exp(-((y - EAVES - .008) / .0035) ** 2) * .012 + np.exp(-((y - KERB - .002) / .0045) ** 2) * .036
+    # Beside the shop's front the ground throws a little of it back up at the wall.
+    thread += np.where((y > EAVES + .012) & (y < KERB), .0075 * np.exp((y - KERB) / .13), 0) * rough * rise(.47, .58, np.abs(x))
+    thread = thread * along + np.where((y > KERB) & (y < WATER), .010, 0) * rough
+
+    # Wet asphalt is a rough mirror: every bright place of the ring stands in it as one long upright streak, as the lamps of the
+    # windows do in the photograph. Drops and sparks alone are too small to be seen in it, and nothing burns out.
+    down = np.clip((y - WATER) / (FOOT - WATER), 0, 1.5)
+    ring = np.minimum(sky[-round(.15 * unit):], .7).mean(0)
+    ring = np.maximum(ring, .75 * nd.gaussian_filter1d(ring, .05 * unit, mode='nearest'))   # it does not end at once
+    base = nd.gaussian_filter1d(ring, .075 * unit, mode='nearest')
+    rays = np.random.default_rng(3)
+    uneven = lambda wide: nd.gaussian_filter1d(rays.normal(size=w), wide) * np.sqrt(wide) * 1.9   # soft noise around 0
+    knots = np.clip(nd.gaussian_filter1d(ring, .004 * unit, mode='nearest') / np.maximum(base, .004), 0, 1.7) ** 2.4 * np.exp(.5 * uneven(.004 * unit))
+    # The streaks tremble on the ripples, which grow towards the eye, and there they run into each other.
+    far = .30 / (np.maximum(y, WATER - .01) - .46)
+    u, v = x * far * 12, far * 48
+    ripple = .62 * cloud(u, v, 7) + .5 * cloud(u * 2.3, v * 2.3, 8) + .28 * cloud(u * 5.1, v * 5.1, 9)
+    column = (x + .0034 * ripple * (.18 + 2.6 * down) - frame['left']) * unit - .5
+    on = lambda line: np.interp(column, np.arange(w), line)
+    near, soon = (on(nd.gaussian_filter1d(knots, wide * unit, mode='nearest')) for wide in (.0017, .012))
+    streak = near + (soon - near) * rise(.05, .95, down)
+    # The dry places of the photographed ground stay dark, and its ripples break the amber too. Beside it the ground is made up.
+    seen = light @ WEIGHT
+    own, around = (nd.gaussian_filter(seen, (high * unit, wide * unit), mode='nearest') + .0006 for high, wide in ((.0016, .012), (.030, .016)))
+    dry = .25 + .75 * rise(-1.1, .1, cloud(u * .13 + 3, v * .30, 10) + .5 * cloud(u * .45, v * .8, 11))
+    made = dry * np.clip(1 + .21 * cloud(u * .9, v * 2.6, 8) + .14 * cloud(u * 2.2, v * 5.4, 9), .1, 2)
+    aside = 0 if tall else rise(.36, .47, np.abs(x))
+    wet = np.clip(own / around, 0, 1.5) ** 1.6 * (1 - aside) + made * aside
+    ground = on(nd.gaussian_filter1d(base, .05 * unit, mode='nearest')) * (.09 + 1.2 * streak) * wet
+    ground *= np.exp(-down / (.42 * np.clip(1 + .35 * on(uneven(.012 * unit)), .4, 1.8)))
+    ground = MOST * (1 - np.exp(-ground / MOST)) + .0045 * over * np.clip(1 + .4 * ripple, .2, 2) * (1 - .6 * down)
+    ground *= np.clip(1 + nd.gaussian_filter(rays.normal(size=x.shape), .6) * .16, .5, 1.5)   # its grain
+    shore = WATER + .003 * uneven(.022 * unit)   # the water does not end on one line in front of the kerb
+    ground *= rise(-.004, .024, y - shore) * (1 - rise(.84 if tall else .95, 1.10 if tall else 1.06, y))
+
+    below = (metal + wall + thread) * over * 1.25 * (y > 0) + ground * ends
+    corners = np.array([((a - frame['left']) * unit, (b - frame['above']) * unit) for a, b in SIGN])
+    below *= 1 - shape((h, w), corners, .0015 * unit)
+    # The ripples that break the amber break the light of the shop beside its photograph too.
+    return haze * (1 - shape((h, w), corners, .012 * unit)) + below, np.where(y > WATER, np.clip(.85 + .35 * ripple, .2, 1.8), rough * board)
+
+
 def place(frame, x, y):
     return frame['left'] + (x + .5) / frame['unit'], frame['above'] + (y + .5) / frame['unit']
 
 
 before, out = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ASSETS
-layers = planet.cut_out()
+layers, fields = planet.cut_out(), []
 for name, frame in FRAMES.items():
     picture = np.asarray(Image.open(sorted(glob.glob(os.path.join(before, f'finale-{name}.*')))[0]).convert('RGB'))
     roof, rows, unit = frame['roof'], frame['rows'], frame['unit']
@@ -115,6 +221,26 @@ for name, frame in FRAMES.items():
     edge = wall + above * np.clip(.5 + .32 * wave, .12, 1.2)[:, None] * rim
     edge = lin(picture[roof:roof + 5] / 255.) * (1 - beside[:, None]) + edge * beside[:, None]
     result[roof:roof + 5] = (srgb(np.clip(edge, 0, 1)) * 255 + .5).astype('uint8')
+
+    # 5. The light of the planet on everything around it. A trace of noise keeps the soft parts from showing steps.
+    light = lin(result / 255.)
+    glow, grain = planet_light(frame, light)
+    more = amber(glow) + (0 if name == 'tall' else spill(frame, light) * grain[..., None])
+    seen = srgb(np.clip(light + more, 0, 1)) * 255
+    lies = rise(.0002, .002, more.max(-1))[..., None]
+    result = np.where(lies > 0, seen + .5 * np.random.default_rng(1).uniform(-1, 1, seen.shape) * lies + .5, result).clip(0, 255).astype('uint8')
     path = os.path.join(out, f'finale-{name}.webp')
     Image.fromarray(result).save(path, quality=78, method=6)
     print(os.path.basename(path), os.path.getsize(path), 'bytes, lifted by up to', round(lift.max()), 'pixels')
+    # The same light for finale-lights.js, from the roof to the foot of its canvas
+    left, right = [round((side * SPAN[name] - frame['left']) * unit) for side in (-1, 1)]
+    known = Image.fromarray(np.clip(glow[roof:round(roof + FOOT * unit), left:right], 0, MOST).astype('f4'))
+    fields.append(srgb(np.asarray(known.resize((256, 543), Image.BOX)) / MOST))
+
+# The last of the eight fields of finale-lights was empty. Its left half is for the tall picture, its right half for the wide one.
+path = (glob.glob(os.path.join(before, 'finale-lights.*')) or [os.path.join(ASSETS, 'finale-lights.webp')])[0]
+shares = np.array(Image.open(path).convert('L'))
+shares[543:, 1536:] = np.concatenate(fields[::-1], 1).clip(0, 1) * 255 + .5
+path = os.path.join(out, 'finale-lights.webp')
+Image.fromarray(shares).convert('RGB').save(path, quality=70, method=6)
+print(os.path.basename(path), os.path.getsize(path), 'bytes')

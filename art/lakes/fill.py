@@ -50,8 +50,8 @@ def carve():
     shore = ndimage.gaussian_filter(shore, 1.1)
     inside = np.maximum(shore, 0)
     # A low edge, a flat beach on which the whiskey stays thin and golden, then down to the deep middle.
-    bowl = ndimage.gaussian_filter(1 - np.exp(-(inside / .31) ** 1.6), 3) * (1 - np.exp(-inside / .04))
-    depth = .052 * (1 - np.exp(-inside / .012)) + .43 * bowl
+    bowl = ndimage.gaussian_filter(1 - np.exp(-(inside / .31) ** 1.6), 11) * (1 - np.exp(-inside / .04))
+    depth = .085 * (1 - np.exp(-inside / .012)) + .43 * bowl
     return depth.astype(np.float32), shore.astype(np.float32)
 
 
@@ -107,7 +107,7 @@ def lit(depth, x, y, z, nx, ny, nz, lx, ly, lz, wide):
     flat = np.sqrt(lx * lx + ly * ly) + 1e-6
     ux, uy, rise = lx / flat, ly / flat, lz / flat
     free, way = 1., .012
-    while way < 1.2:
+    while way < 1.7:
         above = z + way * rise                       # z is below 0 in the carving
         if above > 0:
             break
@@ -120,14 +120,15 @@ def lit(depth, x, y, z, nx, ny, nz, lx, ly, lz, wide):
 
 
 @njit(parallel=True, fastmath=True)
-def carving(depth, shore, inverse, cam, W, H, fine, glow, share, lamps, near):
-    """The empty lakes as the camera sees them: color, how much of each dot they cover, and how far down the dot lies."""
-    color, cover, down = np.zeros((H, W, 3), np.float32), np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
+def carving(depth, shore, inverse, cam, W, H, fine, share, lamps, near):
+    """The empty lakes as the camera sees them: how bright they are beside the flat board, how much of each dot they cover, and
+    how far down the dot lies."""
+    bright, cover, down = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
     for row in prange(H):
         for col in range(W):
             if not near[row, col]:
                 continue
-            e, s0, s1, s2 = glow[row, col], share[row, col, 0], share[row, col, 1], share[row, col, 2]
+            s0, s1, s2 = share[row, col, 0], share[row, col, 1], share[row, col, 2]
             for k in range(fine * fine):
                 u, v = (col + (k % fine + .5) / fine) / W, (row + (k // fine + .5) / fine) / H
                 q = inverse[2, 0] * u + inverse[2, 1] * v + inverse[2, 2]
@@ -151,17 +152,17 @@ def carving(depth, shore, inverse, cam, W, H, fine, glow, share, lamps, near):
                 nx, ny = (look(depth, x + step, y) - look(depth, x - step, y)) / step / 2, (look(depth, x, y + step) - look(depth, x, y - step)) / step / 2
                 size = np.sqrt(nx * nx + ny * ny + 1)
                 nx, ny, nz = nx / size, ny / size, 1 / size
-                # The lights of the bar come from the back on the left. The lamps of the shops stand low. Their light is taken from
-                # higher up, or the walls behind the lakes would glare and the lakes would look like hills.
-                sun = .90 * lit(depth, x, y, -z, nx, ny, nz, -.36, .52, .775, .40) + .10 * lit(depth, x, y, -z, nx, ny, nz, .55, -.25, .797, .9)
+                # The lights of the bar come from the back on the left. The lamps of the shops stand low: the
+                # wall on their side lies in its own shadow, the one across the lake catches their light.
+                sun = .90 * lit(depth, x, y, -z, nx, ny, nz, -.36, .52, .775, .8) + .10 * lit(depth, x, y, -z, nx, ny, nz, .55, -.25, .797, .9)
                 shops = 0.
                 rest = 1.
                 for i, part in ((0, s0), (1, s1), (2, s2)):
                     if part < .02:
                         continue
-                    lx, ly, lz = lamps[i, 0] - x, lamps[i, 1] - y, 2.6 + z
+                    lx, ly, lz = lamps[i, 0] - x, lamps[i, 1] - y, 1.5 + z
                     far = np.sqrt(lx * lx + ly * ly + lz * lz)
-                    shops += part * lit(depth, x, y, -z, nx, ny, nz, lx / far, ly / far, max(lz / far, .30), .5)
+                    shops += part * lit(depth, x, y, -z, nx, ny, nz, lx / far, ly / far, max(lz / far, .28), 1.)
                     rest -= part
                 # Little of the light that comes from everywhere gets down to the foot of the wall.
                 air = 0.
@@ -172,18 +173,15 @@ def carving(depth, shore, inverse, cam, W, H, fine, glow, share, lamps, near):
                         top = max(top, (z - look(depth, x + ax * way, y + ay * way)) / way)
                     air += 1 - top / np.sqrt(1 + top * top)
                 air /= 8
-                light = e * (.72 * (max(rest, .45) * sun + .7 * shops) + .28 * air) * (.40 + .60 * air)
-                r, g, b = oak(x, y, -z)
-                color[row, col, 0] += light * r
-                color[row, col, 1] += light * g * .64
-                color[row, col, 2] += light * b * .15
+                light = (.80 * (max(rest, .30) * sun + shops) + .20 * air) * (.30 + .70 * air)
+                bright[row, col] += min(light, 1.7) * (.42 + .74 * oak(x, y, -z)[0] / .35)
                 cover[row, col] += 1
                 down[row, col] += z
             if cover[row, col]:
-                color[row, col] /= cover[row, col]
+                bright[row, col] /= cover[row, col]
                 down[row, col] /= cover[row, col]
                 cover[row, col] /= fine * fine
-    return color, cover, down
+    return bright, cover, down
 
 
 def open_picture(path):
@@ -270,14 +268,15 @@ def prepare(name, shore):
     beside = ndimage.binary_closing(beside & (np.bincount(spots.ravel())[spots] > 70), iterations=3)
     bright = np.where((good | beside)[..., None], board, wood) ** 2
     # How brightly the board is lit at each place, read from its plain wood.
-    glow = ndimage.gaussian_filter(paint_over(board ** 2, plain)[..., 0], 13)
+    stain = ndimage.gaussian_filter(paint_over(board ** 2, plain), (13, 13, 0))
+    glow = stain[..., 0]
     e = 5.2 * (glow / .13) ** .50 * smooth(.0004, .02, glow)
     # The share of each lamp, without the old lakes in it.
     small = np.asarray(Image.fromarray(np.uint8(good * 255)).resize((part, strip.shape[0]), Image.BOX)) > 250
     share = paint_over(np.stack([strip[:, part * i:part * (i + 1)] for i in (2, 3, 4)], -1), small)
     wide_share = np.stack([np.asarray(Image.fromarray(ndimage.gaussian_filter(share[..., i], 3)).resize((W, H), Image.BICUBIC)) for i in range(3)], -1)
     lamps = np.array([(*(on_board(foot, view)), .775) for foot, _, _ in view['pins']])
-    return dict(bright=bright, light=e.astype(np.float32), share=share, wide_share=wide_share.astype(np.float32), off=off, x=x, y=y, lamps=lamps)
+    return dict(bright=bright, stain=stain, light=e.astype(np.float32), share=share, wide_share=wide_share.astype(np.float32), off=off, x=x, y=y, lamps=lamps)
 
 
 def on_board(dot, view):
@@ -312,11 +311,13 @@ def waves(x, y):
     return ax * .034 + bx * .018, ay * .034 + by * .018, a, b
 
 
-# The lights of the bar above the board: where on the board the whiskey mirrors each of them, half its size, how strong it is.
-lights = [(2.6, -3.7, 2., .31, 1.), (3., -6.9, 1.8, .28, .8), (-4., -5.6, 1.6, .26, .7), (5.1, 5., 2.4, .34, .7)]
+# The lights of the bar above the board, on the large lakes and beside their names: where on the board the whiskey mirrors each
+# of them, half its size, how strong it is.
+lights = [(2.6, -3.95, 1.1, .16, .65), (2.9, -7, 1.2, .16, .5), (-4.1, -5.2, 1.1, .16, .5), (-5.3, 2.15, .8, .16, .4)]
 roof = 14.
-level = .030        # how far the whiskey stands below the edge of the board, in kilometers
+level = .042        # how far the whiskey stands below the edge of the board, in kilometers
 tint = np.array([.70, 1.38, 3.6])
+calm = .14         # how much of the waves the mirrored lights show
 deepest = .08       # the share of light that is left at the deepest place
 bend = (.030, .020)        # how far the waves shift the wood below them, in parts of the picture
 
@@ -347,7 +348,7 @@ def seen(x, y, dx, dy, dz, lamps, hung):
 
 
 @njit(parallel=True, fastmath=True)
-def shine(depth, shore, inverse, cam, W, H, fine, lamps, hung, near, light):
+def shine(depth, shore, inverse, cam, W, H, fine, lamps, hung, near, light, toward):
     """What does not move on the whiskey: where it climbs the wood a little at the shore, it catches every light in the room."""
     out = np.zeros((H, W), np.float32)
     for row in prange(H):
@@ -367,7 +368,7 @@ def shine(depth, shore, inverse, cam, W, H, fine, lamps, hung, near, light):
                 off = max(look(shore, x, y) - .008, 0.)
                 step = .008
                 sx, sy = (look(shore, x + step, y) - look(shore, x - step, y)) / step / 2, (look(shore, x, y + step) - look(shore, x, y - step)) / step / 2
-                lean = .75 * np.exp(-off / .016)
+                lean = .75 * np.exp(-off / .011)
                 size = np.sqrt(1 + lean * lean * (sx * sx + sy * sy))
                 nx, ny, nz = lean * sx / size, lean * sy / size, 1 / size
                 size = np.sqrt((cam[0] - x) ** 2 + (cam[1] - y) ** 2 + cam[2] ** 2)
@@ -375,36 +376,49 @@ def shine(depth, shore, inverse, cam, W, H, fine, lamps, hung, near, light):
                 facing = max(ex * nx + ey * ny + ez * nz, .02)
                 mirror = .03 + .97 * (1 - facing) ** 5
                 full = seen(x, y, 2 * facing * nx - ex, 2 * facing * ny - ey, 2 * facing * nz - ez, lamps, hung)
-                out[row, col] += mirror * full * (1.8 if lean > .06 else 0.) + .12 * lean ** 3
+                out[row, col] += mirror * full * (1.5 if lean > .06 else 0.) + .05 * lean ** 3
+                # Across the lake from the lamp that is one thin bright line.
+                out[row, col] += 1.5 * np.exp(-(off / .017) ** 2) * (.10 + max(toward[row, col], 0.) ** 2)
                 # Behind that edge the light gathers on the bottom, in a line along the shore. It comes from the back on the
                 # left, so the line is brightest at the shores on the right and in front.
-                out[row, col] += .20 * np.exp(-((off - .050) / .020) ** 2) * (.12 + .88 * max(sy * .83 - sx * .55, 0.) ** 1.5)
+                out[row, col] += .10 * np.exp(-((off - .050) / .020) ** 2) * (.12 + .88 * max(sy * .83 - sx * .55, 0.) ** 1.5)
             out[row, col] *= min(light[row, col] * .26, 1.) / (fine * fine)
     return out
 
 
-def pour(wood, code, glint, x, y, v, cam):
+def pour(wood, code, glint, x, y, v, cam, lamps):
     """The whiskey over the empty lakes, as light. wood gives their picture, shifted a little to the right and down. code says
-    how deep the whiskey is, 0 where there is none, and glint what shines at the shore. v runs down the picture, from 0 to 1."""
+    how deep the whiskey is, 0 where there is none, and glint how much light comes back out of it. v runs down the picture, from 0 to 1."""
     ax, ay, high, small = waves(x, y)
     clear = 1 - np.clip((code - .12) / .88, 0, 1) * (1 - deepest)          # how much light is left on the way down and up
     wood = wood(ax * (1 - clear), ay * (1 - clear))
     light = wood * (1 + (high + small - 1.) * 2.4 * (1 - clear) * clear)[..., None] * clear[..., None] ** tint
     size = np.sqrt((cam[0] - x) ** 2 + (cam[1] - y) ** 2 + cam[2] ** 2)
     ex, ey, ez = (cam[0] - x) / size, (cam[1] - y) / size, cam[2] / size
-    up = 1 / np.sqrt(ax * ax + ay * ay + 1)
-    nx, ny, nz = -ax * up, -ay * up, up
+    # What it mirrors bends far less than the wood below it, or the lights would curl up into thin white loops.
+    up = 1 / np.sqrt((ax * ax + ay * ay) * calm ** 2 + 1)
+    nx, ny, nz = -ax * calm * up, -ay * calm * up, up
     facing = ex * nx + ey * ny + ez * nz
     rx, ry, rz = 2 * facing * nx - ex, 2 * facing * ny - ey, 2 * facing * nz - ez
     mx, my = x + rx / rz * roof, y + ry / rz * roof
     total = 0
     for px, py, wide, tall, strong in overhead(cam):
         away = ((mx - px) / wide) ** 2 + ((my - py) / tall) ** 2
-        total = total + strong / (1 + away) ** 2
+        total = total + strong * np.maximum(1 - away, 0) ** 3
     total *= 1 - smooth(.90, .975, v)          # the picture ends in the dark
     mirror = .035 + .9 * (1 - np.maximum(facing, 0)) ** 5
     edge = glint[..., None] ** 2
-    light = light + (total * mirror * 16.)[..., None] * [1., .61, .25] + edge * ([1., .50, .11] + edge * [0., .35, .45])
+    # A lamp of the shops lies on it as a long warm path that comes toward the camera.
+    path = 0
+    for px, py in lamps:
+        path = path + 1 / (1 + ((x + rx / rz * .775 + ax * 5 - px) / .30) ** 2 + ((y + ry / rz * .775 + ay * 5 - py) / .95) ** 2) ** 2
+    light = light + (path * (.08 + 1.4 * high * small))[..., None] * [1., .36, .04]
+    total = (total * mirror * 32.)[..., None]
+    # The waves gather the light on the wood in soft bright lines that come and go along their way.
+    net = np.maximum(1 - np.abs(2 * small - 1), 0) ** 8 * smooth(.35, .85, high)
+    net = (.88 + .75 * net)[..., None]
+    light = light + total * ([1., .42, .07] + total * [0., .34, .22]) + edge * ([1., .04, 0.] + edge * [0., .50, 0.]) * net
+    light = light + smooth(.83, 1, glint)[..., None] * [.25, .35, .32]
     wet = smooth(0, .12, code)[..., None]
     return wood * (1 - wet) + light * wet
 
@@ -418,6 +432,35 @@ def deep(down, cover):
 
 def unit(*v):
     return np.array(v) / np.linalg.norm(v)
+
+
+def facing(shore, base):
+    """How far the wood at a shore looks toward the light: 1 across the lake from the nearest lamp, -1 at the shore on its side."""
+    x, y, share = base['x'], base['y'], base['wide_share']
+    at = [(y - south) / mesh, (x - west) / mesh]
+    soft = ndimage.gaussian_filter(shore, 5)
+    gy, gx = (ndimage.map_coordinates(one, at, order=1, mode='nearest') / mesh for one in np.gradient(soft))
+    rest = np.maximum(1 - share.sum(-1), .15)
+    dx, dy = -.57 * rest, .82 * rest
+    for i, (px, py, _) in enumerate(base['lamps']):
+        far = np.hypot(px - x, py - y) + .1
+        dx, dy = dx + share[..., i] * (px - x) / far, dy + share[..., i] * (py - y) / far
+    return np.clip((gx * dx + gy * dy) / np.maximum(np.hypot(dx, dy), .2), -1, 1)
+
+
+def amber(lit_up, down, cover, base, toward):
+    """The light that comes back out of the whiskey: lost where it is deep, golden where it is thin, and gathered at the shore that
+    looks toward the lamp."""
+    way = 2.3 * np.maximum(down - level, 0)
+    off = np.maximum(base['off'], 0)
+    # The liquid spreads the light. The ragged shadows of the shore stay on the empty wood.
+    lit_up = .25 * lit_up + .75 * ndimage.gaussian_filter(lit_up * cover, 4) / np.maximum(ndimage.gaussian_filter(cover, 4), .05)
+    thin = np.exp(-way / .27)
+    gathered = 1.5 * np.maximum(toward, 0) ** 1.5 * np.exp(-off / .13)
+    light = .45 * base['light'] * lit_up * (.07 + .93 * thin) * (.45 + gathered)
+    # The whiskey stands below the edge of the board, so the shore on the side of the lamp throws its shadow on it.
+    light *= 1 - .65 * np.sqrt(np.clip(-toward, 0, 1)) * np.exp(-(off / .07) ** 2)
+    return light / (1 + .75 * light) * smooth(0, .5, cover)
 
 
 def lamp(picture, foot, view):
@@ -460,7 +503,8 @@ def lamp(picture, foot, view):
     height = cam[2] + ray[..., 2] * far
     shade = .18 + .9 * np.exp(-((beside + .35) / .30) ** 2) + .25 * smooth(.2, .45, height)
     put((np.abs(beside) < 1) & (height > .05) & (height < .5), far, shade[..., None] * brass)
-    # The globe: light comes out of it everywhere, a little less and warmer at its edge. Its bands are those of a planet.
+    # The globe: its middle is the brightest, and toward its edge the light has a longer way through the glass and turns amber.
+    # Its bands are those of a planet.
     back = cam - middle
     b, c = ray @ back, back @ back - half * half
     root = b * b - c
@@ -470,7 +514,9 @@ def lamp(picture, foot, view):
     up, side = skin @ axis, skin @ right
     wave = up * 7.5 + .55 * np.sin(side * 5 + up * 9) + .35 * np.sin(side * 11 - up * 6 + 2)
     band = .5 + .5 * np.sin(wave) * np.sqrt(np.clip(1 - up * up, 0, 1))
-    glass = (.50 + .62 * facing ** .8)[..., None] ** np.array([.55, 1.15, 2.3]) * [1.12, 1.0, .80] * (1 - band[..., None] * np.array([.05, .17, .36]))
+    glass = (.36 + .84 * facing ** 1.2)[..., None] ** np.array([.42, 1.35, 3.]) * [1.08, 1., .84] * (1 - band[..., None] * np.array([.06, .22, .46]))
+    # Where the ring passes in front of it, it keeps some of the light.
+    glass *= (1 - .32 * np.exp(-((up + .06) / .09) ** 2))[..., None] ** np.array([.6, 1., 1.3])
     put(root > 0, far, glass)
     # The ring: turned brass with fine grooves. In front of the globe it stands dark against the light.
     far = ((middle - cam) @ axis) / (ray @ axis)
@@ -502,6 +548,14 @@ def glow(picture, foot, view):
     picture += (.30 * np.exp(-np.maximum(away - .9, 0) * 1.5) + .10 * np.exp(-np.maximum(away - .9, 0) * .55))[..., None] * [1., .52, .16]
 
 
+def stand(picture, foot, base):
+    """The shadow under a lamp: dark where its foot touches the wood, and very soft where the globe stands in the light of the bar."""
+    x, y = base['x'] - foot[0], base['y'] - foot[1]
+    touch = np.exp(-np.maximum(np.hypot(x - .015, y + .025) - .145, 0) / .055)
+    globe = np.exp(-((x - .33) ** 2 + (y + .47) ** 2) / .16)
+    picture *= ((1 - .80 * touch) * (1 - .22 * globe))[..., None]
+
+
 def order(name, shore, x, y):
     """When the whiskey reaches each place: Cass Lake first, then the lakes around it, each from its middle to its shore."""
     lakes, count = ndimage.label(shore > 0)
@@ -531,24 +585,33 @@ def make(name, depth, shore, fine=3):
     view, base = views[name], prepare(name, shore)
     (W, H), inverse, cam = view['size'], np.array(view['map']).reshape(3, 3).T, np.array(view['cam'])
     near = base['off'] > -.03
-    color, cover, down = carving(depth, shore, inverse, cam, W, H, fine, base['light'], base['wide_share'], base['lamps'], near)
-    color /= 1 + .55 * np.maximum(color.max(-1, keepdims=True) - .30, 0)
-    dry = base['bright'] * (1 - cover[..., None]) + color * cover[..., None]
-    glint = np.sqrt(np.clip(shine(depth, shore, inverse, cam, W, H, fine, base['lamps'], overhead(cam), near, base['light']), 0, 1))
+    lit_up, cover, down = carving(depth, shore, inverse, cam, W, H, fine, base['wide_share'], base['lamps'], near)
+    toward = facing(shore, base)
+    # The hollows have the stain of the board. Its edge is broken all around: that narrow slope catches the light like the wall below
+    # it, less where the board is bright already, or a red seam would run round the lakes beside the lamps. The brass of a road stays
+    # as it is.
+    edge = np.exp(-(np.minimum(base['off'] + .004, 0) / .012) ** 2) * (base['off'] < .01)
+    edge *= 1 - smooth(.16, .24, base['bright'][..., 1] / np.maximum(base['bright'][..., 0], 1e-4))
+    board = base['bright'] * (1 + edge * np.where(toward > 0, 1.5 / (1 + 6 * base['bright'][..., 0]), .75) * toward)[..., None]
+    dry = board * (1 - cover[..., None]) + base['stain'] * (.80 * lit_up * cover)[..., None]
+    glint = shine(depth, shore, inverse, cam, W, H, fine, base['lamps'], overhead(cam), near, base['light'], toward)
+    glint = np.sqrt(np.clip(np.minimum(amber(lit_up, down, cover, base, toward), .68) + glint, 0, 1))
     code = deep(down, cover) * smooth(0, .5, cover)
     for foot in base['lamps'][:, :2]:
+        stand(dry, foot, base)
         glow(dry, foot, view)
     for foot in base['lamps'][:, :2]:
         free = 1 - ndimage.maximum_filter(lamp(dry, foot, view), 5)
         code, glint = code * free, glint * free
     save(np.sqrt(np.clip(dry, 0, 1)), assets / f'lakes-{name}-dry.webp', quality=82)
 
-    # The data picture, from top to bottom: how deep the whiskey is, its shine at the shore, and at half their size when it
-    # arrives and the share of each lamp in the light.
+    # The data picture, from top to bottom: how deep the whiskey is, how much light comes back out of it, and at half their
+    # size when it arrives and the share of each lamp in the light.
     wide, tall = (W + 2) // 4 * 2, H // 2
     small = [scaled(part, (wide // 2, tall // 2)) for part in
              (order(name, shore, base['x'], base['y']), *np.moveaxis(base['share'], -1, 0))]
-    data = np.vstack([scaled(code, (wide, tall)), scaled(glint, (wide, tall)), np.hstack(small[:2]), np.hstack(small[2:])])
+    # A little softer first, or the thin bright line at a slanting shore would break up into beads at half its size.
+    data = np.vstack([scaled(code, (wide, tall)), scaled(ndimage.gaussian_filter(glint, .9), (wide, tall)), np.hstack(small[:2]), np.hstack(small[2:])])
     save(data, assets / f'lakes-{name}-data.webp', quality=80)
 
     # The full lakes, made of the two pictures as they were just saved, the way the page makes them.
@@ -557,7 +620,7 @@ def make(name, depth, shore, fine=3):
     def wood(right, lower):
         at = [v + lower * bend[1] * H, u + right * bend[0] * W]
         return np.stack([ndimage.map_coordinates(empty[..., i], at, order=1, mode='nearest') for i in range(3)], -1) ** 2
-    full = pour(wood, scaled(data[:tall], (W, H)), scaled(data[tall:tall * 2], (W, H)), base['x'], base['y'], (v + .5) / H, cam)
+    full = pour(wood, scaled(data[:tall], (W, H)), scaled(data[tall:tall * 2], (W, H)), base['x'], base['y'], (v + .5) / H, cam, base['lamps'][:, :2])
     save(np.sqrt(np.clip(full, 0, 1)), assets / f'lakes-{name}.webp', quality=85)
 
 

@@ -16,7 +16,7 @@ const site = path.resolve(process.env.SITE_DIR || path.join(here, '../dist'));
 const read = name => fs.readFileSync(path.join(site, name), 'utf8');
 const pick = (html, pattern) => html.match(pattern)[1];
 
-const frame = (inner, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8">
+const frame = (inner, extra = '', page = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/pages.css">
 <style>
   html { font-size: 20px; }
@@ -30,10 +30,8 @@ const frame = (inner, extra = '') => `<!doctype html><html lang="en"><head><meta
   .store .street { font-size: 92px; }
   .town { margin: 14px 0 0; font-size: 38px; line-height: 1.2; }
   .sub { margin: 36px 0 0; max-width: 640px; font-size: 42px; line-height: 1.2; }
-  .photo { align-self: end; margin: 0; width: 478px; max-width: none; padding: 11px; }
-  .photo figcaption { font-size: 22px; padding: 10px 4px 2px; }
   ${extra}
-</style></head><body>
+</style></head><body${page}>
 <div class="card">
 <div class="brand"><img src="/assets/planet-logo.webp" width="254" height="201" alt=""><span>Planet Beverage</span></div>
 ${inner}
@@ -43,15 +41,17 @@ ${inner}
 // The amber planet from the "not found" page, to the right of the words.
 const planet = `
   body::before { content: ""; position: absolute; inset: 0; background: url(/assets/hero-wide.webp) 150px 44% / 1200px auto no-repeat; }
-  body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #100d0b 150px, #100d0bd9 40%, #100d0b59 62%, #100d0b00 82%), linear-gradient(#100d0b00 70%, #100d0b99); }
-  .store .number::before { box-shadow: none; }`;
+  body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #100d0b 150px, #100d0bd9 40%, #100d0b59 62%, #100d0b00 82%), linear-gradient(#100d0b00 70%, #100d0b99); }`;
 
-// A store's card repeats the top of its page. A page with a photo shows the photo; the others show the planet.
+// A store's card is the first screen of its page: the same words before the same scenery. Whoever opens the link knows the place again.
 function store(page) {
   const html = read(`${page}/index.html`);
   const heading = pick(html, /(<h1>[\s\S]*?<\/h1>)/), town = pick(html, /(<p class="town">[^<]*<\/p>)/);
-  const photo = html.match(/<figure class="photo">[\s\S]*?<\/figure>/)?.[0].replace(/ alt="[^"]*"/, ' alt=""') || '';
-  return frame(`<section class="store words">${heading}${town}</section>${photo}`, photo ? '' : planet);
+  const scene = pick(html, /(<(figure|div) class="scene[\s\S]*?)\s*<\/section>/);
+  return frame(`<section class="store words">${heading}${town}</section>${scene}`, `
+  .store { position: static; display: block; min-height: 0; }
+  .words { position: relative; z-index: 1; }
+  .scene { inset: 0; }`, pick(html, /<body( class="[^"]*")>/));
 }
 
 // The other pages show their own heading and one line about them.

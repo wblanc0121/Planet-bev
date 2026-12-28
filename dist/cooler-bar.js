@@ -1,7 +1,7 @@
 // The sliding bar: a drink comes down the rails, stops in the ring, and leaves past the visitor.
 // The finished pictures are the source. With a drink at rest the drawing equals their sum.
 // 1 unit is 10 cm. Page coordinates start at the vanishing point, y runs down, 1 is the foot of a standing drink.
-import { calm as quiet, clamp, createLoop, ease, machine, refused, unpack } from './voyage.js';
+import { calm as quiet, clamp, createLoop, ease, glidesTo, machine, refused, unpack, watchSight } from './voyage.js';
 
 // Where each picture lies and which frames it holds. The camera itself (6.2 away, 1.6 up, .25 aside) also stands as plain
 // numbers in the shader below and in cooler.css.
@@ -344,7 +344,7 @@ void main() {
 const STEP = 1 / 240;                 // seconds of one step of the movement
 // For both drinks: how far from the ring each sets off and how long it takes. The first one shows the length of the bar,
 // the second one comes from nearby and quickly, because by then the visitor is already scrolling on.
-const FROM = [38, 16], TIME = [1.3, .65];
+const FROM = [38, 16], TIME = [1.15, .65];
 const DRAG = FROM.map((from, i) => 2 * from / TIME[i] ** 2);    // so this is what friction takes from its speed every second
 const OUT = 4.1, BACK = .75;          // where it is past the visitor, and how long it takes back from there
 const PUSH = 140, CRUISE = 14;        // the hand that sends it on: its strength, well above DRAG, and how fast it gets
@@ -426,27 +426,40 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     layers[index] = { program, at };
   }
-  // One program shows everything, so the bar begins with that one. The cheaper ones follow while the visitor looks at something
-  // and nothing is on its way, all at once in the end, so that the bar is drawn only once for them.
+  // One program shows everything, so the bar begins with that one. The cheaper ones follow while the visitor still looks at the opening.
+  // The first run of each takes long, so it has a calm moment of its own.
   async function spare() {
-    const mine = fog, current = () => fog === mine && !gl.isContextLost(), programs = [];
-    for (const source of [scene(), scene('MIST'), blendShader]) {
-      await quiet(undefined, 1000);
+    const mine = fog, current = () => fog === mine && !gl.isContextLost();
+    for (const [index, source] of [scene(), scene('MIST'), blendShader].entries()) {
+      await quiet();
       if (!current()) return;
-      programs.push(await link(source));
+      const program = await link(source);
+      await quiet();
+      if (!current()) return;
+      gl.viewport(0, 0, 1, 1);
+      if (index < 2) layer(index, program);
+      else mixer(program);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      // The first run left a dot in the corner.
+      if (shown) paint();
     }
-    await quiet(undefined, 1000);
-    if (!current()) return;
-    const mixer = programs.pop();
-    gl.viewport(0, 0, 1, 1);
-    programs.forEach((program, index) => layer(index, program));
-    gl.useProgram(mixer);
-    blend = { program: mixer, at: places(mixer), frame: gl.createFramebuffer(), low: 0, look: -1, of: '', ready: false };
+  }
+  // It draws in finer steps than the canvas has, and a chip gets a program ready for each kind of picture. So its first run goes into
+  // one of that kind, of a single dot.
+  function mixer(program) {
+    const dot = gl.createTexture(), frame = gl.createFramebuffer();
+    gl.useProgram(program);
+    blend = { program, at: places(program), frame, low: 0, look: -1, of: '', ready: false };
     gl.uniform1i(blend.at.uCold, 1);
+    gl.activeTexture(gl.TEXTURE0 + WHOLE);
+    gl.bindTexture(gl.TEXTURE_2D, dot);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB10_A2, 1, 1);
+    gl.bindTexture(gl.TEXTURE_2D, textures[WHOLE]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, dot, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    // The first runs left a dot in the corner.
-    if (shown) paint();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteTexture(dot);
   }
   async function prepare() {
     const clouds = await link(cloudShader), air = await link(mistShader), all = await link(scene('MIST', 'DRINKS'));
@@ -553,11 +566,15 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
         delete pictures[name];
       };
     }));
-    while (due.length && (!gently || !on)) {
+    // The bar in sight takes them itself, see draw(). Out of sight nobody notices that they are handed over.
+    const free = () => !gently || !on || !loop.visible;
+    while (due.length && free()) {
       await pause();
-      if (!gently || !on) due.shift()?.();
+      if (free()) due.shift()?.();
     }
   }
+  // A link that only glides past the bar must not stop for its pictures.
+  const passing = () => glidesTo()?.contains(canvas) === false;
   function finish() {
     while (due.length) due.shift()();
   }
@@ -644,7 +661,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
 
   // Everything at once where it would come to rest, and exactly as in the pictures.
   function settle() {
-    finish();
+    if (!passing()) finish();
     Object.assign(light, { coolers: want ? 1 : 0, second: want === 2 ? 1 : 0, mist: 0, life: 0 });
     Object.assign(eye, { x: 0, y: on ? eye.goalY : 0, wasX: 0, wasY: on ? eye.goalY : 0, speed: 0 });
     wet.fill(0);
@@ -797,7 +814,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     // The drink stands, but it still sways, or the light of the ring climbs through it.
     const sways = drinks.some(drink => drink.lean.some(n => Math.abs(n) > .004) || Math.abs(drink.surge) > .3 || (drink.lit > 0 && drink.lit < 1.6));
     if (!calm) stirred = now;
-    if (due.length && (calm || want === 2)) due.shift()();
+    if (due.length && (calm || want === 2) && !passing()) due.shift()();
     // A device that cannot keep up gets fewer pixels. Once all has come to rest it draws one sharp picture and pauses.
     // Where the slowness is known already, a slide or a scroll begins lighter. The pointer alone changes nothing.
     gap += (passed - gap) * .2;
@@ -874,7 +891,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   // The other drink comes after everything the first one needs. Until then the page shows its still picture.
   function second() {
     fill('can', true).then(() => {
-      if (want === 2 && (!on || !shown)) { settle(); paint(); }
+      if (want === 2 && (!on || !shown || !loop.visible)) { settle(); paint(); }
     }, () => {});
   }
 
@@ -886,6 +903,7 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
   const check = () => { if (gl.isContextLost()) throw new Error('The graphics chip was taken away.'); };
   try {
     await prepare();
+    spare().catch(() => {});    // without them everything only costs more
     await Promise.race([wanted, gone]);
     check();
     await Promise.all([fill(plates()), fill('glass')]);
@@ -894,15 +912,16 @@ export async function startBar({ canvas, tall, wanted, pause, lost, ready }) {
     console.warn('The bar stays still.', error);
     return null;
   }
-  const loop = createLoop(canvas, draw);
+  const loop = createLoop(canvas, draw, watchSight);
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
   second();
-  spare().catch(() => {});    // without them everything only costs more
 
   return {
     // Is a drink on its way, and can it be seen?
     get busy() { return on && loop.visible && drinks.some(drink => !drink.away && (drink.speed || drink.place)); },
+    // How many seconds the first drink has been standing in the ring.
+    get stood() { return drinks[0].lit; },
     place(next) {
       stage = next;
       fit();

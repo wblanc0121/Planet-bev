@@ -157,9 +157,10 @@ function requestText() {
   });
   const category = orderCategory.value && orderCategory.selectedOptions[0].textContent;
   const notes = orderForm.elements.notes.value.trim();
+  const store = pickup.selectedOptions[0], town = store.closest('optgroup')?.label;   // the list shows the town above its shops
   return [
     'Hi Planet Beverage! Could you help me with a custom order?',
-    `Preferred pickup: ${pickup.selectedOptions[0].textContent}`,
+    `Preferred pickup: ${[store.textContent, town].filter(Boolean).join(' · ')}`,
     category && `Category: ${category}`,
     ...items,
     notes && `Notes: ${notes}`,

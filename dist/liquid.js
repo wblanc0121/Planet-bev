@@ -1,5 +1,5 @@
 // One canvas draws all three planets, and how one turns into the next.
-import { between, calm, clamp, machine } from './voyage.js';
+import { between, calm, clamp, machine, watchSight } from './voyage.js';
 import { band, bare, bubbles, copy, cutout, inside, lonely, outside, rings, round, slopes, thing, unpack, vertexBall, vertexBand, vertexRound, vertexThing } from './bloom.glsl.js';
 
 const vertexSource = `
@@ -397,7 +397,7 @@ export function startPlanets({ visual, canvas, images, moving }) {
         gl.deleteTexture(texture);
         return both;
       };
-      const made = { parts, planet: images.map(() => ({})), things: [], tall: 0, lonelyBeer, untried: 6, since: Infinity };
+      const made = { parts, planet: images.map(() => ({})), things: [], tall: 0, lonelyBeer, untried: 16, since: Infinity };
       for (const step of [
         () => { made.flow = drawInto(once[0], 1280, 1280, {}, fine ? [fine.HALF_FLOAT_OES, gl.UNSIGNED_BYTE] : [gl.UNSIGNED_BYTE]); },
         () => { made.dye = alsoSmall(drawInto(once[1], 1024, 512)); },
@@ -553,14 +553,15 @@ export function startPlanets({ visual, canvas, images, moving }) {
     return seen;
   }
 
-  // The front of the new drink throws up drops. They fall back into the ring.
+  // The front of the new drink throws up drops. They fall back into the ring. The beer is thinner than the wine: it throws more of
+  // them, of more different sizes, and ahead of its front.
   function whereDrops() {
     const seen = [];
-    for (let i = 0; i < 14; i++) {
-      const start = 1 - .15 * i, flown = (start - across(fade) + .08) / .42;
+    for (let i = 0; i < (from ? 14 : 24); i++) {
+      const start = 1 - (from ? .15 : .085) * i, flown = (start - across(fade) + .08) / .42;
       if (flown < 0 || flown > 1) continue;
-      const x = start - flown * (.16 + .14 * any(i, .414)), [, y] = orbit(wayTo(x), fade);
-      seen.push([x, y + .02 + (.64 + .64 * any(i, .732)) * flown * (1 - flown), .013 + .017 * any(i, .618), i % 2]);
+      const x = start - flown * ((from ? .16 : .4) + .14 * any(i, .414)), [, y] = orbit(wayTo(x), fade);
+      seen.push([x, y + .02 + (.64 + .64 * any(i, .732)) * flown * (1 - flown), from ? .013 + .017 * any(i, .618) : .009 + .022 * any(i, .618) ** 2, i % 2]);
     }
     return seen;
   }
@@ -696,8 +697,10 @@ export function startPlanets({ visual, canvas, images, moving }) {
     frame = 0;
     walk(now);
     // Where nobody scrolls, a fast computer still draws every picture. For others 30 a second have to be enough, and for the slow drift
-    // in the middle of a change 16. One that is not known yet goes on for a moment after the scroll, to show what it can do.
-    const quick = machine.quick && least === 1, still = now - lastMove > (quick || machine.slow ? 400 : 1100);
+    // in the middle of a change 16. One that is not known yet goes on for a moment after the scroll, to show what it can do, and
+    // for one after loading.
+    const quick = machine.quick && least === 1, rests = now - lastMove > (quick || machine.slow ? 400 : 1100);
+    const trying = rests && machine.learning && !state.filling, still = rests && !trying;
     if (still && !quick && !atOnce && !stir?.untried && now - lastDrawn < (fade % 1 ? 60 : 30)) {
       lastTick = 0;
       return schedule();
@@ -712,19 +715,22 @@ export function startPlanets({ visual, canvas, images, moving }) {
     // Before a change the liquid settles with the scroll, and after it, it wakes up slowly.
     calmed = Math.max(ahead, calmed - (now - lastDrawn) / 900);
     // Only pictures one right after the other tell how fast this computer is, and only while nothing is being prepared beside them.
-    if (lastTick && !state.filling && !stir?.untried && (quick || !still)) pace(now - lastTick);
+    // That first trial does not decide yet how many dots a change gets: the page may still be busy.
+    if (lastTick && !state.filling && !stir?.untried && (quick || !still)) (trying ? machine.tell(now - lastTick) : pace(now - lastTick));
     lastTick = now;
     lastDrawn = now;
-    // The first drawing with a program takes long. So each step of the change is drawn once where nobody sees it: the planets cover it.
+    // The first drawing with a program takes long. So each step of the change, the bubbles and the planet are drawn once where nobody
+    // sees it: the planets cover it. And once more into the smaller picture, because a chip gets a program ready for each of the two.
     if (stir?.untried) {
-      const real = fade;
+      const real = fade, turn = --stir.untried, step = turn % 8;
       fade = .5;
-      drawChange(now, 1, 1, --stir.untried);
-      if (!small) {
-        size = FEWER;
-        aimSmall();
-        showSmall();
-      }
+      size = FEWER;
+      if (turn > 7) aimSmall();
+      if (step < 6) drawChange(now, 1, 1, step);
+      else if (step === 6) drawBubbles(now / 1000, 1);
+      else drawRest(now, from, 1, 1);
+      if (turn > 7) aimAt(null, canvas.width, canvas.height);
+      if (turn === 8) showSmall();
       fade = real;
       if (!stir.untried) {
         stir.since = now;
@@ -782,11 +788,11 @@ export function startPlanets({ visual, canvas, images, moving }) {
     stop();
     draw(performance.now(), true);
   }).observe(canvas);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  watchSight(canvas, sight => {
+    visible = sight;
     if (visible) schedule();
     else stop();
-  }).observe(canvas);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
     else schedule();

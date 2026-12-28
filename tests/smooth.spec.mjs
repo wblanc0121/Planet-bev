@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { noticed, openPaused } from './clock.mjs';
 
 // The owner found the page not smooth enough on his computer. What made it stop or stutter is held here.
 test.use({ contextOptions: { reducedMotion: 'no-preference' }, viewport: { width: 1200, height: 800 } });
@@ -132,4 +133,114 @@ test('a slow computer gets all its dots back where the camera stops on its way',
   await at(.42);
   await expect.poll(dots, { message: 'dots in flight', intervals: [50] }).toBeLessThan(whole * .7);
   await expect.poll(dots, { message: 'dots where it waits', timeout: 15_000 }).toBe(whole);
+});
+
+// A chip gets a program ready when it is first used, and once more for each kind of picture that it draws into. That stopped the page
+// for 130 ms in the middle of the first change, on slow computers, and again when the first drink had just come to rest.
+test('every program of the planets and of the bar has run before anybody scrolls', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.first = [];
+    const seen = new Map(), ids = new Map();
+    for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) prototype.drawArrays = function () {
+      const name = this.canvas.className, program = this.getParameter(this.CURRENT_PROGRAM);
+      if (!/hero-liquid|cooler-canvas/.test(name)) return;
+      if (!ids.has(program)) ids.set(program, ids.size);
+      const way = [name, ids.get(program), this.getParameter(this.FRAMEBUFFER_BINDING) ? 'picture' : 'canvas'].join(' ');
+      if (!seen.has(way)) first.push([way, Math.round(scrollY)]);
+      seen.set(way, true);
+    };
+    const { texImage2D } = WebGL2RenderingContext.prototype;
+    window.handed = [];
+    WebGL2RenderingContext.prototype.texImage2D = function (...all) {
+      if (this.canvas.className === 'cooler-canvas' && all.length === 6) handed.push(Math.round(scrollY));
+      return texImage2D.apply(this, all);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
+  // Mist and mixer into pictures of their own, clouds, and the three programs of the scene.
+  await expect.poll(() => page.evaluate(() => first.filter(([way]) => /cooler/.test(way)).length), { message: 'programs of the bar', timeout: 30_000 }).toBeGreaterThanOrEqual(6);
+  // Its pictures are there as well: two of the bar, and four of each drink.
+  await expect.poll(() => page.evaluate(() => handed.length), { message: 'pictures of the bar', timeout: 30_000 }).toBe(10);
+  await page.evaluate(async () => Object.assign((await import('./voyage.js')).machine, { quick: false, slow: true, tell() {} }));
+  await page.evaluate(async () => {
+    const end = document.querySelector('#shelves').getBoundingClientRect().top + 40;
+    for (let y = 0; y < end; y += 25) {
+      await new Promise(requestAnimationFrame);
+      scrollTo({ top: y, behavior: 'instant' });
+    }
+  });
+  await page.waitForTimeout(3500);
+  expect(await page.evaluate(() => first.filter(([, y]) => y > 0))).toEqual([]);
+});
+
+test('whoever saves data gets the pictures of the bar only on the way there', async ({ page }) => {
+  await freeDrawing(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+  const asked = [];
+  page.on('request', request => { if (/bar-(wide|tall)|cooler-(glass|can)/.test(request.url())) asked.push(request.url()); });
+  await page.goto('/');
+  await expect(page.locator('.cooler-canvas')).toBeAttached({ timeout: 30_000 });
+  await page.waitForTimeout(3000);
+  const early = asked.length;
+  await goTo(page, '#shelves');
+  await expect(page.locator('.cooler')).toHaveClass(/has-bar/, { timeout: 30_000 });
+  expect(asked.length, 'files on the way there').toBeGreaterThan(early);
+});
+
+// A link lands exactly on an edge. What it leaves still touched the window, or lay behind the solid header, and drew on at full rate.
+test('no scene draws behind the header or beyond the edge where a link lands', async ({ page }) => {
+  await freeDrawing(page);
+  await page.addInitScript(() => {
+    WebGLRenderingContext.prototype.drawArrays = WebGL2RenderingContext.prototype.drawArrays;
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero-visual')).toHaveClass(/has-swirl/, { timeout: 30_000 });
+  for (const [link, left, stays] of [['#shelves', '.hero-liquid', '.cooler-canvas'], ['#custom-order', '.cooler-canvas']]) {
+    await page.evaluate(link => document.querySelector(`a[href="${link}"]`).click(), link);
+    if (stays) await expect(page.locator('.cooler')).toHaveClass(/has-bar/, { timeout: 30_000 });
+    await page.waitForTimeout(4000);
+    const drawn = await page.evaluate(async names => {
+      drawings.clear();
+      await new Promise(done => setTimeout(done, 1500));
+      return names.map(name => name ? drawings.get(document.querySelector(name))?.size ?? 0 : 1);
+    }, [left, stays]);
+    expect(drawn[0], `${left} after ${link}`).toBe(0);
+    expect(drawn[1], `${stays} after ${link}`).toBeGreaterThan(0);
+  }
+});
+
+// Until somebody scrolled, every computer got 30 pictures a second of the first planet, however fast it was.
+test('a fast computer has proven itself before anybody scrolls', async ({ page }) => {
+  await openPaused(page);
+  await expect.poll(async () => {
+    await page.clock.runFor(100);
+    return page.locator('.hero-visual').getAttribute('class');
+  }, { intervals: [20], timeout: 45_000 }).toContain('has-swirl');
+  await page.clock.runFor(3000);
+  expect(await page.evaluate(async () => [(await import('./voyage.js')).machine.quick, scrollY])).toEqual([true, 0]);
+});
+
+// The owner: the can comes in too late. But whoever scrolls on at once still sees the first drink arrive and stand for a moment.
+test('the can follows a quick scroller soon, but not before the first drink has stood there', async ({ page }) => {
+  await freeDrawing(page);
+  await openPaused(page, 1200, 800);
+  await expect.poll(async () => {
+    await page.clock.runFor(100);
+    return page.locator('.cooler').getAttribute('class');
+  }, { intervals: [20], timeout: 45_000 }).toContain('has-bar');
+  const to = share => page.evaluate(share => scrollTo({ top: document.querySelector('#shelves').getBoundingClientRect().top + scrollY + innerHeight * share, behavior: 'instant' }), share);
+  await to(-.5);   // the lamps go on
+  await noticed(page);
+  await page.clock.runFor(800);
+  await to(.01);
+  await noticed(page);
+  await page.clock.runFor(300);
+  await to(.45);
+  await noticed(page);
+  let waited = 300;
+  for (; waited < 3000 && await page.locator('.feature-card').nth(1).evaluate(card => card.inert); waited += 50) await page.clock.runFor(50);
+  // It slides for 1.15 seconds. This was 1.65.
+  expect(waited).toBeGreaterThanOrEqual(1350);
+  expect(waited).toBeLessThanOrEqual(1500);
 });

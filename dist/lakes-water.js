@@ -20,7 +20,8 @@ const views = {
   },
 };
 // The long lights of the bar: where on the board the whiskey mirrors each of them while the page rests, and half their size.
-const lights = [[2.6, -3.7, 2, .31], [3, -6.9, 1.8, .28], [-4, -5.6, 1.6, .26], [5.1, 5, 2.4, .34]];
+// They lie on the large lakes, beside their names.
+const lights = [[2.6, -3.95, 1.1, .16], [2.9, -7, 1.2, .16], [-4.1, -5.2, 1.1, .16], [-5.3, 2.15, .8, .16]];
 const lamps = ['hiller', 'walton-4290', 'walton-4289'];
 const units = ['uWood', 'uData', 'uMarks', 'uDice'];
 
@@ -38,8 +39,8 @@ void main() {
   gl_Position = vec4(at.x * 2. - 1., 1. - at.y * 2., 0., 1.);
 }`;
 
-// The data picture holds, from top to bottom: how deep the whiskey is, its shine at the shore, and at half their size when it
-// arrives, and the share of each lamp in the light.
+// The data picture holds, from top to bottom: how deep the whiskey is, how much light comes back out of it, and at half their
+// size when it arrives, and the share of each lamp in the light.
 const parts = `
 uniform sampler2D uData;
 vec4 large(float row, vec2 at) { return texture(uData, vec2(at.x, (row + clamp(at.y, .001, .999)) / 3.)); }
@@ -88,13 +89,8 @@ vec3 swell(vec2 p) {
   vec3 k = vec3(high.yz - high.x, high.x - high.y - high.z + high.w);
   return vec3(high.x + dot(k, vec3(u, u.x * u.y)), du * (k.xy + k.z * u.yx));
 }
+// The long lights above the bar, side by side: how far across and up they hang, and one divided by half their size.
 uniform vec4 uLights[4];
-// One of the long lights above the bar, as it lies on the whiskey.
-float lamp(vec2 at, vec4 one) {
-  vec2 away = (at - one.xy) / one.zw;
-  float fade = 1. / (1. + dot(away, away));
-  return fade * fade;
-}
 void main() {
   vec4 marks = texture(uMarks, uv);
   // The surface: long lazy swells with smaller ones drifting across them.
@@ -103,27 +99,43 @@ void main() {
   vec2 slope = a.yz * .034 + b.yz * .018;
 
   // How much light is left on its way down to the wood and up again.
-  float clear = 1. - clamp((marks.r - .12) / .88, 0., 1.) * .92, wet = smoothstep(0., .12, marks.r), shine = large(1., uv).r;
+  float clear = 1. - clamp((marks.r - .12) / .88, 0., 1.) * .92, wet = smoothstep(0., .12, marks.r);
+  // How much light comes back out of it, and the bright line at the shore across from a lamp.
+  float shine = large(1., uv).r;
   // The whiskey rises from the deep middle of each lake to its shore, Cass Lake first.
   if (uLevel < 1.) {
     float front = uLevel * 1.12 - small(vec2(0.), uv).r;
     clear = max(clear, exp(min(-front, 0.) * 22.));
     wet *= smoothstep(0., .008, front);
-    shine = mix(.42 * (1. - smoothstep(.004, .030, front)), shine, smoothstep(.06, .12, front));
+    // Its edge catches the light here and there, not all the way round like a drawn line.
+    shine = max(.55 * smoothstep(.35, .8, b.x) * (1. - smoothstep(.004, .030, front)), shine * smoothstep(0., .08, front));
   }
   vec3 below = texture(uWood, uv + slope * vec2(.030, .020) * (1. - clear)).rgb;
   // Red goes through whiskey, blue is gone first. The waves gather the light on the wood and thin it out.
   vec3 light = below * below * (1. + (a.x + b.x - 1.) * 2.4 * (1. - clear) * clear) * pow(vec3(clear), vec3(.70, 1.38, 3.6));
 
-  vec3 up = normalize(vec3(-slope, 1.));
+  // What it mirrors bends far less than the wood below it, or the lights would curl up into thin white loops.
+  vec3 up = normalize(vec3(-slope * .14, 1.));
   float facing = dot(eye, up), rest = 1. - max(facing, 0.);
   vec3 away = 2. * facing * up - eye;
   vec2 roof = km + away.xy / away.z * 14. + vec2(0., uScroll);
-  float seen = lamp(roof, uLights[0]) + .8 * lamp(roof, uLights[1]) + .7 * (lamp(roof, uLights[2]) + lamp(roof, uLights[3]));
+  // A lamp of the shops lies on it as a long warm path that comes toward the camera. The numbers are the places of the three
+  // lamps on the board, as fill.py finds them from its pins.
+  vec2 low = km + away.xy / away.z * .775 + slope * 5.;
+  vec3 across = (low.x - vec3(-1.024, .59, 1.523)) * 3.33, along = (low.y - vec3(-4.505, 5.018, 4.286)) * 1.05;
+  vec3 near = 1. / (1. + across * across + along * along);
+  light += dot(near, near) * (.08 + 1.4 * a.x * b.x) * vec3(1., .36, .04);
+  // The long lights above the bar, as they lie on it.
+  vec4 wide = (roof.x - uLights[0]) * uLights[2], high = (roof.y - uLights[1]) * uLights[3];
+  vec4 fade = max(1. - wide * wide - high * high, 0.);
+  float seen = dot(fade * fade * fade, vec4(.65, .5, .5, .4));
   seen *= 1. - smoothstep(.90, .975, uv.y);   // the picture ends in the dark
-  light += seen * (.035 + .9 * rest * rest * rest * rest * rest) * 16. * vec3(1., .61, .25);
-  shine *= shine;
-  light += shine * (vec3(1., .50, .11) + shine * vec3(0., .35, .45));
+  seen *= (.035 + .9 * rest * rest * rest * rest * rest) * 32.;
+  light += seen * (vec3(1., .42, .07) + seen * vec3(0., .34, .22));
+  // The waves gather the light on the wood in soft bright lines that come and go along their way.
+  float net = 1. - abs(2. * b.x - 1.), amber = shine * shine;
+  net *= net; net *= net * smoothstep(.35, .85, a.x);
+  light += amber * vec3(1., .04 + .50 * amber, 0.) * (.88 + .75 * net) + smoothstep(.83, 1., shine) * vec3(.25, .35, .32);
 
   light *= 1. + dot(marks.gba, uLamp);
   color = mix(wood(below, marks), vec4(sqrt(min(light, 1.)), 1.), wet);
@@ -257,7 +269,8 @@ export async function createWater(board, level, calm, near) {
       gl.uniform3fv(one.uCam, cam);
     }
     // They hang 14 kilometers above the board, in its own measure.
-    gl.uniform4fv(lakes['uLights[0]'], lights.flatMap(([x, y, ...half]) => [x + (x - cam[0]) / cam[2] * 14, y + (y - cam[1]) / cam[2] * 14, ...half]));
+    const hung = lights.map(([x, y, wide, high]) => [x + (x - cam[0]) / cam[2] * 14, y + (y - cam[1]) / cam[2] * 14, 1 / wide, 1 / high]);
+    gl.uniform4fv(lakes['uLights[0]'], [0, 1, 2, 3].flatMap(row => hung.map(one => one[row])));
     dry?.remove();
     dry = Object.assign(plain, { className: 'lakes-dry', alt: '' });
     still.closest('picture').after(dry);

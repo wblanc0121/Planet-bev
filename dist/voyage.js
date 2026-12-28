@@ -13,8 +13,27 @@ export function set(element, name, value) {
   if (element.style.getPropertyValue(name) !== text) element.style.setProperty(name, text);
 }
 
-// Runs a drawing loop only while its canvas is on screen, the tab is open and motion is on.
-export function createLoop(target, draw) {
+// Tells whether anything of an element can be seen. What only touches the edge of the window cannot, and neither can what lies behind
+// the header, which is solid. A link lands exactly there, and the scene that it left drew on for nobody.
+export function watchSight(target, tell) {
+  const header = document.querySelector('.header-inner');
+  let watch, covered = -1;
+  function aim() {
+    const high = header?.offsetHeight ?? 0;
+    if (high === covered) return;
+    covered = high;
+    watch?.disconnect();
+    watch = new IntersectionObserver(entries => tell(entries.at(-1).isIntersecting), { rootMargin: `${-high - 2}px 0px -1px` });
+    watch.observe(target);
+  }
+  aim();
+  addEventListener('resize', aim, { passive: true });
+}
+
+// Runs a drawing loop only while its canvas is on screen, the tab is open and motion is on. watch: what tells that it is on screen.
+// The pour counts on every edge, also one that lies behind the header: that is where its camera lands.
+const touches = (target, tell) => new IntersectionObserver(entries => tell(entries.at(-1).isIntersecting)).observe(target);
+export function createLoop(target, draw, watch = touches) {
   let frame = 0, last = 0, seen = false, running = false;
   function tick(now) {
     frame = 0;
@@ -29,12 +48,11 @@ export function createLoop(target, draw) {
     cancelAnimationFrame(frame);
     frame = last = 0;
   }
-  const watch = new IntersectionObserver(entries => {
-    seen = entries.at(-1).isIntersecting;
+  watch(target, sight => {
+    seen = sight;
     if (seen) queue();
     else stop();
   });
-  watch.observe(target);
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : queue());
   return {
     queue,
@@ -48,15 +66,19 @@ export function createLoop(target, draw) {
 // quick: proven by a second without delay, so whatever moves may have every picture. slow: fewer dots while something moves.
 // Neither holds until it is shown, and both can change.
 const gaps = [];
-let calmFrom = Infinity;
+let calmFrom = Infinity, told = 0;
 const loaded = () => { calmFrom = performance.now() + 1500; };
 if (document.readyState === 'complete') loaded(); else addEventListener('load', loaded, { once: true });
 export const machine = {
   quick: false,
   slow: false,
+  // Right after loading it is not known yet. For about a second the first scene draws every picture then, so that a fast computer has
+  // proven itself before anybody scrolls.
+  get learning() { return !this.quick && !this.slow && told < 70 && performance.now() >= calmFrom; },
   tell(gap) {
     // While the page is still loading, every computer is late.
     if (!(gap > 0 && gap < 400) || performance.now() < calmFrom) return;
+    told++;
     gaps.push(gap);
     if (gaps.length > 60) gaps.shift();
     const lately = gaps.slice(-12), late = lately.filter(one => one > 24).length;
@@ -111,10 +133,11 @@ const changing = () => !!document.getAnimations?.().some(one => one instanceof C
 export const addScene = scene => { scenes.add(scene); };
 
 // Each calm moment belongs to one step of one scene, with a frame in between.
+// A glide counts from the click on: a slow computer may need a second before the page moves.
 // hurry: this scene cannot wait any longer. It is told whether another one is at work right now.
 export async function calm(hurry = () => false, still = 350) {
   const breath = () => new Promise(done => setTimeout(done, 16)), busy = () => [...scenes].some(scene => scene.busy);
-  const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || busy() || changing();
+  const wait = () => frames < Math.max(moved + 3, taken + 1) || performance.now() < touched + still || glides() || busy() || changing();
   waiting++;
   countOn();
   do await breath(); while (!hurry(busy()) && wait());

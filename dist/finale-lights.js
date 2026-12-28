@@ -50,6 +50,15 @@ const plan = `
   layout(location = 2) out vec4 turns;   // when the lamp comes, how many share this place, blue or red tube or how much night, a random number
   bool same(vec3 a, vec3 b) { vec3 far = abs(a - b); return max(far.r, max(far.g, far.b)) < .012; }
   float share(float column, float row, vec2 at) { return texture(uShares, (vec2(column, row) + at) / vec2(4., 2.)).r; }
+  vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }
+
+  // The light that the planet throws on wall and ground, as art/pictures/finale.py laid it into the picture. The last field
+  // of the shares holds it, for the tall picture on its left half, for the wide one on its right.
+  vec3 amber(vec2 s) {
+    float wide = step(1., uEdges.z), x = clamp(s.x / mix(1., 1.8, wide) + .5, .004, .996);
+    float light = .6 * pow(share(3., 1., vec2((x + wide) * .5, clamp(s.y / 1.06, .002, .998))), 2.2);
+    return light * mix(vec3(1., .30, .045), vec3(1., .42, .075), smoothstep(.01, .25, light));
+  }
 
   // How far the liquid sways to the side and up, how much light it takes, how much of it there is.
   vec4 flow(vec2 s, vec3 c) {
@@ -79,11 +88,17 @@ const plan = `
     float side = abs(s.x), reach = smoothstep(.05, .30, all), lit = reach * (1. - smoothstep(.5, .9, side));
     gain = mix(1., gain, lit);
     vec3 d = c * pow(gain, .4545);
-    // Without light there is hardly any colour left.
-    d = mix(vec3(.95, .97, 1.08) * dot(d, vec3(.3, .6, .1)), d, smoothstep(0., .3, gain));
+    // Without lamps there is hardly any colour left but the one of the planet, which stands right above the roof.
+    vec3 warm = mix(vec3(1.16, .98, .82), vec3(2.1, 1.3, .72), exp(-s.y / .13));
+    d = mix(warm * dot(d, vec3(.3, .6, .1)), d, smoothstep(0., .3, gain));
     // The wide picture runs on past the photo. Unlit, both ends sink into the night.
     float end = step(1., uEdges.z) * smoothstep(.28, .52, side) * max(reach, smoothstep(.46, .5, side));
     d = mix(d, vec3(.0431, .0314, .0275), end);
+    // The planet shines on without the shop. Its light is known only roughly, so nothing gets brighter than in the picture,
+    // which has the fine ripples.
+    d = max(d, min(c, pow(linear(d) + amber(s), vec3(.4545))));
+    // Beside the canvas the picture stands by itself.
+    d = mix(d, c, step(1., uEdges.z) * smoothstep(.72, .84, side));
     dark = vec4(d, lit * dot(c, vec3(.3, .6, .1)));
     parts = vec4(lamp, sign, halo, open) / (all + .02);
     float random = fract(sin(dot(floor(s * vec2(330., 620.)), vec2(12.9898, 78.233))) * 43758.5453);
@@ -121,7 +136,9 @@ const lights = `
     vec2 ripple = vec2(sin(s.y * 210. - uTime * 1.3 + 3. * sin(s.x * 11. + uTime * .4)), .7 * sin(s.x * 47. + s.y * 160. + uTime * .9));
     vec3 c = color.rgb + picture(s + ripple * wet * (.0006 + near * .006)) * seen * hue;
     float seed = (turns.a * 255. - 1.) / 254.;
-    color = vec4(c * (1. + wet * .114 * sin(uTime * (.5 + seed) + seed * 40.)), 1.);
+    // The amber of the planet lies on the water as one skin, and glints far less than the white lamps between the stones.
+    float glint = .114 - .096 * smoothstep(.2, .6, (c.r - c.b) / (c.r + .02));
+    color = vec4(c * (1. + wet * glint * sin(uTime * (.5 + seed) + seed * 40.)), 1.);
   }`;
 
 // The show in seconds of its own time. It follows the scroll, but never faster than PACE.

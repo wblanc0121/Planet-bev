@@ -38,7 +38,7 @@
 /* The ground is dry and dark where words stand on it. */
 .arrival-shop figcaption::before, .arrival-note::before {
   content: ""; position: absolute; z-index: -1; inset: -1.6rem -4rem;
-  background: radial-gradient(closest-side, #0b0807d0 35%, #0b080700);
+  background: radial-gradient(closest-side, #0b0807d0 45%, #0b080700);
 }
 
 /* The footer is the last strip of the same night. */
@@ -74,7 +74,8 @@ main ~ .site-footer .text-link::after { bottom: .75rem; }
   .arrival-shop figcaption { top: auto; bottom: 1.5rem; left: max(var(--gutter), (100% - 88rem) / 2); }
   .arrival-note { position: absolute; right: max(var(--gutter), (100% - 88rem) / 2); bottom: 1.4rem; width: auto; margin: 0; padding: 0; }
   .arrival-note p { max-width: min(44ch, 46vw); }
-  .arrival-note::before { inset: -2.4rem -7rem; background: radial-gradient(closest-side, #0b0807d8 52%, #0b080700); }
+  /* The planet lights the wet ground here, so the shade reaches every corner of the text and fades only outside it. */
+  .arrival-note::before { inset: -1.5rem -2rem; background: #0b0807cc; filter: blur(1.1rem); }
   main ~ .site-footer .footer-inner { min-height: 3.7rem; }
 }
 /* With room on both sides the planet rises between the two words, and they stand before its edge. */

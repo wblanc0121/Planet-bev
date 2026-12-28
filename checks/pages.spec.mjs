@@ -244,8 +244,9 @@ test('phone numbers, shop names and pickup choices match the home page', () => {
   for (const [slug, value, number] of [['hiller-road', 'hiller', '2065'], ['walton-4289', 'walton-4289', '4289'], ['walton-4290', 'walton-4290', '4290']]) {
     const html = read(`stores/${slug}/index.html`);
     expect(html, slug).toContain(`<h1><span class="number">${number}</span>`);
-    expect(html, `${slug}: "Custom order" sends this store along`).toContain(`href="/?pickup=${value}#pickup-request"`);
-    expect(html.match(/also say which shop: ([^.]+)\./)[1], slug).toBe(value === 'hiller' ? 'Hiller Road' : `${number} W Walton`);
+    const orders = [...html.matchAll(/href="(\/[^"]*#pickup-request)"/g)].map(match => match[1]);
+    expect(orders, `${slug}: the header and the main button send this store along`).toEqual(Array(2).fill(`/?pickup=${value}#pickup-request`));
+    expect(html.match(/say which shop: ([^.]+)\./)[1], slug).toBe(value === 'hiller' ? 'Hiller Road' : `${number} W Walton`);
   }
   for (const file of [...pages.map(address => `${address}index.html`), '404.html']) {
     const html = read(file), own = slugs.findIndex(slug => file.includes(slug));
@@ -257,16 +258,135 @@ test('phone numbers, shop names and pickup choices match the home page', () => {
 
 test('a store\'s email request names that store', async ({ page }) => {
   // The home page's own words for each store, from its pickup list. Apart from that line, the three emails are one text.
-  const labels = [...read('index.html').matchAll(/<option[^>]*value="(?:hiller|walton-\d+)"[^>]*>([^<]*)</g)].map(match => match[1]);
+  // The list shows the town above its shops, the request names both.
+  const labels = [...read('index.html').matchAll(/<optgroup label="([^"]*)">([\s\S]*?)<\/optgroup>/g)].flatMap(([, town, shops]) => [...shops.matchAll(/<option[^>]*>([^<]*)</g)].map(match => `${match[1]} · ${town}`));
+  expect(labels).toEqual(['2065 Hiller Rd · West Bloomfield', '4289 W Walton · Waterford', '4290 W Walton · Waterford']);
   const rest = new Set();
   for (const [index, slug] of ['hiller-road', 'walton-4289', 'walton-4290'].entries()) {
     await page.goto(`/stores/${slug}/`);
-    const mail = new URL(await page.getByRole('link', { name: 'Email a pickup request' }).getAttribute('href'));
+    const mail = new URL(await page.getByRole('link', { name: 'planetbeverage@yahoo.com' }).getAttribute('href'));
     expect(mail.pathname).toBe('planetbeverage@yahoo.com');
     expect(mail.searchParams.get('body').split('\r\n'), slug).toContain(`Preferred pickup: ${labels[index]}`);
     rest.add(mail.search.replace(encodeURIComponent(labels[index]), ''));
   }
   expect(rest.size, 'the three emails differ in more than the store').toBe(1);
+});
+
+// The main button of a store page leads to the form, with that store chosen and named in what is sent.
+for (const [slug, value, words] of [['hiller-road', 'hiller', '2065 Hiller Rd · West Bloomfield'], ['walton-4289', 'walton-4289', '4289 W Walton · Waterford'], ['walton-4290', 'walton-4290', '4290 W Walton · Waterford']]) {
+  test(`Start a custom order at ${slug} opens the form for that store`, async ({ page }) => {
+    await page.goto(`/stores/${slug}/`);
+    await page.getByRole('main').getByRole('link', { name: 'Start a custom order' }).click();
+    const form = page.locator('[data-order-form]');
+    await expect(form.locator('[name=pickup]')).toHaveValue(value);
+    await expect(form).toBeInViewport();
+    await form.locator('[name=item]').fill('Riesling');
+    await form.getByRole('button', { name: 'Email request' }).click();
+    expect(new URL(await opened(page)).searchParams.get('body')).toContain(`Preferred pickup: ${words}`);
+  });
+}
+
+// The first screen of a store page: the scenery of the home page from edge to edge, everything to press in sight, and words that stay
+// readable on the picture.
+test('a store page opens with its scenery, its buttons and readable words', async ({ page }) => {
+  test.slow();
+  for (const [width, height] of [[360, 640], [390, 664], [412, 915], [667, 375], [820, 1180], [1024, 768], [1100, 1000], [1440, 900], [1920, 1080]]) for (const address of added.filter(address => address.startsWith('/stores/'))) {
+    const where = `${address} at ${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.goto(address);
+    await page.evaluate(async () => { await document.fonts.ready; await document.querySelector('.scene img').decode(); });
+    const seen = await page.evaluate(() => {
+      const scene = document.querySelector('.scene').getBoundingClientRect(), lamp = document.querySelector('.board [data-lit]')?.getBoundingClientRect();
+      const words = [...document.querySelectorAll('.top nav a, .top .pill, .sign h1 span, .town, .actions a')].filter(el => el.offsetParent).map(el => {
+        const range = document.createRange(), shown = getComputedStyle(el);
+        range.selectNodeContents(el);
+        const { left, right } = range.getBoundingClientRect(), { top, bottom } = el.getBoundingClientRect();
+        return { name: el.textContent, color: shown.color, large: parseFloat(shown.fontSize) >= 24, box: [left, top, right, bottom].map(Math.round) };
+      });
+      return { words, wide: scene.left === 0 && scene.right === innerWidth, starts: scene.top / innerHeight, button: Math.max(...[...document.querySelectorAll('.actions a')].map(el => el.getBoundingClientRect().bottom)) / innerHeight, lamp: lamp && [(lamp.left + lamp.width / 2) / innerWidth, (lamp.top + lamp.height / 2) / innerHeight] };
+    });
+    expect(seen.wide, `${where}: edge to edge`).toBe(true);
+    expect(seen.starts, `${where}: the scenery begins on the first screen`).toBeLessThan(.6);
+    expect(seen.button, `${where}: every button is in sight`).toBeLessThan(1);
+    if (seen.lamp) {
+      expect(seen.lamp[0], `${where}: its lamp is in the middle of the free side`).toBeCloseTo(width > height ? .68 : .5, 1);
+      expect(seen.lamp[1], `${where}: its lamp is in sight`).toBeLessThan(.95);
+    }
+    await page.addStyleTag({ content: '.top *, .sign * { color: transparent !important } .number::before { display: none !important }' });
+    const picture = (await page.screenshot({ scale: 'css' })).toString('base64');
+    const behind = await page.evaluate(async ([picture, words]) => {
+      const image = new Image(), pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      image.src = `data:image/png;base64,${picture}`;
+      await image.decode();
+      pen.canvas.width = image.width; pen.canvas.height = image.height;
+      pen.drawImage(image, 0, 0);
+      // The brightest spot behind the words of the size of a stroke, or behind dark words the darkest.
+      return words.map(({ box: [left, top, right, bottom], color }) => {
+        const { data, width, height } = pen.getImageData(left, top, right - left, bottom - top), dark = parseInt(color.match(/\d+/)[0]) < 128;
+        let worst, most = dark ? 1e9 : -1;
+        for (let y = 0; y + 2 < height; y += 2) for (let x = 0; x + 2 < width; x += 2) {
+          const sum = [0, 0, 0];
+          for (const dy of [0, 1]) for (const dx of [0, 1]) for (const c of [0, 1, 2]) sum[c] += data[4 * ((y + dy) * width + x + dx) + c] / 4;
+          const light = sum[0] * .3 + sum[1] * .6 + sum[2] * .1;
+          if (dark ? light < most : light > most) { most = light; worst = sum; }
+        }
+        return worst;
+      });
+    }, [picture, seen.words]);
+    const faint = seen.words.map((word, i) => [word.name, contrast(word.color, behind[i]), word.large ? 3 : 4.5]).filter(([, ratio, least]) => ratio < least).map(([name, ratio]) => `${name}: ${ratio.toFixed(1)}`);
+    expect(faint, `${where}: words too faint on the picture`).toEqual([]);
+  }
+});
+
+// The two Walton pages show the same board, each with its own lamp and number, and never the front of the Hiller Road shop.
+test('each store page shows its own shop', () => {
+  for (const number of ['4289', '4290']) {
+    const html = read(`stores/walton-${number}/index.html`);
+    expect(html.match(/<i data-lamp="(\d+)" data-lit>/)[1]).toBe(number);
+    expect(html.match(/<b>(\d+)<\/b>/)[1]).toBe(number);
+    expect(html).not.toMatch(/<(img|source)[^>]*(finale|storefront)/);
+  }
+  expect(read('stores/hiller-road/index.html')).toContain('/assets/finale-wide.webp');
+  // Where the lamps stand is written in lakes.css and again in pages.css.
+  const lamps = [...read('pages.css').matchAll(/\[data-lamp="(\d+)"\] \{(?: --size: [\d.]+;)? left: ([\d.]+)%; top: ([\d.]+)%/g)].map(([, shop, left, top]) => `${shop} ${left} ${top}`).sort();
+  const pins = [...read('lakes.css').matchAll(/ *i\[data-pin=(?:walton-)?(\w+)\] \{ left: ([\d.]+)%; top: ([\d.]+)%/g)].map(([, shop, left, top]) => `${shop.replace('hiller', '2065')} ${left} ${top}`).sort();
+  expect(pins).toHaveLength(6);
+  expect(lamps).toEqual(pins);
+});
+
+// "Find a store" has to end with something to press in sight: Call and Directions of the first shop.
+test('Find a store lands with Call and Directions in sight', async ({ page }) => {
+  test.slow();
+  for (const [width, height] of [[320, 568], [360, 640], [360, 740], [390, 664], [412, 785], [768, 600], [844, 390], [880, 900], [1024, 768], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const from of ['/', '/stores/walton-4289/']) {
+      await page.goto(from);
+      await page.locator('header').getByRole('link', { name: 'Find a store' }).click();
+      await expect(async () => {
+        const [head, name, phone] = await page.evaluate(() => [document.querySelector('.site-header'), document.querySelector('.location-list h3'), document.querySelector('.branch-phone')].map(el => el.getBoundingClientRect()).map(({ top, bottom }) => [top, bottom]));
+        expect(name[0], 'the name of the shop is not under the header').toBeGreaterThan(head[1]);
+        expect(phone[1], 'and the phone number is above the edge').toBeLessThanOrEqual(height - 8);
+      }, `from ${from} at ${width}x${height}`).toPass({ timeout: 8000 });
+    }
+  }
+});
+
+// The chosen shop and drink are read in full.
+test('no choice in the order form is cut off', async ({ page }) => {
+  for (const width of [320, 360, 390, 412, 480, 768, 880, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#pickup-request');
+    const cut = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const pen = document.createElement('canvas').getContext('2d');
+      return [...document.querySelectorAll('.order-selects select')].flatMap(select => {
+        const shown = getComputedStyle(select), room = select.clientWidth - parseFloat(shown.paddingLeft) - parseFloat(shown.paddingRight);
+        pen.font = `${shown.fontWeight} ${shown.fontSize} ${shown.fontFamily}`;
+        return [...select.options].map(option => option.textContent).filter(words => pen.measureText(words).width > room);
+      });
+    });
+    expect(cut, `${width}px`).toEqual([]);
+  }
 });
 
 test('every page gets the security headers', async ({ request }) => {
